@@ -1,4 +1,5 @@
 {
+    "agents": ["antigravity"],
     "cloud": false,
     "guidelines": true,
     "mcp": true,
@@ -8,7 +9,6 @@
         "infer-conventions",
         "laravel-best-practices",
         "testing-best-practices",
-        "livewire-development",
-        "tailwindcss-development"
+        "livewire-development"
     ]
 }
