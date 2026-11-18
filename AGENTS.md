@@ -1,8 +1,9 @@
 # AGENTS.md — Sistem Informasi Manajemen OBE
 
-Sistem informasi manajemen OBE (Outcome-Based Education), Program Studi Sistem Informasi, UTM.
-Stack: Laravel 13, Livewire 4, Bootstrap 5.3.8 (template Adminator, aset
-disalin ke proyek), PHP 8.5, MySQL 8.0.30.
+Sistem web evaluasi capaian pembelajaran berbasis OBE (skripsi), Program Studi
+Sistem Informasi, UTM.
+Stack: Laravel 13, Livewire 4, Bootstrap 5.3.8 (template AdminLTE 4), PHP 8.5,
+MySQL 8.0.30.
 Dasar: `docs/PRD.md` v0.21, Use Case V5, ERD V8.
 
 ## Cara kerja
@@ -86,10 +87,16 @@ Peran dan akun
 ## Konvensi kode
 - Satu komponen Livewire per fitur/halaman. View Bootstrap di
   `resources/views/livewire/`.
-- Figma menjadi acuan tampilan. Adminator tidak boleh menambah fitur, menu,
-  atau field di luar PRD. Aset template harus kompatibel Bootstrap 5.3.8; jika
-  ada bagian yang memakai versi lain, laporkan, jangan dicampur. Elemen yang
-  tidak ada di Figma memakai teks dan pola default di PRD bagian 10 (A9).
+- Figma menjadi acuan tampilan. Desainnya meniru Adminator, jadi hasil di
+  AdminLTE boleh sedikit berbeda; jika bertentangan, PRD menang. AdminLTE tidak
+  boleh menambah fitur, menu, atau field di luar PRD. Pakai hanya kerangka
+  layout (app-wrapper, app-header, app-sidebar, app-main); jangan memakai
+  halaman demo, mode gelap, atau tombol tema. Aset template harus kompatibel
+  Bootstrap 5.3.8; jika ada bagian yang memakai versi lain, laporkan, jangan
+  dicampur. Aset dipasang lewat npm (paket `admin-lte` seri 4.x), bukan
+  disalin ke proyek. Bootstrap harus ter-resolve ke 5.3.8; catat versi
+  AdminLTE yang terpasang di `docs/tasks.md`. Elemen yang tidak ada di Figma
+  memakai teks dan pola default di PRD bagian 10 (A9).
 - "Show N entries", pencarian, dan urutan kolom: perilakunya ada di PRD,
   cara implementasinya belum diputuskan. Jangan memasang plugin tabel
   JavaScript di atas tabel Livewire.
@@ -112,7 +119,6 @@ Peran dan akun
   transaksi. Penonaktifan akun memakai `pengguna.is_active`.
 - Gaya kode: Laravel Pint. Jalankan sebelum commit.
 - Jangan mengubah migrasi lama yang sudah dijalankan. Buat migrasi baru.
-- Tampilan hanya memakai Bootstrap 5.3.8 (Adminator). Jangan memakai kelas Tailwind, walaupun skill Tailwind aktif. Jika butuh CSS tambahan, ikuti pola Bootstrap/Adminator.
 
 ## Perintah
 - Jalankan tes: `php artisan test`
@@ -124,7 +130,7 @@ Peran dan akun
 ## Batasan
 - Jangan membaca, mengubah, atau mencetak isi `.env` atau kredensial.
 - Jangan menambah paket Composer/NPM tanpa izin. Pengecualian: `laravel/boost`
-  (dependency dev) boleh dipasang.
+  (dependency dev) dan `admin-lte` (npm, seri 4.x) boleh dipasang.
 - Jangan menghapus atau menimpa file di `docs/`.
 - Jangan commit atau push sendiri; saya yang melakukannya.
 - Jangan mengerjakan fitur 11 (Rapor OBE) atau rumus capaian CPMK/CPL.
@@ -133,8 +139,11 @@ Peran dan akun
 - `docs/PRD.md` — gambaran sistem, daftar fitur, konteks bersama (bagian 10),
   dan aturan penilaian (bagian 11)
 - `docs/database.md` — skema dan ERD V8
-- `docs/usecase/` dan `docs/fitur/` — spesifikasi per fitur
+- `docs/usecase/`  — spesifikasi per fitur
+- `docs/fitur/` - PRD parsial atau PRD per fitur
 - `docs/tasks.md` — status pengerjaan
+- `docs/desain` - User Interface untuk SIM OBE
+- `docs/Class Diagram SIM OBE.md` dan `docs/Activity Diagram SIM OBE.md` - informasi tambahan untuk Deskripsi Use Case Diagram dan Class Diagram
 
 <laravel-boost-guidelines>
 === foundation rules ===

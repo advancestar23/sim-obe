@@ -1,0 +1,67 @@
+# Tasks
+
+Status: ⬜ belum · 🟨 sedang · ✅ selesai
+
+## Cara kerja per tugas
+1. Baca `fitur/NN-...md` dan `usecase/NN-...md` yang bernomor sama.
+2. Agen menyusun rencana: langkah, file yang diubah, dan hal yang tidak
+   diubah. Saya setujui dulu sebelum kode ditulis.
+3. Implementasi satu bagian kecil, lalu saya tinjau diff-nya.
+4. Jalankan tes, lalu commit. Satu fitur = satu cabang atau beberapa
+   commit kecil.
+5. Centang kriteria selesai di bawah, lalu ubah statusnya.
+
+## Ringkasan fitur
+| No | Fitur | Status | Catatan |
+|---|---|---|---|
+| 00 | Autentikasi & RBAC | ⬜ | Fitur aktif pertama; PRD fitur sudah ada |
+| 01 | Kelola Mahasiswa | ⬜ | PRD fitur sudah ada; setelah 00 |
+| 02 | Kelola Dosen | ⬜ | PRD fitur sudah ada |
+| 03 | Kelola Pengguna | ⬜ | PRD fitur sudah ada |
+| 04 | Kelola CPL | ⬜ | PRD fitur sudah ada (v0.2, sesuai Figma CPL) |
+| 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ⬜ | |
+| 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
+| 07 | Kelola Sub-CPMK (indikator saja) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
+| 08 | Kelola Kelas (buka kelas & tugaskan dosen) | ⬜ | |
+| 09 | Ambil Kelas (KRS) | ⬜ | |
+| 10 | Input Nilai Evaluasi | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; bergantung 06 dan 09; ERD V8 tersedia |
+| 11 | Laporan OBE / Rapor | ⬜ | Ditahan: ditunda (rumus capaian belum diputuskan) |
+
+## Rincian fitur aktif
+
+### 00 Autentikasi & RBAC
+- [ ] Login dengan username (email) dan password; password ter-hash
+- [ ] Pesan gagal login satu pesan umum "username atau password salah"
+- [ ] Akun nonaktif ditolak dengan pesan "Akun Anda dinonaktifkan. Hubungi admin."
+- [ ] Logout
+- [ ] Satu dashboard, menu menyesuaikan role
+- [ ] Menu CPMK/Sub-CPMK otomatis untuk dosen koordinator; menu Input Nilai untuk dosen yang tercatat di `kelas.id_dosen`; dosen tanpa penugasan melihat dashboard tanpa menu fitur
+- [ ] Pengguna belum login diarahkan ke halaman login
+- [ ] Sesi berakhir saat akun dinonaktifkan; session bawaan Laravel (120 menit)
+- [ ] Tes
+- [ ] Spec dan use case sudah sesuai hasil akhir (Login/Logout bukan use case, opsi A, menunggu konfirmasi)
+
+### 01 Kelola Mahasiswa
+- [ ] Migrasi & model
+- [ ] Halaman daftar + pencarian
+- [ ] Tambah / ubah
+- [ ] Akun pengguna dibuat otomatis saat tambah (username = email, password = NIM, role mahasiswa) [AD: Kelola Mahasiswa]
+- [ ] Hapus permanen; pengecekan data terkait (`kuliah`) ditunda sampai fitur 09 (K-9)
+- [ ] Hak akses sesuai aktor
+- [ ] Tes
+- [ ] Spec dan use case sudah sesuai hasil akhir
+
+(Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
+
+## Catatan & masalah terbuka
+- [2026-11-13] Migration per fitur (K-9). Pengecekan data terkait ditunda: Kelola Mahasiswa → `kuliah` (tambahkan saat fitur 09 selesai); Kelola Dosen → `matakuliah` (fitur 05) dan `kelas` (fitur 08). Saat fitur itu selesai, tambahkan pengecekan + tes, lalu hapus catatan ini.
+- [2026-11-14] ERD V8 tersedia dan disetujui pembimbing menurut Jaymin (Revisi - 14). Nama kolom mengikuti V8: `dosen.nip` VARCHAR(20) (fitur 02) dan `pengguna.is_active` (fitur 00, 03). Ejaan ERD V8 dipertahankan: `id_dosen_kordinator`, `nama_kls`.
+- [2026-11-14] Perubahan bobot ke asesmen mencakup fitur 06, 07, dan 10 (PRD bagian 11). Migration `asesmen` dan `nilai_asesmen` dibuat saat fitur itu dikerjakan (K-9). `asesmen.teknik_penilaian` = ENUM(tugas,quiz,uts,uas) sementara (MA-03). UNIQUE: `asesmen` (`kode_cpmk`, `teknik_penilaian`), `nilai_asesmen` (`id_asesmen`, `id_kuliah`). Fitur 11 ditahan.
+- [2026-11-13] KC-08 dan KC-15 (ubah bobot asesmen bernilai, dialog konfirmasi) baru bisa diuji setelah fitur 10 dan `nilai_asesmen` ada. KV-01 (penetapan di awal tahun ajaran) adalah konvensi proses, tidak ada fitur kunci.
+- [2026-11-14] Cek saat migration: `deleted_at` TIMESTAMP NULL pada `cpmk`, `asesmen`, `sub_cpmk` (bukan `delete_at`); `matakuliah` tanpa `deleted_at`. Fitur pulihkan ditunda: kode dan pasangan UNIQUE yang di-soft delete tidak bisa dipakai ulang.
+- [2026-11-13] Fitur 05 memuat aturan KM-01 s.d. KM-06 (pemilihan CPL di form MK, `mk_cpl`). Fitur 06: CPMK belum bisa dibuat bila MK belum punya CPL (KM-06); dropdown CPL hanya dari `mk_cpl` MK itu (KM-04).
+- [2026-11-13] Fitur 04: pengecekan hapus CPL dipakai ditunda sampai tabel `mk_cpl` (fitur 05) dan `cpmk` (fitur 06) ada; tambahkan dan uji saat fitur itu selesai (K-9). Kode CPL dibuat otomatis berformat `CPLnn` (nomor tertinggi + 1, nomor tertinggi yang dihapus dipakai ulang) dan terkunci saat edit.
+- [2026-11-14] Teknik hapus (Revisi - 17): CPMK tanpa `nilai_asesmen` dihapus permanen (beserta `asesmen` dan `sub_cpmk`); CPMK bernilai di-soft delete. Sub-CPMK mengikuti CPMK induk. Kode CPMK/Sub-CPMK dibuat otomatis dan nomor urut dihitung dari baris yang masih ada (nomor yang dihapus permanen dipakai ulang; baris soft delete tetap terhitung). Uji kedua jalur hapus (permanen dan soft delete) di fitur 06 dan 07.
+- [2026-11-14] Pengecekan "CPMK punya nilai" bergantung pada tabel `nilai_asesmen` (fitur 10). Sebelum fitur 10 selesai, tabelnya belum ada sehingga semua CPMK dianggap tanpa nilai dan dihapus permanen. Tambahkan pengecekan dan uji saat fitur 10 selesai (K-9), lalu hapus catatan ini. KC-08/KC-15 (bobot asesmen bernilai) dan penguncian teknik asesmen bernilai ikut menunggu fitur 10.
+- [2026-11-14] Fitur 04: CPMK yang di-soft delete tetap menahan CPL-nya (CPL tidak dapat dihapus). Pengecekan hapus CPL dipakai tetap ditunda sampai `mk_cpl` (fitur 05) dan `cpmk` (fitur 06) ada.
+- [2026-11-14] Form Input Nilai tanpa paging (semua mahasiswa kelas satu layar, simpan atomik); paging hanya di halaman daftar. Edit Nilai boleh mengisi sel kosong dan tidak boleh mengosongkan sel terisi.
