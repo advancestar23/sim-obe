@@ -97,7 +97,8 @@ Status: Selesai (✅)
 
 Berdasarkan `docs/tasks.md`:
 - **Fitur 01: Kelola Mahasiswa** (SELESAI ✅ - lihat catatan sesi di bawah)
-- **Fitur 02: Kelola Dosen** (BERIKUTNYA ⬜)
+- **Fitur 02: Kelola Dosen** (SELESAI ✅ - lihat catatan sesi di bawah)
+- **Fitur 03: Kelola Pengguna** (BERIKUTNYA ⬜)
 
 ---
 
@@ -177,6 +178,73 @@ Status: Selesai (✅)
 ## 3. Status Terkini
 
 - **Total Pengujian Test Suite:** 31 passed, 151 assertions (`php artisan test`).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 02: Kelola Dosen)
+
+Tanggal: 18 November 2026  
+Tugas: Implementasi Fitur 02 (Kelola Dosen) & Migrasi Tabel `dosen`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migrasi Database & Model:**
+   - Membuat migrasi tabel `dosen` (`database/migrations/2026_11_18_000003_create_dosen_table.php`) persis sesuai ERD V8:
+     - `id_dosen` (INT AUTO_INCREMENT PK)
+     - `id_pengguna` (INT UNSIGNED UNIQUE FK -> `pengguna.id_pengguna`)
+     - `nip` (VARCHAR(20) UNIQUE)
+     - `nama_dosen` (VARCHAR(100))
+     - *(Tanpa timestamps)*
+   - Membuat model `app/Models/Dosen.php` (`$primaryKey = 'id_dosen'`, `$timestamps = false`, relasi `belongsTo` ke `Pengguna`, helper method `hasRiwayatTugas()` dan `getRiwayatTugasText()`).
+   - Menambahkan relasi `hasOne(Dosen::class)` pada `app/Models/Pengguna.php`.
+   - Membuat factory `database/factories/DosenFactory.php`.
+
+2. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/dosen/index.blade.php`: Tampilan daftar dosen, show entries (10, 25, 50, 100), pencarian (NIP/Nama Dosen), pengurutan tabel, badge status akun (Aktif/Nonaktif), pagination Bootstrap, tombol tambah dosen tanpa ikon, serta modal dialog *"Konfirmasi Hapus Dosen"*.
+     - `resources/views/livewire/dosen/create.blade.php`: Form tambah data dosen baru dengan tampilan penuh (*full width*), tautan teks kembali di bawah header, tombol simpan polos tanpa ikon, dan validasi pesan error gabungan.
+     - `resources/views/livewire/dosen/edit.blade.php`: Form edit data dosen (terisi data lama) dengan tampilan penuh, tautan teks kembali, tombol simpan perubahan polos tanpa ikon.
+     - Standar UI: Konsisten dengan Fitur 01 (tanpa duplikasi judul, tanpa deskripsi sub-judul berlebih, tombol aksi bersih tanpa ikon sesuai Figma).
+   - **Control (`«control»`):**
+     - `app/Livewire/Dosen/Index.php`: Mengelola query, live search, sorting, pagination, serta aksi hapus data (permanen jika tanpa riwayat penugasan, soft delete nonaktifkan akun jika ada riwayat tugas koordinator/pengampu).
+     - `app/Livewire/Dosen/Create.php`: Mengelola validasi (NIP & Email unik, required), transaksi atomik pembuatan akun `pengguna` (username = email, password = NIP di-hash, role = dosen, is_active = true) dan baris `dosen`.
+     - `app/Livewire/Dosen/Edit.php`: Mengelola validasi edit, update data dosen, dan pembaruan `pengguna.username` jika email berubah tanpa mengubah password.
+   - **Entity (`«entity»`):**
+     - `app/Models/Dosen.php` & `app/Models/Pengguna.php`.
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /dosen` -> `dosen.index`
+     - `GET /dosen/tambah` -> `dosen.create`
+     - `GET /dosen/{id}/edit` -> `dosen.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola Dosen".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 15 pengujian feature test Pest di `tests/Feature/DosenTest.php` (seluruhnya lulus: 15 passed, 81 assertions).
+   - Menyesuaikan pengujian di `tests/Feature/AuthTest.php` agar menggunakan tabel migrasi `dosen` nyata (menghilangkan duplikasi pembuatan tabel di pengujian).
+   - Menjalankan seluruh test suite aplikasi: **46 passed, 0 failed, 232 assertions**.
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 02 di `docs/Tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala yang Muncul & Solusinya
+
+### Kendala: Uji Coba AuthTest Gagal Karena Tabel `dosen` Sudah Ada
+- **Penyebab:** Pada sesi Fitur 00 sebelumnya, tabel `dosen` belum ada sehingga `AuthTest.php` membuat tabel dummy `dosen` secara manual dengan `Schema::create('dosen', ...)`. Ketika migrasi resmi `dosen` dijalankan di Fitur 02, `RefreshDatabase` sudah otomatis membuat tabel `dosen`, menyebabkan konflik `Table 'dosen' already exists`.
+- **Solusi:** Menghapus pembuatan tabel manual `Schema::create('dosen')` dan `Schema::dropIfExists('dosen')` pada `AuthTest.php` karena tabel telah dikelola oleh migrasi Laravel resmi. Seluruh pengujian AuthTest kembali lulus 100%.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 46 passed, 232 assertions (`php artisan test`).
 - **Gaya Kode:** Sesuai standar Laravel Pint.
 - **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
 

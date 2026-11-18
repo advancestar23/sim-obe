@@ -65,6 +65,11 @@ class Pengguna extends Authenticatable
         return $this->hasOne(Mahasiswa::class, 'id_pengguna', 'id_pengguna');
     }
 
+    public function dosen(): HasOne
+    {
+        return $this->hasOne(Dosen::class, 'id_pengguna', 'id_pengguna');
+    }
+
     public function isDosenKoordinator(): bool
     {
         if (! $this->isDosen()) {

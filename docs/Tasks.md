@@ -16,7 +16,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 |---|---|---|---|
 | 00 | Autentikasi & RBAC | ✅ | Selesai; migrasi tabel pengguna, login, logout, sesi, RBAC, dan tes |
 | 01 | Kelola Mahasiswa | ✅ | Selesai; migrasi tabel mahasiswa, Livewire index/create/edit, dialog hapus, dan 15 tes |
-| 02 | Kelola Dosen | ⬜ | PRD fitur sudah ada |
+| 02 | Kelola Dosen | ✅ | Selesai; migrasi tabel dosen, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 03 | Kelola Pengguna | ⬜ | PRD fitur sudah ada |
 | 04 | Kelola CPL | ⬜ | PRD fitur sudah ada (v0.2, sesuai Figma CPL) |
 | 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ⬜ | |
@@ -47,6 +47,16 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Tambah / ubah
 - [x] Akun pengguna dibuat otomatis saat tambah (username = email, password = NIM, role mahasiswa) [AD: Kelola Mahasiswa]
 - [x] Hapus permanen; pengecekan data terkait (`kuliah`) ditunda sampai fitur 09 (K-9)
+- [x] Hak akses sesuai aktor
+- [x] Tes
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 02 Kelola Dosen
+- [x] Migrasi & model
+- [x] Halaman daftar + pencarian
+- [x] Tambah / ubah
+- [x] Akun pengguna dibuat otomatis saat tambah (username = email, password = NIP, role dosen) [AD: Kelola Dosen]
+- [x] Hapus permanen; pengecekan data terkait (`matakuliah` dan `kelas`) ditunda sampai fitur 05 & 08 (K-9)
 - [x] Hak akses sesuai aktor
 - [x] Tes
 - [x] Spec dan use case sudah sesuai hasil akhir

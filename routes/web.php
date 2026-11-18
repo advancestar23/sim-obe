@@ -2,6 +2,9 @@
 
 use App\Livewire\Auth\Login;
 use App\Livewire\Dashboard;
+use App\Livewire\Dosen\Create as DosenCreate;
+use App\Livewire\Dosen\Edit as DosenEdit;
+use App\Livewire\Dosen\Index as DosenIndex;
 use App\Livewire\Mahasiswa\Create as MahasiswaCreate;
 use App\Livewire\Mahasiswa\Edit as MahasiswaEdit;
 use App\Livewire\Mahasiswa\Index as MahasiswaIndex;
@@ -20,6 +23,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', MahasiswaIndex::class)->name('index');
         Route::get('/tambah', MahasiswaCreate::class)->name('create');
         Route::get('/{id}/edit', MahasiswaEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('dosen')->name('dosen.')->group(function () {
+        Route::get('/', DosenIndex::class)->name('index');
+        Route::get('/tambah', DosenCreate::class)->name('create');
+        Route::get('/{id}/edit', DosenEdit::class)->name('edit');
     });
 
     Route::post('/logout', function (Request $request) {
