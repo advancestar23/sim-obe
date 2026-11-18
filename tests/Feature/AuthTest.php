@@ -257,3 +257,24 @@ test('dosen who is only pengampu sees only input nilai menu (KF-AUTH-11)', funct
         Schema::dropIfExists('dosen');
     }
 });
+
+test('student login always redirects to dashboard even if intended url was an admin route (KF-AUTH-08)', function () {
+    $mhs = Pengguna::factory()->mahasiswa()->create([
+        'username' => 'mhs@sim-obe.ac.id',
+        'password' => Hash::make('202401001'),
+    ]);
+
+    session(['url.intended' => route('mahasiswa.index')]);
+
+    Livewire::test(Login::class)
+        ->set('username', 'mhs@sim-obe.ac.id')
+        ->set('password', '202401001')
+        ->call('login')
+        ->assertRedirect(route('dashboard'));
+
+    $this->actingAs($mhs)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Selamat Datang di Sistem Informasi Manajemen OBE')
+        ->assertSee('Ambil Kelas (KRS)');
+});

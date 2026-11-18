@@ -92,7 +92,7 @@
                             @if ($currentUser->isAdmin())
                                 <li class="nav-header text-uppercase text-muted px-3 mt-2" style="font-size: 11px;">Menu Admin</li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('mahasiswa.index') }}" class="nav-link {{ request()->routeIs('mahasiswa.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-people"></i>
                                         <p>Kelola Mahasiswa</p>
                                     </a>

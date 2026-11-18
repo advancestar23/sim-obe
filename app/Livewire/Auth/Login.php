@@ -51,7 +51,7 @@ class Login extends Component
         Auth::login($pengguna);
         session()->regenerate();
 
-        $this->redirectIntended(route('dashboard'));
+        $this->redirect(route('dashboard'));
     }
 
     public function render()

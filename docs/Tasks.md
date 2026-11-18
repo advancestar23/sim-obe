@@ -15,7 +15,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | No | Fitur | Status | Catatan |
 |---|---|---|---|
 | 00 | Autentikasi & RBAC | ✅ | Selesai; migrasi tabel pengguna, login, logout, sesi, RBAC, dan tes |
-| 01 | Kelola Mahasiswa | ⬜ | PRD fitur sudah ada; setelah 00 |
+| 01 | Kelola Mahasiswa | ✅ | Selesai; migrasi tabel mahasiswa, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 02 | Kelola Dosen | ⬜ | PRD fitur sudah ada |
 | 03 | Kelola Pengguna | ⬜ | PRD fitur sudah ada |
 | 04 | Kelola CPL | ⬜ | PRD fitur sudah ada (v0.2, sesuai Figma CPL) |
@@ -42,14 +42,14 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Spec dan use case sudah sesuai hasil akhir (Login/Logout bukan use case, opsi A, menunggu konfirmasi)
 
 ### 01 Kelola Mahasiswa
-- [ ] Migrasi & model
-- [ ] Halaman daftar + pencarian
-- [ ] Tambah / ubah
-- [ ] Akun pengguna dibuat otomatis saat tambah (username = email, password = NIM, role mahasiswa) [AD: Kelola Mahasiswa]
-- [ ] Hapus permanen; pengecekan data terkait (`kuliah`) ditunda sampai fitur 09 (K-9)
-- [ ] Hak akses sesuai aktor
-- [ ] Tes
-- [ ] Spec dan use case sudah sesuai hasil akhir
+- [x] Migrasi & model
+- [x] Halaman daftar + pencarian
+- [x] Tambah / ubah
+- [x] Akun pengguna dibuat otomatis saat tambah (username = email, password = NIM, role mahasiswa) [AD: Kelola Mahasiswa]
+- [x] Hapus permanen; pengecekan data terkait (`kuliah`) ditunda sampai fitur 09 (K-9)
+- [x] Hak akses sesuai aktor
+- [x] Tes
+- [x] Spec dan use case sudah sesuai hasil akhir
 
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
 
