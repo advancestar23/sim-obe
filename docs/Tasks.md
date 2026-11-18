@@ -14,7 +14,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 ## Ringkasan fitur
 | No | Fitur | Status | Catatan |
 |---|---|---|---|
-| 00 | Autentikasi & RBAC | ⬜ | Fitur aktif pertama; PRD fitur sudah ada |
+| 00 | Autentikasi & RBAC | ✅ | Selesai; migrasi tabel pengguna, login, logout, sesi, RBAC, dan tes |
 | 01 | Kelola Mahasiswa | ⬜ | PRD fitur sudah ada; setelah 00 |
 | 02 | Kelola Dosen | ⬜ | PRD fitur sudah ada |
 | 03 | Kelola Pengguna | ⬜ | PRD fitur sudah ada |
@@ -30,16 +30,16 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 ## Rincian fitur aktif
 
 ### 00 Autentikasi & RBAC
-- [ ] Login dengan username (email) dan password; password ter-hash
-- [ ] Pesan gagal login satu pesan umum "username atau password salah"
-- [ ] Akun nonaktif ditolak dengan pesan "Akun Anda dinonaktifkan. Hubungi admin."
-- [ ] Logout
-- [ ] Satu dashboard, menu menyesuaikan role
-- [ ] Menu CPMK/Sub-CPMK otomatis untuk dosen koordinator; menu Input Nilai untuk dosen yang tercatat di `kelas.id_dosen`; dosen tanpa penugasan melihat dashboard tanpa menu fitur
-- [ ] Pengguna belum login diarahkan ke halaman login
-- [ ] Sesi berakhir saat akun dinonaktifkan; session bawaan Laravel (120 menit)
-- [ ] Tes
-- [ ] Spec dan use case sudah sesuai hasil akhir (Login/Logout bukan use case, opsi A, menunggu konfirmasi)
+- [x] Login dengan username (email) dan password; password ter-hash
+- [x] Pesan gagal login satu pesan umum "username atau password salah"
+- [x] Akun nonaktif ditolak dengan pesan "Akun Anda dinonaktifkan. Hubungi admin."
+- [x] Logout
+- [x] Satu dashboard, menu menyesuaikan role
+- [x] Menu CPMK/Sub-CPMK otomatis untuk dosen koordinator; menu Input Nilai untuk dosen yang tercatat di `kelas.id_dosen`; dosen tanpa penugasan melihat dashboard tanpa menu fitur
+- [x] Pengguna belum login diarahkan ke halaman login
+- [x] Sesi berakhir saat akun dinonaktifkan; session bawaan Laravel (120 menit)
+- [x] Tes
+- [x] Spec dan use case sudah sesuai hasil akhir (Login/Logout bukan use case, opsi A, menunggu konfirmasi)
 
 ### 01 Kelola Mahasiswa
 - [ ] Migrasi & model
