@@ -98,7 +98,8 @@ Status: Selesai (✅)
 Berdasarkan `docs/tasks.md`:
 - **Fitur 01: Kelola Mahasiswa** (SELESAI ✅ - lihat catatan sesi di bawah)
 - **Fitur 02: Kelola Dosen** (SELESAI ✅ - lihat catatan sesi di bawah)
-- **Fitur 03: Kelola Pengguna** (BERIKUTNYA ⬜)
+- **Fitur 03: Kelola Pengguna** (SELESAI ✅ - lihat catatan sesi di bawah)
+- **Fitur 04: Kelola CPL** (BERIKUTNYA ⬜)
 
 ---
 
@@ -249,4 +250,66 @@ Status: Selesai (✅)
 - **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
 
 ---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 03: Kelola Pengguna)
+
+Tanggal: 18 November 2026  
+Tugas: Implementasi Fitur 03 (Kelola Pengguna)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/pengguna/index.blade.php`: Tampilan daftar pengguna dengan tab role (`Semua`, `Admin`, `Dosen`, `Mahasiswa`) beserta jumlah hitungan masing-masing, pencarian (email/username, NIP/NIM, nama dosen/mahasiswa), pengurutan tabel, penanda sub-baris identitas peran (NIP dan Nama Dosen, atau NIM dan Nama Mahasiswa), tombol edit dan toggle status aktif/nonaktif, serta modal dialog *"Konfirmasi Ubah Status Pengguna"*.
+     - `resources/views/livewire/pengguna/create.blade.php`: Formulir pembuatan akun Admin baru (`role = 'admin'`), dengan input email (maks 50 karakter) dan kata sandi (min 8 karakter dengan toggle lihat/sembunyi), tautan teks kembali ke daftar pengguna di bawah header, tombol simpan polos tanpa ikon, dan tampilan form penuh (*full width*).
+     - `resources/views/livewire/pengguna/edit.blade.php`: Formulir edit pengguna dengan panel ringkasan identitas (menampilkan role, email saat ini, dan Nama/NIP/NIM jika dosen/mahasiswa), input pembaruan email, dan isian reset kata sandi opsional (min 8 karakter jika diisi), tautan teks kembali, serta tombol simpan perubahan polos tanpa ikon.
+     - Standar UI: Konsisten dengan Fitur 01 & 02 (tanpa duplikasi judul, tanpa deskripsi sub-judul, tombol aksi bersih tanpa ikon sesuai Figma/PRD, form penuh).
+   - **Control (`«control»`):**
+     - `app/Livewire/Pengguna/Index.php`: Mengelola query pengguna dengan eager loading relasi `['dosen', 'mahasiswa']`, filter per tab role, pencarian lintas nama/identitas/username, pengurutan, pagination Bootstrap, serta aksi toggle status akun (`is_active`).
+     - `app/Livewire/Pengguna/Create.php`: Mengelola validasi (email required, email format, max:50, unique di `pengguna.username`; password required, min:8), dan pembuatan akun admin baru dengan password di-hash.
+     - `app/Livewire/Pengguna/Edit.php`: Mengelola validasi (email unique dengan pengecualian ID pengguna saat ini; password nullable min:8), pembaruan email dan reset password opsional.
+   - **Entity (`«entity»`):**
+     - `app/Models/Pengguna.php`, `app/Models/Dosen.php`, `app/Models/Mahasiswa.php`.
+
+2. **Aturan Domain & Keputusan Penting:**
+   - **Tanpa Fungsi Hapus (KF-PGN-08):** Halaman Kelola Pengguna tidak memiliki tombol atau aksi hapus akun sama sekali. Penghapusan akun hanya dimungkinkan lewat modul induknya (Kelola Mahasiswa atau Kelola Dosen).
+   - **Status Toggle Akun & Modal Konfirmasi Eksplisit (KF-PGN-12):** Mengubah status aktif/nonaktif akun wajib melalui modal konfirmasi dengan teks peringatan dinamis:
+     - Jika dinonaktifkan: *"Pengguna tidak akan dapat masuk ke sistem sampai akun diaktifkan kembali."*
+     - Jika diaktifkan: *"Pengguna akan dapat masuk kembali ke sistem."*
+   - **Akun Admin Tanpa Identitas Tambahan:** Sesuai PRD F-2 dan F-3, akun admin tidak memiliki nama, NIP, atau NIM.
+   - **Nonaktifkan Akun Sendiri / Admin Terakhir:** Sesuai keputusan PRD P-PGN-2 Opsi C, sistem tidak membatasi admin menonaktifkan akunnya sendiri atau menonaktifkan akun admin terakhir (tidak ada proteksi buatan yang tidak tercantum di PRD).
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /pengguna` -> `pengguna.index`
+     - `GET /pengguna/tambah` -> `pengguna.create`
+     - `GET /pengguna/{id}/edit` -> `pengguna.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola Pengguna".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 17 pengujian feature test Pest di `tests/Feature/PenggunaTest.php` (seluruhnya lulus: 17 passed, 78 assertions).
+   - Menjalankan seluruh test suite aplikasi: **63 passed, 0 failed, 310 assertions** (Auth: 16, Mahasiswa: 15, Dosen: 15, Pengguna: 17).
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 03 di `docs/tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala/Masalah yang Muncul & Solusinya
+
+Tidak ada kendala kritis baru yang menghambat implementasi Fitur 03. Seluruh pola arsitektur, konvensi antarmuka pengguna (BCE Architecture, clean action buttons tanpa ikon, form full width), dan pemisahan database testing (`sim_obe_testing`) dari sesi sebelumnya telah berjalan dengan stabil.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 63 passed, 310 assertions (`php artisan test` / Pest).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

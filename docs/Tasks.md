@@ -17,7 +17,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | 00 | Autentikasi & RBAC | ✅ | Selesai; migrasi tabel pengguna, login, logout, sesi, RBAC, dan tes |
 | 01 | Kelola Mahasiswa | ✅ | Selesai; migrasi tabel mahasiswa, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 02 | Kelola Dosen | ✅ | Selesai; migrasi tabel dosen, Livewire index/create/edit, dialog hapus, dan 15 tes |
-| 03 | Kelola Pengguna | ⬜ | PRD fitur sudah ada |
+| 03 | Kelola Pengguna | ✅ | Selesai; Livewire index/create/edit, dialog status, dan 17 tes |
 | 04 | Kelola CPL | ⬜ | PRD fitur sudah ada (v0.2, sesuai Figma CPL) |
 | 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ⬜ | |
 | 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
@@ -59,6 +59,16 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Hapus permanen; pengecekan data terkait (`matakuliah` dan `kelas`) ditunda sampai fitur 05 & 08 (K-9)
 - [x] Hak akses sesuai aktor
 - [x] Tes
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 03 Kelola Pengguna
+- [x] Halaman daftar + pencarian + tab role (semua, admin, dosen, mahasiswa) dengan live counts
+- [x] Tambah akun admin (email unik, password min 8 karakter)
+- [x] Edit akun admin/dosen/mahasiswa (ubah email, reset password opsional min 8 karakter)
+- [x] Toggle status akun (aktif/nonaktif) dengan modal dialog konfirmasi eksplisit
+- [x] Tanpa tombol/fungsi hapus (KF-PGN-08)
+- [x] Hak akses sesuai aktor (Admin saja)
+- [x] Tes (17 passed)
 - [x] Spec dan use case sudah sesuai hasil akhir
 
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
