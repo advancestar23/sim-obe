@@ -1,7 +1,6 @@
-# AGENTS.md — Sistem Evaluasi Managemen OBE
+# AGENTS.md — Sistem Informasi Manajemen OBE
 
-Sistem web evaluasi capaian pembelajaran berbasis OBE (skripsi), Program Studi
-Sistem Informasi, UTM.
+Sistem informasi manajemen OBE (Outcome-Based Education), Program Studi Sistem Informasi, UTM.
 Stack: Laravel 13, Livewire 4, Bootstrap 5.3.8 (template Adminator, aset
 disalin ke proyek), PHP 8.5, MySQL 8.0.30.
 Dasar: `docs/PRD.md` v0.21, Use Case V5, ERD V8.
@@ -113,6 +112,7 @@ Peran dan akun
   transaksi. Penonaktifan akun memakai `pengguna.is_active`.
 - Gaya kode: Laravel Pint. Jalankan sebelum commit.
 - Jangan mengubah migrasi lama yang sudah dijalankan. Buat migrasi baru.
+- Tampilan hanya memakai Bootstrap 5.3.8 (Adminator). Jangan memakai kelas Tailwind, walaupun skill Tailwind aktif. Jika butuh CSS tambahan, ikuti pola Bootstrap/Adminator.
 
 ## Perintah
 - Jalankan tes: `php artisan test`
