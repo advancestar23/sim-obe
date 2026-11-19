@@ -41,6 +41,10 @@ Nama file: `nomor fitur-nama fitur-layar.png` (nomor dan nama fitur sama dengan 
 | Tambah Indikator Sub-CPMK Baru | 07-kelola-subcpmk-tambah.png | KF-SUB-13 |
 | Edit Indikator Sub-CPMK | 07-kelola-subcpmk-edit.png | KF-SUB-14 |
 | Konfirmasi Hapus Sub-CPMK | 07-kelola-subcpmk-hapus.png | KF-SUB-15 |
+| Input Nilai | 10-input-nilai-daftar.png | KF-NILAI-15 |
+| Input Nilai (state sebagian sudah ada nilai, tombol "Input Nilai" tersembunyi) | 10-input-nilai-daftar-sebagian.png | KF-NILAI-15 |
+| Form Input Nilai | 10-input-nilai-tambah.png | KF-NILAI-16 |
+| Edit Nilai Mahasiswa | 10-input-nilai-edit.png | KF-NILAI-17 |
 
 Layout bersama (sidebar, header, Log Out) terlihat di semua layar selain Login (KF-AUTH-15).
 
