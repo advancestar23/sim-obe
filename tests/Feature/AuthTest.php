@@ -170,36 +170,25 @@ test('login requires username and password', function () {
 });
 
 test('dosen who is koordinator sees cpmk, sub-cpmk, and input nilai menus (KF-AUTH-09, KF-AUTH-11)', function () {
-    Schema::create('matakuliah', function ($table) {
-        $table->string('kode_mk', 15)->primary();
-        $table->integer('id_dosen_kordinator');
-        $table->string('nama_mk', 100);
-        $table->integer('sks');
-    });
+    $user = Pengguna::factory()->dosen()->create();
+    $idDosen = DB::table('dosen')->insertGetId([
+        'id_pengguna' => $user->id_pengguna,
+        'nip' => '198001012005011001',
+        'nama_dosen' => 'Dosen Koordinator',
+    ]);
+    DB::table('matakuliah')->insert([
+        'kode_mk' => 'MK001',
+        'id_dosen_kordinator' => $idDosen,
+        'nama_mk' => 'Mata Kuliah Test',
+        'sks' => 3,
+    ]);
 
-    try {
-        $user = Pengguna::factory()->dosen()->create();
-        $idDosen = DB::table('dosen')->insertGetId([
-            'id_pengguna' => $user->id_pengguna,
-            'nip' => '198001012005011001',
-            'nama_dosen' => 'Dosen Koordinator',
-        ]);
-        DB::table('matakuliah')->insert([
-            'kode_mk' => 'MK001',
-            'id_dosen_kordinator' => $idDosen,
-            'nama_mk' => 'Mata Kuliah Test',
-            'sks' => 3,
-        ]);
-
-        $this->actingAs($user)
-            ->get('/')
-            ->assertOk()
-            ->assertSee('Kelola CPMK')
-            ->assertSee('Kelola Sub-CPMK')
-            ->assertSee('Input Nilai Evaluasi Mahasiswa');
-    } finally {
-        Schema::dropIfExists('matakuliah');
-    }
+    $this->actingAs($user)
+        ->get('/')
+        ->assertOk()
+        ->assertSee('Kelola CPMK')
+        ->assertSee('Kelola Sub-CPMK')
+        ->assertSee('Input Nilai Evaluasi Mahasiswa');
 });
 
 test('dosen who is only pengampu sees only input nilai menu (KF-AUTH-11)', function () {

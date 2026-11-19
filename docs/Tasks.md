@@ -19,7 +19,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | 02 | Kelola Dosen | ✅ | Selesai; migrasi tabel dosen, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 03 | Kelola Pengguna | ✅ | Selesai; Livewire index/create/edit, dialog status, dan 17 tes |
 | 04 | Kelola CPL | ✅ | Selesai; migrasi tabel cpl, Livewire index/create/edit, dialog hapus, auto-code CPL, dan 18 tes |
-| 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ⬜ | |
+| 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ✅ | Selesai; migrasi matakuliah & mk_cpl, Livewire index/create/edit, dialog hapus, auto-code MK, dan 22 tes |
 | 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
 | 07 | Kelola Sub-CPMK (indikator saja) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
 | 08 | Kelola Kelas (buka kelas & tugaskan dosen) | ⬜ | |
@@ -79,6 +79,17 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Hapus permanen; dialog modal konfirmasi hapus; penolakan jika masih dipakai pada `mk_cpl` atau `cpmk` (termasuk soft-delete)
 - [x] Hak akses sesuai aktor (Admin saja)
 - [x] Tes (18 passed, 79 assertions)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 05 Kelola Mata Kuliah
+- [x] Migrasi & model (`matakuliah` dan `mk_cpl`, `id_dosen_kordinator`, tanpa timestamps)
+- [x] Halaman daftar + pencarian (kode dan nama) + sorting (natural numeric kode_mk)
+- [x] Tambah (kode otomatis `MK` + minimal 2 digit, nomor tertinggi + 1, pakai ulang nomor tertinggi yang dihapus, simpan pemetaan CPL `mk_cpl`)
+- [x] Edit (kode terkunci read-only, update data, sinkronisasi CPL di `mk_cpl`, proteksi pencabutan CPL jika dipakai CPMK)
+- [x] Hapus permanen beserta `mk_cpl`; dialog konfirmasi hapus; penolakan jika masih memiliki kelas atau CPMK
+- [x] Hak akses sesuai aktor (Admin saja)
+- [x] Tes (22 passed, 101 assertions)
+- [x] Integrasi data terkait: Dosen koordinator tertahan nonaktif jika ada MK; CPL tertahan jika ada di `mk_cpl`
 - [x] Spec dan use case sudah sesuai hasil akhir
 
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)

@@ -33,6 +33,10 @@ Nama file: `nomor fitur-nama fitur-layar.png` (nomor dan nama fitur sama dengan 
 | Tambah Capaian Pembelajaran Lulusan (CPL) | 04-kelola-cpl-tambah.png | KF-CPL-13 |
 | Edit Capaian Pembelajaran Lulusan (CPL) | 04-kelola-cpl-edit.png | KF-CPL-13 |
 | Konfirmasi Hapus CPL | 04-kelola-cpl-hapus.png | KF-CPL-14 |
+| Kelola Mata Kuliah | 05-kelola-mata-kuliah-daftar.png | KF-MK-01 |
+| Tambah Mata Kuliah Baru | 05-kelola-mata-kuliah-tambah.png | KF-MK-05 |
+| Edit Data Mata Kuliah | 05-kelola-mata-kuliah-edit.png | KF-MK-13 |
+| Konfirmasi Hapus Mata Kuliah | 05-kelola-mata-kuliah-hapus.png | KF-MK-17 |
 | Kelola Capaian Pembelajaran Mata Kuliah (CPMK) | 06-kelola-cpmk-daftar.png | KF-CPMK-17 |
 | Tambah Capaian Pembelajaran Mata Kuliah (CPMK) | 06-kelola-cpmk-tambah.png | KF-CPMK-18 |
 | Edit Capaian Pembelajaran Mata Kuliah (CPMK) | 06-kelola-cpmk-edit.png | KF-CPMK-19 |

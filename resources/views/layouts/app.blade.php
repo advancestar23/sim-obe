@@ -116,7 +116,7 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('matakuliah.index') }}" class="nav-link {{ request()->routeIs('matakuliah.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-book"></i>
                                         <p>Kelola Mata Kuliah</p>
                                     </a>

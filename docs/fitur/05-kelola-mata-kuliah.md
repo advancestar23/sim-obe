@@ -1,0 +1,79 @@
+# PRD Modul: Fitur 05 Kelola Mata Kuliah
+## 1. Tujuan
+Admin mengelola daftar mata kuliah (MK): melihat, menambah, mengubah, dan menghapus. Pada form MK, Admin juga menentukan Dosen Koordinator dan memilih CPL yang dibebankan ke MK (pemetaan `mk_cpl`) [UC: docs/usecase/05-kelola-mata-kuliah.md] [AD: Kelola MK] [Jaymin: KM-01].
+
+## 2. Aktor dan hak akses
+Admin saja [UC: Kelola Mata Kuliah]. Pengguna non-admin ditolak. Pengguna yang belum login diarahkan ke halaman login (fitur 00). Dosen dan Mahasiswa tidak punya akses ke modul ini.
+
+## 3. Kebutuhan fungsional
+
+| ID | Kebutuhan | Sumber | Kriteria penerimaan |
+|---|---|---|---|
+| KF-MK-01 | Admin dapat membuka menu Kelola Mata Kuliah dan melihat daftar semua MK | [AD: Kelola MK 2-3] [CD: Matakuliah.getAllMK()] | Jika Admin membuka menu, semua baris `matakuliah` tampil. Kolom, pencarian, paging: KF-MK-13 |
+| KF-MK-02 | Admin dapat membuka form tambah. Isian berurutan: **Nama Mata Kuliah**, **SKS**, **CPL**, **Pilih Dosen Koordinator**. **Tidak ada isian kode** karena kode dibuat sistem (KF-MK-16); teks bantu: "Kode MK dibuat otomatis oleh sistem." | [AD: Kelola MK 4-7] [Figma: Tambah MK] [Jaymin: kode otomatis, FM-1, FM-6] | Form menampilkan 4 isian, tombol Batal dan Simpan. Isian CPL tidak ada di Figma; ditambahkan memakai pola default (Revisi - 19, FM-1) |
+| KF-MK-03 | Validasi tambah: nama wajib terisi dan unik (KF-MK-19), SKS wajib bilangan bulat 1 sampai 6 (KF-MK-19), Dosen Koordinator wajib dipilih. Jika gagal, tampil pesan pada isian terkait dan tidak ada data tersimpan; isian yang sudah diisi tidak hilang | [AD: Kelola MK 8, 13] [Jaymin: Revisi - 18, P-MK-1] | Nama kosong, nama ganda, SKS di luar aturan, atau koordinator kosong ditolak; tabel `matakuliah` dan `mk_cpl` tidak berubah |
+| KF-MK-04 | Jika valid, sistem membuat kode (KF-MK-16), lalu menyimpan satu baris `matakuliah` dan satu baris `mk_cpl` per CPL terpilih **dalam satu transaksi**, menampilkan 'Data berhasil disimpan', dan daftar terbaru. MK boleh disimpan tanpa CPL | [AD: Kelola MK 9-11] [CD: Matakuliah.tambahMatakuliah(data)] [ERD: matakuliah, mk_cpl] [Jaymin: KM-01, KM-06] | MK baru dengan kode buatan sistem muncul di daftar; baris `mk_cpl` sesuai pilihan. Bila penyimpanan gagal di tengah, tidak ada baris yang tersimpan sebagian (transaksi diturunkan) |
+| KF-MK-05 | Admin dapat membuka form edit yang terisi data MK saat ini (nama, SKS, CPL terpasang, koordinator). **Kode MK tidak dapat diubah**: tampil terkunci dengan teks "Terkunci (Kode MK permanen sistem)" | [AD: Kelola MK 14-17] [Figma: Edit MK] [Jaymin: kode terkunci] | Kode tidak dapat diedit, baik lewat form maupun permintaan langsung; isian lain dapat diedit |
+| KF-MK-06 | Validasi ubah: aturan sama dengan KF-MK-03. Dosen Koordinator tetap wajib dan tidak boleh dikosongkan. Gagal: pesan pada isian terkait dan kembali ke form edit; data tidak berubah | [AD: Kelola MK 18, 21] [Jaymin: Revisi - 18] | Isian wajib kosong ditolak; baris `matakuliah` dan `mk_cpl` tidak berubah |
+| KF-MK-07 | Jika valid, sistem memperbarui `matakuliah` dan menyamakan `mk_cpl` dengan CPL terpilih (CPL baru ditambah, CPL yang tidak lagi dipilih dihapus) **dalam satu transaksi**, menampilkan 'Data berhasil diperbarui', dan daftar terbaru | [AD: Kelola MK 19-20, 11] [CD: Matakuliah.updateMatakuliah(kode_mk, data)] | Data baru tampil di daftar; kode tidak berubah; `mk_cpl` sama dengan pilihan terakhir |
+| KF-MK-08 | **Pencabutan CPL.** Jika Admin membatalkan pilihan suatu CPL yang masih dipakai oleh `cpmk` pada MK yang sama (`cpmk.kode_mk` = MK ini dan `cpmk.kode_cpl` = CPL itu), **termasuk `cpmk` yang sudah soft delete**, penyimpanan ditolak seluruhnya dan tampil 'CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini.' CPL yang belum dipakai boleh dicabut | [Jaymin: KM-05, diperluas Revisi - 20 (P-MK-5)] [ERD: mk_cpl, cpmk] | Alert tampil; tidak ada baris `matakuliah` atau `mk_cpl` yang berubah. Pemeriksaan ke `cpmk` ditunda sampai fitur 06 (bagian 5) |
+| KF-MK-09 | Admin dapat memilih hapus pada satu baris; tampil dialog konfirmasi. Batal menutup dialog dan daftar tetap seperti semula | [AD: Kelola MK 22-23, 27] [CD: Matakuliah.hapusMatakuliah(kode_mk)] [Figma: Konfirmasi Hapus MK] | Tidak ada perubahan data bila batal |
+| KF-MK-10 | Setelah konfirmasi Hapus, sistem mengecek apakah MK **dipakai**: ada baris `kelas` dengan `kode_mk` tersebut, atau baris `cpmk` dengan `kode_mk` tersebut (**termasuk `cpmk` yang sudah soft delete**). Baris `mk_cpl` saja tidak dianggap dipakai. Jika dipakai, MK **tidak dihapus** dan tampil alert di halaman daftar (bukan layar baru): 'MK tidak dapat dihapus karena masih memiliki kelas atau CPMK.' | [Jaymin: Revisi - 18 (hapus opsi a), FM-4] [ERD: kelas, cpmk] | Baris `matakuliah` dan `mk_cpl` tetap ada; alert tampil. Pemeriksaan ke `kelas` ditunda sampai fitur 08 dan ke `cpmk` sampai fitur 06 (bagian 5) |
+| KF-MK-11 | Jika tidak dipakai, sistem menghapus baris `matakuliah` **permanen** beserta semua baris `mk_cpl` miliknya dalam satu transaksi, menampilkan 'Data berhasil dihapus', dan daftar terbaru | [AD: Kelola MK 24-26, 11] [Jaymin: Revisi - 18] | Baris hilang dari `matakuliah`, `mk_cpl`, dan daftar; tidak ada baris `mk_cpl` yatim |
+| KF-MK-12 | Hanya Admin yang dapat mengakses modul ini | [UC] | Non-admin ditolak |
+| KF-MK-13 | **Daftar (Figma):** judul "Kelola Data Mata Kuliah" dan tombol "Tambah MK" tanpa subjudul dan tanpa ikon "+" [Jaymin: header polos]; pilihan "Show N entries" (10, 25, 50, 100; default 10); pencarian dengan placeholder "Cari Mata Kuliah..." yang mencari di **Kode MK dan Nama MK saja** [Jaymin: P-MK-4]; kolom Kode MK (lencana), Nama MK, SKS (tampil "N SKS"), Dosen Koordinator (avatar inisial dan nama dosen), dan Aksi (ikon pensil untuk ubah, ikon tempat sampah untuk hapus); keempat kolom data dapat diurutkan, default urut nomor pada kode menaik (diurutkan sebagai angka, agar MK100 setelah MK99); paging Previous/nomor/Next dan teks "Showing x to y of N entries"; daftar kosong menampilkan 'Tidak ada data' (default pola CPL, diturunkan). Layout bersama: sidebar berlabel menu **"Kelola Mata Kuliah"** [Jaymin: Revisi - 19, FM-5], tombol Log Out di dasar sidebar, header akun mengikuti F-3 (email dan role, avatar inisial, dropdown hanya Logout). Foto dan "Administrator Utama / Super Admin" di Figma tidak dipakai. Data contoh Figma (TIF101, 5 baris, 24 data) hanya ilustrasi | [Figma: Kelola Data Mata Kuliah] [PRD Induk A9, F-3] [Jaymin: FM-2, FM-7, FM-10] | Pencarian menyaring baris; tampilan sesuai Figma; label "SKS" dan "Dosen Koordinator" sama di semua layar |
+| KF-MK-14 | **Form (Figma):** halaman terpisah dengan tautan "Kembali ke Daftar Mata Kuliah". Tambah: judul "Tambah Mata Kuliah Baru", kartu "Formulir Tambah Mata Kuliah", isian "Nama Mata Kuliah" (placeholder "Masukkan nama lengkap mata kuliah, contoh: Arsitektur Komputasi Awan"), "SKS" (kolom angka dengan akhiran "SKS", **kosong saat awal** [Jaymin: P-MK-2]), CPL, "Pilih Dosen Koordinator" (placeholder "-- Pilih Dosen Koordinator --"), tombol Batal dan Simpan. Edit: judul "Edit Data Mata Kuliah", kartu "Formulir Perubahan Mata Kuliah", kode terkunci (KF-MK-05), isian terisi, tombol Batal dan **Simpan**. Label "Bobot SKS" di Figma diganti "SKS" | [Figma: Tambah MK, Edit MK] [Jaymin: FM-3, FM-8] | Batal kembali ke daftar tanpa menyimpan |
+| KF-MK-15 | **Dialog hapus (Figma):** ikon, judul "Konfirmasi Hapus Mata Kuliah", kalimat "Apakah Anda yakin ingin menghapus data mata kuliah {kode} ({nama})? Tindakan ini akan menghapus entri mata kuliah secara permanen jika tidak memiliki relasi kurikulum.", kotak berisi Kode MK, SKS, Nama Mata Kuliah, dan Dosen Koordinator (label "Beban SKS" dan "Koordinator Pengampu" di Figma diganti), tombol Batal dan Hapus | [Figma: Konfirmasi Hapus MK] [Jaymin: FM-4 teks dipakai apa adanya, FM-8] | Dialog tampil sebelum proses hapus; Batal menutup dialog tanpa perubahan |
+| KF-MK-16 | **Kode otomatis.** Saat Simpan, sistem membuat `kode_mk` berformat `MK` + nomor urut minimal 2 digit (MK01 sampai MK99; setelah batas 2 digit tercapai menjadi 3 digit, MK100 dst): angka tertinggi pada kode di tabel `matakuliah` saat ini ditambah 1 (bukan jumlah baris + 1), diisi nol di depan sampai 2 digit; jika tabel kosong, `MK01`. Hanya baris yang masih ada dihitung; kode yang tidak berpola `MK` + angka diabaikan. Akibatnya: bila MK bernomor tertinggi dihapus, nomornya dipakai lagi; bila yang dihapus bukan nomor tertinggi, celah tidak diisi. Dua penyimpanan bersamaan tidak boleh menghasilkan kode ganda: yang kedua gagal tanpa menyimpan dan menampilkan 'Kode MK sudah digunakan, silakan coba lagi' (diturunkan). Batas MK999 tidak ditangani khusus | [Jaymin: Revisi - 18, P-MK-3] [APTIKOM: Tabel 14, hlm. 33-34 (contoh kode MK)] [Diturunkan: rumus nomor tertinggi + 1, pola sama dengan KF-CPL-15] | Tabel kosong menghasilkan `MK01`. MK01-MK05, hapus MK05, tambah menghasilkan `MK05`. MK01, 02, 04, 05, tambah menghasilkan `MK06`. MK99 tertinggi, tambah menghasilkan `MK100` |
+| KF-MK-17 | **Isian CPL:** dropdown multi-pilih, opsional (nol atau lebih), berisi semua baris `cpl`. Opsi ditampilkan sebagai `kode_cpl` diikuti `deskripsi_cpl` ringkas [Jaymin: P-MK-6]. Pada form edit, CPL yang sudah terpasang terpilih. Satu CPL boleh dipilih pada banyak MK | [Jaymin: KM-01, KM-06, FM-1] [CD: CPL.getAllCPL()] | Setiap CPL terpilih menjadi satu baris `mk_cpl`; pasangan (`kode_mk`, `kode_cpl`) tidak ganda |
+| KF-MK-18 | **Isian Dosen Koordinator:** dropdown, wajib. Opsi berisi semua dosen **termasuk yang nonaktif**; dosen nonaktif ditandai "(Nonaktif)". Format opsi: "Nama Dosen - NIP. {nip}" | [Jaymin: Revisi - 8, Revisi - 18, FM-11] [Figma: Edit MK] [ERD: dosen, pengguna.is_active] | Dosen nonaktif dapat dipilih; koordinator kosong ditolak |
+| KF-MK-19 | **Aturan isian.** Nama MK: wajib, maksimal 100 karakter, **unik** (tidak membedakan huruf besar kecil, spasi di awal dan akhir diabaikan; pada edit, MK itu sendiri dikecualikan). SKS: wajib, bilangan bulat 1 sampai 6, divalidasi di server | [Jaymin: Revisi - 18, P-MK-1, FM-3] [ERD: nama_mk VARCHAR(100), sks INT] | Nama ganda ditolak di tambah dan ubah; SKS 0, 7, atau desimal ditolak |
+
+## 4. Aturan bisnis
+- Kode MK: format `MK` + angka minimal 2 digit, **dibuat otomatis oleh sistem** (bukan diisi Admin), unik, dan tidak dapat diubah setelah dibuat [Jaymin: Revisi - 18]. Tampilan Figma "TIF101" hanya contoh dan tidak dipakai [Jaymin: FM-2].
+- Pemakaian ulang nomor aman: MK hanya dihapus permanen bila belum dipakai (KF-MK-10), dan `matakuliah` tidak memakai soft delete. Nomor yang dipakai ulang tidak membawa data lama.
+- Dosen Koordinator wajib saat tambah dan ubah; dosen nonaktif boleh dipilih [Jaymin: Revisi - 8, Revisi - 18].
+- CPL pada MK bersifat opsional. Selama `mk_cpl` MK kosong, CPMK belum bisa dibuat pada MK itu (fitur 06); dropdown CPL di form CPMK hanya berisi CPL dari `mk_cpl` MK tersebut [Jaymin: KM-04, KM-06].
+- CPL yang masih dipakai CPMK pada MK ini tidak dapat dicabut, termasuk CPMK yang sudah soft delete [Jaymin: KM-05, Revisi - 20].
+- MK yang punya kelas atau CPMK (termasuk soft delete) tidak dapat dihapus. **Teknik hapus MK:** tanpa relasi permanen, ada relasi ditolak, bukan soft delete, karena soft delete MK memerlukan `matakuliah.deleted_at` (perubahan ERD) [Jaymin: Revisi - 18, opsi b tidak dipilih].
+- Satu CPL boleh dipakai banyak MK. Jumlah SKS tidak dijumlahkan atau dibatasi per prodi.
+- Label tampilan "SKS" dan "Dosen Koordinator" dipakai di semua layar; nama kolom database tetap `sks` dan `id_dosen_kordinator` (ejaan "kordinator" sesuai ERD V8, jangan dibetulkan).
+- Tidak ada semester, tahun ajaran, atau Program Studi pada tampilan [BD-01, F-1].
+
+## 5. Kebutuhan data
+Tabel sesuai ERD Versi 8. Tidak ada kolom atau tabel baru.
+- `matakuliah`: `kode_mk` VARCHAR(15) PK · `id_dosen_kordinator` INT FK ke `dosen.id_dosen` · `nama_mk` VARCHAR(100) · `sks` INT. Tanpa `deleted_at`.
+- `mk_cpl`: `id_mk_cpl` INT PK · `kode_mk` VARCHAR(15) FK · `kode_cpl` VARCHAR(15) FK. Keunikan pasangan (`kode_mk`, `kode_cpl`) dijaga aplikasi, bukan perubahan ERD.
+- Hanya dibaca: `dosen` (id_dosen, nip, nama_dosen), `pengguna.is_active`, `cpl` (kode_cpl, deskripsi_cpl), `kelas.kode_mk`, `cpmk` (kode_mk, kode_cpl, termasuk baris soft delete).
+
+Pola migration per fitur (K-9): fitur ini membuat tabel `matakuliah` dan `mk_cpl`. Pemeriksaan ke `kelas` (KF-MK-10) ditunda sampai fitur 08, dan ke `cpmk` (KF-MK-08 dan KF-MK-10) sampai fitur 06; selama tabelnya belum ada, belum ada MK yang dipakai sehingga hapus bersifat permanen dan pencabutan CPL tidak ditolak, dan tidak boleh timbul galat karena tabel tidak ada. Pengecekan wajib ditambahkan dan diuji saat fitur 06 dan 08 selesai. Saat fitur 05 selesai, tambahkan dan uji juga: pengecekan hapus Dosen terhadap `matakuliah.id_dosen_kordinator` (fitur 02) dan pengecekan hapus CPL terhadap `mk_cpl` (fitur 04), lalu hapus catatannya di `tasks.md`.
+
+## 6. Validasi dan pesan (teks default "diturunkan" kecuali disebut lain)
+| Situasi | Pesan |
+|---|---|
+| Tambah berhasil | 'Data berhasil disimpan' [AD: Kelola MK 10] |
+| Ubah berhasil | 'Data berhasil diperbarui' [AD: Kelola MK 20] |
+| Hapus berhasil | 'Data berhasil dihapus' [AD: Kelola MK 26] |
+| Isian wajib kosong | 'Data tidak boleh kosong' [AD: Kelola MK 21] |
+| SKS di luar aturan | 'SKS harus bilangan bulat 1 sampai 6.' (diturunkan) |
+| Nama MK ganda | 'Nama mata kuliah sudah digunakan.' (diturunkan) |
+| Cabut CPL yang dipakai CPMK | 'CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini.' (diturunkan) |
+| Hapus ditolak karena dipakai | 'MK tidak dapat dihapus karena masih memiliki kelas atau CPMK.' (diturunkan; tampil sebagai alert di daftar) |
+| Kode bentrok saat simpan bersamaan | 'Kode MK sudah digunakan, silakan coba lagi' (diturunkan) |
+
+## 7. Perilaku saat gagal
+Validasi tambah yang gagal menampilkan pesan dan tetap di form tambah tanpa menyimpan [AD: Kelola MK 13]. Validasi ubah yang gagal kembali ke form edit [AD: Kelola MK 21]. Penolakan hapus dan penolakan cabut CPL tidak mengubah data. Kegagalan di tengah transaksi membatalkan seluruh perubahan pada `matakuliah` dan `mk_cpl`.
+
+## 8. Di luar cakupan
+Pengelolaan kelas (fitur 08), CPMK dan Sub-CPMK (fitur 06, 07), penghitungan capaian CPL (Rapor OBE, fitur 11, ditunda), impor massal, soft delete dan pemulihan MK, pengisian kode manual, penggunaan semester atau tahun ajaran, Program Studi, label dan struktur menu sidebar per role (diatur di tabel menu E3a), Login/Logout (fitur 00).
+
+## 9. Keselarasan APTIKOM dan dampak artefak
+- **APTIKOM:** administrasi data MK tidak ditemukan di potongan pedoman (di luar cakupan). Hubungan CPL dengan MK selaras dengan pemetaan CPL-MK (Tabel 11, hlm. 30; Tabel 13-14, hlm. 33-34); format kode `MK` + angka mengacu contoh kode MK pada Tabel 14. Tidak ada penyimpangan.
+- **UC:** tidak berubah (pemilihan CPL di Kelola MK termasuk maksud UC V5, KM-02). **ERD:** tidak berubah. Proporsi kumulatif tetap UC 0% / ERD ≈45,5% (perkiraan).
+- **Antrean pembaruan AD/CD (tertunda):** AD Kelola MK: kode otomatis, validasi nama unik dan SKS 1-6, koordinator wajib, pemilihan CPL, penolakan cabut CPL (termasuk CPMK soft delete), percabangan hapus (kelas atau CPMK ditolak, selain itu permanen beserta `mk_cpl`), dosen nonaktif boleh dipilih. CD Matakuliah: `hapusMatakuliah`, pembangkit kode, `id_dosen_kordinator` sesuai ERD V8.
+
+## 10. PERLU DIISI Jaymin
+Tidak ada yang menghalangi; P-MK-1 sampai P-MK-6 sudah dijawab. Catatan non-blokir:
+- Isian CPL pada form belum ada di Figma (KF-MK-02, KF-MK-17); sementara memakai pola default.
+- Label menu "Kelola Mata Kuliah" (Revisi - 19) perlu dimasukkan ke tabel menu per role (E3a).
+- KM-05 diperluas (Revisi - 20); PRD induk bagian 11 dan PRD fitur 06 perlu disesuaikan bila merujuk KM-05.

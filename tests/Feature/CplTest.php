@@ -4,6 +4,9 @@ use App\Livewire\Cpl\Create;
 use App\Livewire\Cpl\Edit;
 use App\Livewire\Cpl\Index;
 use App\Models\Cpl;
+use App\Models\Dosen;
+use App\Models\Matakuliah;
+use App\Models\MkCpl;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -284,16 +287,17 @@ test('cpl deletion rejected with alert when referenced by mk_cpl or cpmk (KF-CPL
         'deskripsi_cpl' => 'CPL yang dipakai',
     ]);
 
-    // Simulasikan tabel mk_cpl sementara untuk pengujian
-    Schema::create('mk_cpl', function ($table) {
-        $table->increments('id_mk_cpl');
-        $table->string('kode_mk', 15);
-        $table->string('kode_cpl', 15);
-    });
-
-    DB::table('mk_cpl')->insert([
+    $dosen = Dosen::factory()->create();
+    $mk = Matakuliah::create([
         'kode_mk' => 'MK01',
-        'kode_cpl' => 'CPL01',
+        'nama_mk' => 'Mata Kuliah Uji CPL',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+
+    MkCpl::create([
+        'kode_mk' => $mk->kode_mk,
+        'kode_cpl' => $cpl->kode_cpl,
     ]);
 
     $this->actingAs($this->admin);
@@ -304,9 +308,6 @@ test('cpl deletion rejected with alert when referenced by mk_cpl or cpmk (KF-CPL
         ->assertSee('CPL tidak dapat dihapus karena masih dipakai pada Mata Kuliah atau CPMK.');
 
     expect(Cpl::where('kode_cpl', 'CPL01')->exists())->toBeTrue();
-
-    // Bersihkan tabel mock
-    Schema::dropIfExists('mk_cpl');
 });
 
 test('cpl deletion rejected when referenced by soft-deleted cpmk (KF-CPL-09)', function () {

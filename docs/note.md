@@ -388,4 +388,95 @@ Tidak ada kendala kritis baru yang menghambat implementasi Fitur 04. Seluruh ars
 
 ---
 
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 05: Kelola Mata Kuliah)
+
+Tanggal: 19 November 2026  
+Tugas: Implementasi Fitur 05 (Kelola Mata Kuliah + Pemetaan CPL ke MK) & Migrasi Tabel `matakuliah` serta `mk_cpl`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migrasi Database & Model (Entity «entity»):**
+   - Membuat migrasi tabel `matakuliah` (`database/migrations/2026_11_19_000005_create_matakuliah_table.php`) persis sesuai ERD V8:
+     - `kode_mk` (VARCHAR(15) PRIMARY KEY)
+     - `id_dosen_kordinator` (INT UNSIGNED, Foreign Key ke `dosen.id_dosen` — ejaan `kordinator` dipertahankan)
+     - `nama_mk` (VARCHAR(100))
+     - `sks` (INT)
+     - *(Tanpa timestamps dan tanpa `deleted_at`)*
+   - Membuat migrasi tabel `mk_cpl` (`database/migrations/2026_11_19_000006_create_mk_cpl_table.php`) persis sesuai ERD V8:
+     - `id_mk_cpl` (INT AUTO_INCREMENT PRIMARY KEY)
+     - `kode_mk` (VARCHAR(15), Foreign Key ke `matakuliah.kode_mk` cascade)
+     - `kode_cpl` (VARCHAR(15), Foreign Key ke `cpl.kode_cpl` cascade)
+   - Menjalankan migrasi database (`php artisan migrate`).
+   - Membuat model `app/Models/Matakuliah.php` (`$primaryKey = 'kode_mk'`, `$keyType = 'string'`, `$incrementing = false`, `$timestamps = false`):
+     - Relasi: `dosenKoordinator()` (`belongsTo`), `cpls()` (`belongsToMany` via `mk_cpl`), `mkCpls()` (`hasMany`).
+     - Helper method: `generateNextKode()` (otomatis `MK` + 2 digit atau lebih, format `MK01`..`MK99`, `MK100` dst), `isDipakai()` (cek keterkaitan ke `kelas` dan `cpmk`), dan `isCplDipakaiCpmk()` (proteksi pencabutan CPL jika dipakai CPMK pada MK ini).
+   - Membuat model `app/Models/MkCpl.php`.
+   - Membuat factory `database/factories/MatakuliahFactory.php`.
+
+2. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/mata-kuliah/index.blade.php`: Tampilan daftar mata kuliah dengan judul "Kelola Data Mata Kuliah", tombol "Tambah MK" polos tanpa ikon, dropdown show entries (10, 25, 50, 100), kotak pencarian "Cari Mata Kuliah..." (menyaring kode_mk dan nama_mk saja), tabel (kolom Kode MK badge, Nama MK, SKS format "N SKS", Dosen Koordinator dengan avatar lingkaran inisial + nama dosen, Aksi ikon pensil dan tempat sampah), pagination Bootstrap, dialog modal "Konfirmasi Hapus Mata Kuliah" (menampilkan kotak rincian Kode, SKS, Nama, Koordinator), alert notifikasi sukses & penolakan hapus.
+     - `resources/views/livewire/mata-kuliah/create.blade.php`: Formulir tambah MK baru dengan tampilan penuh (*full width*), tautan teks kembali di bawah header, input Nama Mata Kuliah, input angka SKS (kosong di awal, min 1 max 6), pilihan multi-select CPL Terkait (checkboxes kode CPL dan deskripsi), dropdown Pilih Dosen Koordinator (termasuk dosen nonaktif yang ditandai `(Nonaktif)`), tombol Batal dan Simpan.
+     - `resources/views/livewire/mata-kuliah/edit.blade.php`: Formulir edit MK dengan tampilan penuh, tautan teks kembali, panel Kode Mata Kuliah terkunci read-only ("Terkunci (Kode MK permanen sistem)"), input nama MK, SKS, multi-select CPL terpasang, dropdown Dosen Koordinator, tombol Batal dan Simpan.
+   - **Control (`«control»`):**
+     - `app/Livewire/MataKuliah/Index.php`: Mengelola query eager loading `dosenKoordinator`, live search pada kode_mk dan nama_mk, natural numeric sorting pada `kode_mk` (agar `MK100` terurut setelah `MK99`), sorting kolom lain, pagination, modal dialog hapus, dan transaksi penghapusan permanen beserta baris `mk_cpl` jika tidak dipakai.
+     - `app/Livewire/MataKuliah/Create.php`: Mengelola validasi (nama_mk required unique max:100, sks required integer 1–6, id_dosen_kordinator required exists), transaksi atomik penyimpanan `matakuliah` dan baris `mk_cpl` (MK dapat disimpan tanpa CPL), penanganan race condition kode MK.
+     - `app/Livewire/MataKuliah/Edit.php`: Mengelola validasi edit, penguncian kode MK, proteksi pencabutan CPL yang masih dipakai oleh CPMK pada MK ini (`isCplDipakaiCpmk`), dan transaksi atomik update `matakuliah` serta sinkronisasi baris `mk_cpl`.
+   - **Entity (`«entity»`):**
+     - `app/Models/Matakuliah.php`, `app/Models/MkCpl.php`, `app/Models/Dosen.php`, `app/Models/Cpl.php`.
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /mata-kuliah` -> `matakuliah.index`
+     - `GET /mata-kuliah/tambah` -> `matakuliah.create`
+     - `GET /mata-kuliah/{kode}/edit` -> `matakuliah.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola Mata Kuliah".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 22 pengujian feature test Pest di `tests/Feature/MatakuliahTest.php` (seluruhnya lulus: 22 passed, 101 assertions).
+   - Menyelaraskan pengujian `AuthTest.php` dan `CplTest.php` yang sebelumnya menggunakan skema mock manual menjadi menggunakan migrasi resmi `matakuliah` dan `mk_cpl`.
+   - Menjalankan seluruh test suite aplikasi: **103 passed, 0 failed, 490 assertions** (Auth: 16, Mahasiswa: 15, Dosen: 15, Pengguna: 17, Cpl: 18, Matakuliah: 22).
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 05 di `docs/tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala/Masalah yang Muncul & Solusinya
+
+### Kendala: Duplikasi Pembuatan Skema Mock pada Pengujian Terdahulu
+- **Masalah:** Pada saat pengujian dijalankan untuk seluruh modul, terjadi galat `Table 'matakuliah' already exists` pada `AuthTest.php` dan `Table 'mk_cpl' already exists` pada `CplTest.php`. Hal ini terjadi karena pada sesi fitur sebelumnya tabel `matakuliah` dan `mk_cpl` belum ada secara resmi, sehingga pengujian tersebut membuat skema tabel sementara via `Schema::create()`. DDL `create table` di MySQL memicu implicit commit yang memutus isolasi rollback `RefreshDatabase`.
+- **Solusi:** Menghapus DDL manual `Schema::create('matakuliah')` pada `AuthTest.php` dan `Schema::create('mk_cpl')` pada `CplTest.php` serta mengalihkan ke model resmi `Matakuliah` dan `MkCpl`. Seluruh 103 pengujian kembali lulus 100%.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 103 passed, 490 assertions (`php artisan test` / Pest).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
+## 4. Aturan yang Masih Menunggu Fitur Lain (K-9 / Pending Dependencies)
+
+Sesuai prinsip migrasi bertahap per fitur (aturan K-9 pada PRD), berikut rincian aturan validasi dan proteksi data pada Fitur 04 dan Fitur 05 yang penegakan penuhnya masih menunggu tabel dari fitur berikutnya:
+
+1. **Pada Fitur 04 (Kelola CPL):**
+   - **Proteksi Hapus CPL terhadap data CPMK (KF-CPL-09):** CPL tidak boleh dihapus jika masih dirujuk oleh data `cpmk` (termasuk baris CPMK yang berstatus *soft-delete*). Menunggu **Fitur 06 (Kelola CPMK)** karena tabel `cpmk` belum dibuat. *(Catatan: Pengecekan keterkaitan CPL ke `mk_cpl` sudah aktif dan berfungsi karena tabel `mk_cpl` telah selesai dibuat di Fitur 05).*
+
+2. **Pada Fitur 05 (Kelola Mata Kuliah):**
+   - **Proteksi Pencabutan CPL saat Edit MK (KF-MK-08):** Admin dilarang mencabut/membatalkan centang CPL pada suatu MK jika CPL tersebut sudah diturunkan menjadi CPMK pada mata kuliah tersebut (`cpmk.kode_mk` dan `cpmk.kode_cpl`), termasuk baris CPMK yang berstatus *soft-delete*. Menunggu **Fitur 06 (Kelola CPMK)** karena tabel `cpmk` belum dibuat.
+   - **Proteksi Hapus MK terhadap data CPMK (KF-MK-10):** Mata Kuliah tidak boleh dihapus jika sudah memiliki CPMK (baik aktif maupun *soft-deleted*). Menunggu **Fitur 06 (Kelola CPMK)**.
+   - **Proteksi Hapus MK terhadap data Kelas Perkuliahan (KF-MK-10):** Mata Kuliah tidak boleh dihapus jika sudah dibuka kelas perkuliahannya pada tabel `kelas`. Menunggu **Fitur 08 (Kelola Kelas)** karena tabel `kelas` belum dibuat.
+
+3. **Kesiapan Teknis pada Kode:**
+   - Logika proteksi di atas telah disiapkan di model `app/Models/Cpl.php` (`isDipakai()`) dan `app/Models/Matakuliah.php` (`isDipakai()` & `isCplDipakaiCpmk()`) menggunakan `Schema::hasTable(...)`.
+   - Selama tabel `cpmk` atau `kelas` belum ada, metode pengecekan mengembalikan `false` secara aman tanpa memicu error SQL. Begitu tabel migrasi dibuat di Fitur 06 dan Fitur 08, aturan-aturan proteksi ini akan otomatis aktif tanpa perlu merombak kode Fitur 04 dan 05.
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

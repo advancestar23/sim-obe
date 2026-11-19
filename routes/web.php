@@ -11,6 +11,9 @@ use App\Livewire\Dosen\Index as DosenIndex;
 use App\Livewire\Mahasiswa\Create as MahasiswaCreate;
 use App\Livewire\Mahasiswa\Edit as MahasiswaEdit;
 use App\Livewire\Mahasiswa\Index as MahasiswaIndex;
+use App\Livewire\MataKuliah\Create as MataKuliahCreate;
+use App\Livewire\MataKuliah\Edit as MataKuliahEdit;
+use App\Livewire\MataKuliah\Index as MataKuliahIndex;
 use App\Livewire\Pengguna\Create as PenggunaCreate;
 use App\Livewire\Pengguna\Edit as PenggunaEdit;
 use App\Livewire\Pengguna\Index as PenggunaIndex;
@@ -47,6 +50,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', CplIndex::class)->name('index');
         Route::get('/tambah', CplCreate::class)->name('create');
         Route::get('/{kode}/edit', CplEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('mata-kuliah')->name('matakuliah.')->group(function () {
+        Route::get('/', MataKuliahIndex::class)->name('index');
+        Route::get('/tambah', MataKuliahCreate::class)->name('create');
+        Route::get('/{kode}/edit', MataKuliahEdit::class)->name('edit');
     });
 
     Route::post('/logout', function (Request $request) {
