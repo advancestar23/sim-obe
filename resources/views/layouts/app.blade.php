@@ -122,6 +122,12 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
+                                    <a href="{{ route('cpmk.index') }}" class="nav-link {{ request()->routeIs('cpmk.*') && !request()->routeIs('cpmk.dosen') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-card-checklist"></i>
+                                        <p>Kelola CPMK</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="#" class="nav-link">
                                         <i class="nav-icon bi bi-door-open"></i>
                                         <p>Kelola Kelas</p>
@@ -142,9 +148,9 @@
 
                                 @if ($isKoordinator)
                                     <li class="nav-item">
-                                        <a href="#" class="nav-link">
+                                        <a href="{{ route('cpmk.dosen') }}" class="nav-link {{ request()->routeIs('cpmk.dosen') ? 'active' : '' }}">
                                             <i class="nav-icon bi bi-card-checklist"></i>
-                                            <p>Kelola CPMK</p>
+                                            <p>CPMK</p>
                                         </a>
                                     </li>
                                     <li class="nav-item">
@@ -204,7 +210,7 @@
             <div class="app-content-header py-3 border-bottom mb-3">
                 <div class="container-fluid">
                     <div class="row align-items-center">
-                        <div class="col-sm-6">
+                        <div class="col-12">
                             <h3 class="mb-0 fw-bold">{{ $title ?? 'Dashboard' }}</h3>
                         </div>
                     </div>

@@ -491,4 +491,118 @@ Sesuai prinsip migrasi bertahap per fitur (aturan K-9 pada PRD), berikut rincian
 
 ---
 
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 06: Kelola CPMK)
+
+Tanggal: 19 November 2026  
+Tugas: Implementasi Fitur 06 (Kelola CPMK + Pemetaan CPL dan Asesmen) & Migrasi Tabel `cpmk` serta `asesmen`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan Implementasi
+
+Pada sesi ini, telah diselesaikan implementasi **Fitur 06: Kelola Capaian Pembelajaran Mata Kuliah (CPMK)** secara penuh sesuai PRD `docs/fitur/06-kelola-cpmk.md`, use case `docs/use case/06-kelola-cpmk.md`, arsitektur BCE (Boundary-Control-Entity), dan aturan domain `AGENTS.md`.
+
+### A. Skema Basis Data & Entitas (Entity)
+1. **Migrasi `cpmk` (`2026_11_19_000007_create_cpmk_table.php`):**
+   - Kolom: `kode_cpmk` VARCHAR(15) PK, `kode_mk` VARCHAR(15) FK, `kode_cpl` VARCHAR(15) FK, `deskripsi_cpmk` TEXT, `deleted_at` TIMESTAMP NULL.
+2. **Migrasi `asesmen` (`2026_11_19_000008_create_asesmen_table.php`):**
+   - Kolom: `id_asesmen` INT AUTO_INCREMENT PK, `kode_cpmk` VARCHAR(15) FK, `teknik_penilaian` ENUM('tugas', 'quiz', 'uts', 'uas'), `bobot_persentase` FLOAT(10,2), `deleted_at` TIMESTAMP NULL.
+   - Constraint: `UNIQUE(kode_cpmk, teknik_penilaian)`.
+3. **Model `Cpmk` (`app/Models/Cpmk.php`):**
+   - Menggunakan trait `SoftDeletes`. Relasi ke `Matakuliah`, `Cpl`, dan `Asesmen`.
+   - Metode `generateNextKode($kodeCpl)`: format otomatis `CPMK` + 2 digit CPL + 1 digit nomor urut (1–9). Menghitung dari kode tertinggi pada CPL tersebut di database (termasuk yang di-soft delete) + 1. Mengembalikan `null` jika nomor sudah mencapai batas (9).
+   - Metode `totalBobot()`: menghitung akumulasi bobot asesmen CPMK.
+   - Metode `hasNilai()`: mengecek keterkaitan nilai evaluasi pada tabel `nilai_asesmen` (aman jika tabel belum dibuat).
+4. **Model `Asesmen` (`app/Models/Asesmen.php`):**
+   - Menggunakan trait `SoftDeletes`. Relasi ke `Cpmk`. Cast `bobot_persentase` ke `float`.
+   - Metode `hasNilai()`: memeriksa riwayat nilai evaluasi pada tabel `nilai_asesmen`.
+5. **Factories:**
+   - `database/factories/CpmkFactory.php`
+   - `database/factories/AsesmenFactory.php`
+
+### B. Komponen Kontrol & Tampilan (Boundary & Control)
+1. **Admin - Daftar & Kelola CPMK (`app/Livewire/Cpmk/Index.php` & `resources/views/livewire/cpmk/index.blade.php`):**
+   - Dropdown pilih Mata Kuliah berisi seluruh MK terdaftar.
+   - Lencana informasi koordinator dosen dan SKS mata kuliah.
+   - Penanda (*banner alert*) "Belum lengkap" jika total bobot asesmen seluruh CPMK aktif pada MK tersebut < 100%.
+   - Tabel CPMK dengan sorting (Kode CPMK, Rumusan CPMK), pencarian, badge CPL terkait, bobot per CPMK, serta aksi Ubah dan Hapus.
+   - Modal Konfirmasi Hapus bercabang (KF-CPMK-12 & KF-CPMK-20):
+     - Tanpa nilai: teks konfirmasi hapus permanen (`forceDelete()`) CPMK beserta asesmen dan Sub-CPMK di bawahnya.
+     - Ada nilai: teks konfirmasi soft delete (`delete()`) CPMK beserta asesmen dan Sub-CPMK di bawahnya.
+2. **Admin - Tambah CPMK (`app/Livewire/Cpmk/Create.php` & `resources/views/livewire/cpmk/create.blade.php`):**
+   - Kartu rincian MK dan total CPMK aktif.
+   - Proteksi MK tanpa CPL: menampilkan peringatan "MK ini belum memiliki CPL. Tambahkan CPL pada Kelola Mata Kuliah." dan menonaktifkan simpan (KF-CPMK-05).
+   - Dropdown CPL hanya memuat CPL yang dipetakan pada MK tersebut (`mk_cpl`) (KF-CPMK-04).
+   - Form tanpa isian kode (kode dibuat otomatis oleh sistem).
+   - Baris dinamis teknik asesmen (maksimal 4 baris, teknik unik per CPMK).
+   - Validasi bobot tiap asesmen > 0 dan ≤ 100, serta total bobot seluruh CPMK pada MK ≤ 100 (>100 ditolak; <100 diizinkan simpan).
+   - Penyimpanan dalam transaksi database atomik (KF-CPMK-07).
+3. **Admin - Ubah CPMK (`app/Livewire/Cpmk/Edit.php` & `resources/views/livewire/cpmk/edit.blade.php`):**
+   - Kode CPMK dan CPL terkait terkunci *read-only* dengan ikon gembok (KF-CPMK-16).
+   - Rumusan dan baris asesmen dapat diubah/ditambah.
+   - Asesmen bernilai: teknik terkunci *read-only*, baris tidak dapat dihapus. Jika bobotnya diubah, memicu dialog konfirmasi Ya/Tidak (KF-CPMK-10).
+   - Asesmen belum bernilai yang dihapus dari form di-`forceDelete()` secara permanen (KF-CPMK-11).
+4. **Dosen Koordinator - Tampilan Hanya-Baca (`app/Livewire/Cpmk/DosenIndex.php` & `resources/views/livewire/cpmk/dosen-index.blade.php`):**
+   - Hak akses khusus Dosen yang mengoordinir minimal satu MK (`matakuliah.id_dosen_kordinator`). Dosen non-koordinator, mahasiswa, dan guest ditolak 403.
+   - Satu tabel gabungan dari seluruh MK yang dikoordinirnya (hanya CPMK dan asesmen yang belum di-soft delete).
+   - Kolom: Mata Kuliah ("kode - nama"), Kode CPMK, Rumusan CPMK, Asesmen dan Bobot (format: "Tugas 20%, UTS 30%, UAS 50%" dengan urutan Tugas, Quiz, UTS, UAS).
+   - Tanpa kolom CPL terkait, tanpa total bobot, tanpa penanda "belum lengkap", tanpa kolom aksi atau tombol tulis (KF-CPMK-21).
+5. **Navigasi & Routing:**
+   - `routes/web.php`: Rute `cpmk.*` untuk Admin (`role:admin`), rute `cpmk.dosen` untuk Dosen (`role:dosen`).
+   - `resources/views/layouts/app.blade.php`: Menu sidebar Admin "Kelola CPMK" dan menu Dosen Koordinator "CPMK".
+
+---
+
+## 2. Hasil Pengujian & Kualitas Kode
+
+1. **Pengujian Modul CPMK (`tests/Feature/CpmkTest.php`):**
+   - 22 automated feature tests mencakup otorisasi RBAC (Admin, Dosen Koordinator, Dosen Pengampu, Mahasiswa, Guest), penanda belum lengkap, pencarian, validasi CPL, validasi batas bobot, auto-code sequential & limit 9, penguncian edit, dialog konfirmasi ubah bobot bernilai, hapus permanen vs soft delete, dan tabel hanya-baca dosen koordinator.
+   - Hasil: **22 passed, 99 assertions**.
+2. **Pengujian Seluruh Modul Aplikasi (`php artisan test`):**
+   - Seluruh 126 tes pada test suite aplikasi lulus 100% (**126 passed, 594 assertions**).
+   - Pengujian dijalankan terisolasi pada database `sim_obe_testing`.
+   - **Database development (`sim_obe`) utuh dan TIDAK dilakukan `migrate:refresh` / `migrate:fresh`.**
+3. **Format Kode:**
+   - Diformat rapi menggunakan Laravel Pint (`vendor/bin/pint --format agent`).
+
+---
+
+## 3. Status Integrasi Antar-Fitur & Ketergantungan (K-9)
+
+1. **Integrasi dengan Fitur 04 (Kelola CPL):**
+   - Proteksi hapus CPL terhadap CPMK (`cpl.isDipakai()`) kini telah sepenuhnya aktif karena tabel `cpmk` telah tersedia. CPL yang masih dirujuk CPMK (termasuk yang di-soft delete) tertolak untuk dihapus.
+2. **Integrasi dengan Fitur 05 (Kelola Mata Kuliah):**
+   - Proteksi hapus MK dan pencabutan CPL terhadap data CPMK (`matakuliah.isDipakai()` & `isCplDipakaiCpmk()`) kini telah sepenuhnya aktif.
+3. **Aturan yang Menunggu Fitur Berikutnya:**
+   - **Tabel `sub_cpmk` (Fitur 07):** Kaskade penghapusan Sub-CPMK saat CPMK dihapus telah disiapkan menggunakan pengecekan `Schema::hasTable('sub_cpmk')`. Begitu tabel dibuat di Fitur 07, kaskade otomatis berjalan.
+   - **Tabel `nilai_asesmen` (Fitur 10):** Logika pemisahan hapus permanen vs soft delete pada CPMK serta penguncian teknik/konfirmasi bobot asesmen bernilai telah siap diimplementasikan dan diuji via tabel simulasi. Saat Fitur 10 selesai secara resmi, pengecekan ini akan aktif terhadap data evaluasi nyata.
+
+---
+
+## 4. Penyesuaian Desain & Validasi Bobot
+
+Sesuai permintaan arahan pengguna:
+1. **Judul Halaman (`<h3>`):**
+   - Mengubah wadah judul pada `resources/views/layouts/app.blade.php` dari `col-sm-6` menjadi `col-12` (lebar penuh), sehingga teks kepanjangan dan singkatan seperti *"Kelola Capaian Pembelajaran Mata Kuliah (CPMK)"* tampil menyatu dalam satu baris (tidak lagi terpisah/turun baris).
+2. **Halaman Tambah CPMK:**
+   - Menghapus ikon dekoratif pada bagian *"Asesmen & Bobot Penilaian"* dan tombol aksi.
+   - Meratakan kolom isian teknik, bobot, dan tombol hapus secara responsif membentang penuh ke kanan (`w-100` pada tombol hapus).
+3. **Halaman Edit CPMK:**
+   - Lencana *"Mata Kuliah: kode - nama"* pada *card header* diratakan ke kanan (`ms-auto text-end`), dan teks penekanan tebal (`<strong>`) dihilangkan menjadi normal.
+   - Bagian asesmen & bobot penilaian diselaraskan penuh seperti halaman tambah (tanpa ikon, proporsi membentang penuh ke kanan).
+4. **Halaman Daftar CPMK (Index):**
+   - Menghapus format tebal (`<strong>`) serta ikon pada lencana informasi *Dosen Koordinator* dan *Bobot SKS*.
+5. **Validasi Bobot Bilangan Bulat:**
+   - Input bobot persentase asesmen (baik di formulir tambah maupun edit) diwajibkan berupa bilangan bulat (integer) rentang 1–100 (`step="1"` pada input HTML, serta validasi regex `^-?\d+$` pada komponen Livewire). Input desimal ditolak dengan pesan: *"Bobot harus bilangan bulat antara 1 sampai 100"*.
+6. **Proteksi Input Bobot Negatif (seperti -1):**
+   - Menambahkan atribut `min="1"` dan `max="100"` pada elemen input kolom bobot HTML, serta *event handler* `onkeydown` untuk mencegah pengetikan tanda minus (`-`), plus (`+`), eksponen (`e`, `E`), dan titik (`.`).
+   - Menambahkan hook reaktif Livewire `updatedAsesmens()` pada komponen `Create.php` dan `Edit.php` yang secara otomatis membersihkan (*clearing*) input jika terdeteksi nilai bertanda minus atau bernilai negatif saat diketik/ditempel (*paste*).
+   - Menambahkan automated test untuk memastikan nilai negatif otomatis dibersihkan secara *real-time*.
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

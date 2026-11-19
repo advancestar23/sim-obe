@@ -4,6 +4,7 @@ use App\Livewire\MataKuliah\Create;
 use App\Livewire\MataKuliah\Edit;
 use App\Livewire\MataKuliah\Index;
 use App\Models\Cpl;
+use App\Models\Cpmk;
 use App\Models\Dosen;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
@@ -413,16 +414,7 @@ test('revocation of CPL is rejected if still used by CPMK on this MK (KF-MK-08)'
     ]);
     MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL01']);
 
-    // Simulasi tabel CPMK sementara
-    Schema::create('cpmk', function ($table) {
-        $table->string('kode_cpmk', 15)->primary();
-        $table->string('kode_mk', 15);
-        $table->string('kode_cpl', 15);
-        $table->text('deskripsi_cpmk');
-        $table->timestamp('deleted_at')->nullable();
-    });
-
-    DB::table('cpmk')->insert([
+    Cpmk::create([
         'kode_cpmk' => 'CPMK011',
         'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
@@ -439,8 +431,6 @@ test('revocation of CPL is rejected if still used by CPMK on this MK (KF-MK-08)'
         ->assertSee('CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini.');
 
     expect(MkCpl::where('kode_mk', 'MK01')->count())->toBe(1);
-
-    Schema::dropIfExists('cpmk');
 });
 
 test('admin can delete mata kuliah permanently along with its mk_cpl rows when not in use (KF-MK-09, KF-MK-11)', function () {

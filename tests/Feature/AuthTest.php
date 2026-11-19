@@ -186,7 +186,7 @@ test('dosen who is koordinator sees cpmk, sub-cpmk, and input nilai menus (KF-AU
     $this->actingAs($user)
         ->get('/')
         ->assertOk()
-        ->assertSee('Kelola CPMK')
+        ->assertSee('CPMK')
         ->assertSee('Kelola Sub-CPMK')
         ->assertSee('Input Nilai Evaluasi Mahasiswa');
 });
