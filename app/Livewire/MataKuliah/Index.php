@@ -135,7 +135,7 @@ class Index extends Component
         $query = Matakuliah::query()
             ->select('matakuliah.*')
             ->leftJoin('dosen', 'matakuliah.id_dosen_kordinator', '=', 'dosen.id_dosen')
-            ->with('dosenKoordinator');
+            ->with(['dosenKoordinator', 'cpls']);
 
         if (trim($this->search) !== '') {
             $searchTerm = '%'.trim($this->search).'%';

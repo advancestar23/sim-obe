@@ -88,7 +88,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Edit (kode terkunci read-only, update data, sinkronisasi CPL di `mk_cpl`, proteksi pencabutan CPL jika dipakai CPMK)
 - [x] Hapus permanen beserta `mk_cpl`; dialog konfirmasi hapus; penolakan jika masih memiliki kelas atau CPMK
 - [x] Hak akses sesuai aktor (Admin saja)
-- [x] Tes (22 passed, 101 assertions)
+- [x] Tes (23 passed, 106 assertions)
 - [x] Integrasi data terkait: Dosen koordinator tertahan nonaktif jika ada MK; CPL tertahan jika ada di `mk_cpl`
 - [x] Spec dan use case sudah sesuai hasil akhir
 

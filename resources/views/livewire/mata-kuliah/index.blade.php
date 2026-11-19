@@ -90,6 +90,9 @@
                                     @endif
                                 </div>
                             </th>
+                            <th scope="col" style="min-width: 150px;">
+                                <span>CPL TERKAIT</span>
+                            </th>
                             <th scope="col" style="cursor: pointer;" wire:click="sortBy('dosen_koordinator')">
                                 <div class="d-inline-flex align-items-center gap-1">
                                     <span>DOSEN KOORDINATOR</span>
@@ -124,6 +127,20 @@
                                 <td class="fw-medium">{{ $mk->nama_mk }}</td>
                                 <td>{{ $mk->sks }} SKS</td>
                                 <td>
+                                    @if ($mk->cpls->isNotEmpty())
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach ($mk->cpls as $cpl)
+                                                <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"
+                                                      title="{{ $cpl->deskripsi_cpl }}">
+                                                    {{ $cpl->kode_cpl }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <span class="text-muted small">Belum ada</span>
+                                    @endif
+                                </td>
+                                <td>
                                     <div class="d-flex align-items-center">
                                         <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-inline-flex align-items-center justify-content-center me-2 flex-shrink-0"
                                              style="width: 32px; height: 32px; font-size: 11px;">
@@ -150,7 +167,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
+                                <td colspan="6" class="text-center text-muted py-4">
                                     <em>Tidak ada data</em>
                                 </td>
                             </tr>

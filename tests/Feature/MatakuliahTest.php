@@ -77,7 +77,38 @@ test('admin can view list of mata kuliah (KF-MK-01, KF-MK-13)', function () {
         ->assertSee('MK01')
         ->assertSee('Dasar-Dasar Pemrograman')
         ->assertSee('3 SKS')
+        ->assertSee('CPL TERKAIT')
         ->assertSee('Dr. Rian Hidayat, M.T.');
+});
+
+test('admin can see related CPL badges on the list of mata kuliah', function () {
+    $dosen = Dosen::factory()->create();
+    $cpl1 = Cpl::create(['kode_cpl' => 'CPL01', 'deskripsi_cpl' => 'CPL 1']);
+    $cpl2 = Cpl::create(['kode_cpl' => 'CPL02', 'deskripsi_cpl' => 'CPL 2']);
+
+    $mk = Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'Pemrograman Lanjut',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL01']);
+    MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL02']);
+
+    Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Mata Kuliah Bebas',
+        'sks' => 2,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+
+    $this->actingAs($this->admin);
+
+    $this->get(route('matakuliah.index'))
+        ->assertOk()
+        ->assertSee('CPL01')
+        ->assertSee('CPL02')
+        ->assertSee('Belum ada');
 });
 
 test('search filters mata kuliah by code and name only (KF-MK-13, P-MK-4)', function () {

@@ -479,4 +479,16 @@ Sesuai prinsip migrasi bertahap per fitur (aturan K-9 pada PRD), berikut rincian
 
 ---
 
+## 5. Pembaruan Tampilan: Relasi CPL pada Daftar Mata Kuliah
+
+- **Kebutuhan Pengguna:** Menampilkan relasi CPL yang dibebankan pada setiap baris mata kuliah di tabel daftar master Mata Kuliah agar relasi kurikulum terlihat jelas.
+- **Implementasi:**
+  - Menambahkan kolom header `CPL TERKAIT` pada tabel daftar mata kuliah (`resources/views/livewire/mata-kuliah/index.blade.php`).
+  - Menampilkan lencana (*badge*) biru muda untuk masing-masing `kode_cpl` yang terpasang pada mata kuliah, lengkap dengan tooltip rumusan deskripsinya. Jika belum memiliki CPL, menampilkan teks penanda `Belum ada`.
+  - Mengoptimasi query dengan eager loading relasi `cpls` (`with(['dosenKoordinator', 'cpls'])`) pada `app/Livewire/MataKuliah/Index.php` untuk mencegah masalah N+1 query.
+  - Menambahkan 1 automated feature test (`admin can see related CPL badges on the list of mata kuliah`) pada `tests/Feature/MatakuliahTest.php`.
+  - **Hasil Pengujian Terkini:** 23 feature test Mata Kuliah lulus (**104 passed, 495 assertions** pada seluruh test suite aplikasi). Database development tidak di-refresh/reset.
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
