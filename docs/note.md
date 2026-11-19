@@ -312,4 +312,80 @@ Tidak ada kendala kritis baru yang menghambat implementasi Fitur 03. Seluruh pol
 
 ---
 
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 04: Kelola CPL)
+
+Tanggal: 19 November 2026  
+Tugas: Implementasi Fitur 04 (Kelola CPL) & Migrasi Tabel `cpl`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migrasi Database & Model (Entity «entity»):**
+   - Membuat migrasi tabel `cpl` (`database/migrations/2026_11_19_000004_create_cpl_table.php`) persis sesuai ERD V8:
+     - `kode_cpl` (VARCHAR(15) PRIMARY KEY)
+     - `deskripsi_cpl` (TEXT)
+     - *(Tanpa `created_at`, `updated_at`, dan tanpa `deleted_at` sesuai ERD V8 & PRD bagian 4 & 5)*
+   - Menjalankan migrasi database (`php artisan migrate`).
+   - Membuat model `app/Models/Cpl.php` (`$primaryKey = 'kode_cpl'`, `$keyType = 'string'`, `$incrementing = false`, `$timestamps = false`).
+   - Mengimplementasikan helper method pada model `Cpl`:
+     - `generateNextKode()`: Menghasilkan kode otomatis berformat `CPL` + 2 digit (nomor tertinggi yang aktif + 1; tabel kosong = `CPL01`; nomor tertinggi yang dihapus dipakai ulang; batas maksimal `CPL99` sesuai KF-CPL-15).
+     - `isDipakai()`: Memeriksa keterkaitan ke tabel pemetaan `mk_cpl` (fitur 05) dan `cpmk` (fitur 06, termasuk CPMK yang sudah di-soft delete) secara aman sesuai kaidah migrasi bertahap (K-9).
+   - Membuat factory `database/factories/CplFactory.php`.
+
+2. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/cpl/index.blade.php`: Tampilan daftar CPL, show entries (10, 25, 50, 100), pencarian (Kode/Rumusan CPL), pengurutan tabel, badge lencana Kode CPL, pagination Bootstrap, tombol tambah CPL polos tanpa ikon, modal dialog *"Konfirmasi Hapus CPL"* (dengan ikon tempat sampah, kotak Target Entitas, tombol Batal dan Hapus tanpa ikon), serta penanganan alert sukses dan alert penolakan hapus.
+     - `resources/views/livewire/cpl/create.blade.php`: Form tambah CPL baru dengan tampilan penuh (*full width*), tautan teks kembali di bawah header, satu input textarea *"Rumusan CPL"* (tanpa input kode karena di-generate otomatis), tombol Batal dan Simpan.
+     - `resources/views/livewire/cpl/edit.blade.php`: Form edit CPL dengan tampilan penuh, tautan teks kembali, panel informasi Kode CPL read-only (dengan ikon gembok dan badge "Terkunci"), textarea *"Rumusan CPL"*, tombol Batal dan tombol **Simpan** (bukan "Simpan Perubahan", sesuai KF-CPL-13).
+   - **Control (`«control»`):**
+     - `app/Livewire/Cpl/Index.php`: Mengelola query, live search, sorting, pagination, konfirmasi modal hapus, validasi keterkaitan data (`isDipakai()`), dan eksekusi hapus permanen jika tidak dirujuk.
+     - `app/Livewire/Cpl/Create.php`: Mengelola validasi rumusan wajib terisi (`'Data tidak boleh kosong'`), pembuatan kode otomatis, penolakan batas CPL99, dan penanganan bentrok kode.
+     - `app/Livewire/Cpl/Edit.php`: Mengelola validasi edit rumusan wajib terisi, penguncian kode CPL agar tetap konstan/tidak berubah, dan pembaruan `deskripsi_cpl`.
+   - **Entity (`«entity»`):**
+     - `app/Models/Cpl.php` dan tabel database `cpl`.
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /cpl` -> `cpl.index`
+     - `GET /cpl/tambah` -> `cpl.create`
+     - `GET /cpl/{kode}/edit` -> `cpl.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola CPL".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 18 pengujian feature test Pest di `tests/Feature/CplTest.php` (seluruhnya lulus: 18 passed, 79 assertions):
+     - Proteksi akses guest & role non-admin (403 Forbidden).
+     - Daftar CPL, pencarian, dan pengurutan data.
+     - Pembuatan form tambah tanpa input kode.
+     - Validasi rumusan kosong ('Data tidak boleh kosong').
+     - Auto-generate `CPL01` pada tabel kosong dan penomoran urut.
+     - Pemakaian ulang nomor tertinggi yang dihapus.
+     - Celah nomor urut tetap dipertahankan jika yang dihapus bukan nomor tertinggi.
+     - Penolakan batas teknis CPL99.
+     - Form edit dengan kode CPL terkunci (read-only).
+     - Validasi dan pembaruan rumusan CPL.
+     - Hapus CPL permanen jika tidak dipakai.
+     - Penolakan hapus CPL dengan alert jika masih dipakai di `mk_cpl` atau `cpmk` (termasuk soft-deleted `cpmk`).
+   - Menjalankan seluruh test suite aplikasi: **81 passed, 0 failed, 389 assertions**.
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 04 di `docs/tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala/Masalah yang Muncul & Solusinya
+
+Tidak ada kendala kritis baru yang menghambat implementasi Fitur 04. Seluruh arsitektur BCE, konvensi penomoran otomatis `CPLnn`, aturan domain proteksi hapus, serta konsistensi antarmuka pengguna berbasis AdminLTE 4 / Bootstrap 5.3 berjalan dengan sangat baik dan lulus 100% pada automated test suite.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 81 passed, 389 assertions (`php artisan test` / Pest).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

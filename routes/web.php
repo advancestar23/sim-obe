@@ -1,6 +1,9 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Livewire\Cpl\Create as CplCreate;
+use App\Livewire\Cpl\Edit as CplEdit;
+use App\Livewire\Cpl\Index as CplIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Dosen\Create as DosenCreate;
 use App\Livewire\Dosen\Edit as DosenEdit;
@@ -38,6 +41,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', PenggunaIndex::class)->name('index');
         Route::get('/tambah', PenggunaCreate::class)->name('create');
         Route::get('/{id}/edit', PenggunaEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('cpl')->name('cpl.')->group(function () {
+        Route::get('/', CplIndex::class)->name('index');
+        Route::get('/tambah', CplCreate::class)->name('create');
+        Route::get('/{kode}/edit', CplEdit::class)->name('edit');
     });
 
     Route::post('/logout', function (Request $request) {

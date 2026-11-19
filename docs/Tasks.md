@@ -18,7 +18,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | 01 | Kelola Mahasiswa | ✅ | Selesai; migrasi tabel mahasiswa, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 02 | Kelola Dosen | ✅ | Selesai; migrasi tabel dosen, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 03 | Kelola Pengguna | ✅ | Selesai; Livewire index/create/edit, dialog status, dan 17 tes |
-| 04 | Kelola CPL | ⬜ | PRD fitur sudah ada (v0.2, sesuai Figma CPL) |
+| 04 | Kelola CPL | ✅ | Selesai; migrasi tabel cpl, Livewire index/create/edit, dialog hapus, auto-code CPL, dan 18 tes |
 | 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ⬜ | |
 | 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
 | 07 | Kelola Sub-CPMK (indikator saja) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
@@ -69,6 +69,16 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Tanpa tombol/fungsi hapus (KF-PGN-08)
 - [x] Hak akses sesuai aktor (Admin saja)
 - [x] Tes (17 passed)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 04 Kelola CPL
+- [x] Migrasi & model (tabel `cpl`, `kode_cpl` PK, `deskripsi_cpl`, tanpa timestamps)
+- [x] Halaman daftar + pencarian (kode dan rumusan) + sorting
+- [x] Tambah (kode dibuat otomatis `CPL` + 2 digit, nomor tertinggi + 1, pakai ulang jika nomor tertinggi dihapus, batas CPL99)
+- [x] Edit (kode terkunci read-only, ubah rumusan)
+- [x] Hapus permanen; dialog modal konfirmasi hapus; penolakan jika masih dipakai pada `mk_cpl` atau `cpmk` (termasuk soft-delete)
+- [x] Hak akses sesuai aktor (Admin saja)
+- [x] Tes (18 passed, 79 assertions)
 - [x] Spec dan use case sudah sesuai hasil akhir
 
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)

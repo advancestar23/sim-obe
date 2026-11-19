@@ -110,7 +110,7 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('cpl.index') }}" class="nav-link {{ request()->routeIs('cpl.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-journal-bookmark"></i>
                                         <p>Kelola CPL</p>
                                     </a>
