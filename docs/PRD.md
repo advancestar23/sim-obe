@@ -20,8 +20,8 @@ Laravel, Livewire, Bootstrap. Pengembangan dengan metode RAD.
 ## 4. Aktor & hak akses
 | Aktor | Hak akses utama | Sumber |
 |---|---|---|
-| Admin | Kelola Mahasiswa, Dosen, Pengguna, CPL, Mata Kuliah, Kelas | [UC V5] |
-| Dosen Koordinator MK (PJMK) | Kelola CPMK dan Sub-CPMK; mewarisi hak Dosen Pengampu MK (generalisasi) | [UC V5] |
+| Admin | Kelola Mahasiswa, Dosen, Pengguna, CPL, Mata Kuliah, Kelas,CPMK (termasuk asesmen dan bobotnya) | [UC V5; Revisi-5] |
+| Dosen Koordinator MK (PJMK) | Melihat CPMK dan asesmen (hanya-baca) pada MK yang dikoordinir; Kelola Sub-CPMK; mewarisi hak Dosen Pengampu MK (generalisasi) | [UC V5; Revisi - 5] |
 | Dosen Pengampu MK | Input Nilai Evaluasi Mahasiswa | [UC V5] |
 | Mahasiswa | Ambil Kelas (KRS), lihat Rapor OBE | [UC V5] |
 
@@ -38,7 +38,7 @@ Urutan 00-03 ditetapkan Jaymin (PRD per fitur sudah dibuat); fitur 00 dikerjakan
 | 03 | Kelola Pengguna | Admin | 00, 01, 02 | fitur/03-kelola-pengguna | usecase/03-kelola-pengguna |
 | 04 | Kelola CPL | Admin | 00 | fitur/04-kelola-cpl | usecase/04-kelola-cpl |
 | 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK, tabel `mk_cpl`; aturan KM-01 s.d. KM-06, bagian 11.3) | Admin | 02, 04 | fitur/05-kelola-mata-kuliah | usecase/05-kelola-mata-kuliah |
-| 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) **[desain asesmen: bagian 11; ERD V8 tersedia]** | PJMK | 04, 05 | fitur/06-kelola-cpmk | usecase/06-kelola-cpmk |
+| 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) [desain asesmen: bagian 11; ERD V8 tersedia]; tampilan hanya-baca untuk Dosen Koordinator (KC-19) | Admin (kelola); Dosen Koordinator (lihat) | 04, 05 | fitur/06-kelola-cpmk | usecase/06-kelola-cpmk |
 | 07 | Kelola Sub-CPMK (indikator saja) **[bagian 11; ERD V8 tersedia]** | PJMK | 06 | fitur/07-kelola-sub-cpmk | usecase/07-kelola-sub-cpmk |
 | 08 | Kelola Kelas (buka kelas & tugaskan dosen pengampu) | Admin | 02, 05 | fitur/08-kelola-kelas | usecase/08-kelola-kelas |
 | 09 | Ambil Kelas (KRS) | Mahasiswa | 01, 08 | fitur/09-ambil-kelas-krs | usecase/09-ambil-kelas-krs |
@@ -68,6 +68,7 @@ Aturan domain yang tidak boleh dilanggar ada di `AGENTS.md`. Jangan diulang di s
 | [tanggal belum disebutkan] | Arahan pembimbing: tahun ajaran tidak ditambahkan ke sistem karena terlalu rumit [Jaymin] | Sistem tidak menegakkan penetapan di awal tahun ajaran; menjadi konvensi proses (KV-01). Perubahan bobot di tengah tahun menimpa baris yang sama (keterbatasan, bagian 11.6) |
 | 2026-11-14 | `asesmen.teknik_penilaian` ENUM 4 nilai (tugas, quiz, uts, uas) dipakai **sementara**, mengikuti kebiasaan dosen SI UTM, dapat berubah (keputusan Jaymin, MA-03). Persetujuan pembimbing khusus bagian ini belum dinyatakan [Revisi - 14] | Perubahan ENUM kelak berarti perubahan struktur `asesmen`; hitung ulang terhadap batas 20% saat terjadi |
 | 2026-11-17 | Template UI diganti dari Adminator ke AdminLTE 4 (berbasis Bootstrap 5, tanpa jQuery) [Revisi - 19]. Disetujui pembimbing pada 2026-11-17 (menurut Jaymin) | Hanya lapisan tampilan; ERD, aturan domain, dan spec fitur tidak berubah. Figma masih meniru Adminator dan tetap menjadi acuan; hasil di AdminLTE boleh sedikit berbeda, dan jika bertentangan PRD menang. Figma tetap dipakai apa adanya (keputusan Jaymin). Aset dipasang lewat npm, bukan disalin ke proyek. Versi AdminLTE: 4 |
+| 2026-11-19 | Arahan pembimbing: Kelola CPMK dipegang **Admin** (pilih MK dulu, lalu aksi); Dosen Koordinator hanya **melihat** CPMK dan asesmen MK yang dikoordinirnya. Aturan umum CPMK tidak berubah [Log Revisi - 5] | UC tetap 11 (satu use case Kelola CPMK; aktor: Admin CRUD, Dosen Koordinator lihat; UC 18,2%). ERD tidak berubah. Teks KM-06 dan KN-16 disesuaikan. Fitur 06 diperbarui (KC-19, KF-CPMK-21). Kelola Sub-CPMK tetap di Dosen Koordinator |
 | [PERLU DIISI Jaymin] | keputusan bimbingan lain jika ada | |
 
 ## 9. Referensi
@@ -90,6 +91,8 @@ Sumber isi: PRD fitur akun v1.3 (Kelola Dosen, Kelola Mahasiswa, Kelola Pengguna
 
 ### A2. Aktor dan hak akses (catatan tambahan atas bagian 4)
 "Dosen Koordinator MK" dan "Dosen Pengampu MK" bukan nilai `role`. Keduanya ditentukan dari data: `matakuliah.id_dosen_kordinator` dan `kelas.id_dosen` [ERD]. Login dan Logout tidak ada di UC Versi 5; ditulis dengan asumsi opsi A (bukan use case, UC tidak berubah) dan menunggu konfirmasi Jaymin atau pembimbing.
+
+Kelola CPMK dioperasikan Admin (`role` = admin); Dosen Koordinator hanya melihat CPMK dan asesmen MK yang dikoordinirnya [Log Revisi - 5].
 
 ### A3. Aturan lintas modul (dari AD)
 Catatan: bagian ini dipindahkan ke `AGENTS.md` setelah berkas itu dibuat (keputusan Jaymin).
@@ -124,6 +127,7 @@ ERD V8 **sudah jadi dan disetujui dosen pembimbing menurut Jaymin** [Revisi - 14
 
 ### A5. Modifikasi terhadap APTIKOM
 - Modul administrasi akun (Kelola Mahasiswa, Kelola Dosen, Kelola Pengguna) dan Login/Logout tidak ditemukan di potongan pedoman (E.2, I.1-I.3, J.1-J.6). Dicatat **di luar cakupan pedoman**; tidak ada modifikasi dan tidak ada penyimpangan.
+- Pembagian peran Kelola CPMK (Admin mengelola, Dosen Koordinator melihat; Log Revisi - 5): selaras. Pedoman menyebut Program Studi yang menentukan CPMK (Bagian I.1, hlm. 31) dan tidak mengatur siapa operatornya di sistem; bukan modifikasi dan bukan penyimpangan.
 - **MA-01** (Input Nilai tidak dapat diakses sampai total bobot asesmen MK = 100; total < 100 boleh disimpan, KC-07a; APTIKOM menetapkan total 100, hlm. 50, 58): modifikasi disengaja, diputuskan Jaymin; belum dinyatakan disetujui pembimbing. **KV-01** (penetapan CPL, CPMK, Sub-CPMK, asesmen di awal tahun ajaran baru) adalah konvensi proses di luar sistem, bukan modifikasi APTIKOM; MA-02 dikeluarkan dari daftar.
 - Modifikasi lain: belum ada yang tercatat. Aturan baru yang tampak berbeda dari pedoman harus ditanyakan dulu (disengaja atau tidak, diputuskan Jaymin atau pembimbing) sebelum dicatat.
 
@@ -261,12 +265,12 @@ K-04 tidak pernah diterbitkan.
 | KM-03 | Satu CPMK terkait tepat satu CPL (`cpmk.kode_cpl` dipertahankan; wajib terisi, diturunkan). Satu CPL boleh dipakai beberapa CPMK (dikonfirmasi Jaymin; relasi `cpl` 1 : 0..N `cpmk` di ERD V7 dan V8). | Jaymin; [ERD: cpmk] |
 | KM-04 | Dropdown "CPL terkait" di form CPMK hanya memuat CPL dari `mk_cpl` MK itu. | Jaymin |
 | KM-05 | Edit MK: mencabut CPL ditolak bila masih ada CPMK aktif (belum di-soft delete) yang memakainya. Teks default (diturunkan): "CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini." | Jaymin |
-| KM-06 | Input MK boleh tanpa CPL. Selama `mk_cpl` kosong, CPMK untuk MK itu belum bisa dibuat. Teks default (diturunkan): "MK ini belum memiliki CPL. Hubungi Admin untuk menambahkan CPL pada MK." | Jaymin |
+| KM-06 | Input MK boleh tanpa CPL. Selama `mk_cpl` kosong, CPMK untuk MK itu belum bisa dibuat. Teks (disetujui Jaymin, Log Revisi - 5): "MK ini belum memiliki CPL. Tambahkan CPL pada Kelola Mata Kuliah." | Jaymin |
 
 **Konvensi proses (KV), batasan desain (BD), dan modifikasi APTIKOM (MA)**
 | No | Aturan | Sumber |
 |---|---|---|
-| KV-01 | Prodi menetapkan CPL, CPMK, Sub-CPMK, dan asesmen di awal tahun ajaran baru. **Sistem tidak menegakkan aturan ini**: sistem tidak menyimpan data tahun ajaran, sesuai arahan pembimbing agar tahun ajaran tidak ditambahkan (terlalu rumit). Secara teknis Dosen Koordinator masih bisa mengubah CPMK dan bobot asesmen di tengah tahun. Pengaman: KC-08 (asesmen bernilai tidak bisa dihapus) dan KC-15 (perubahan bobot asesmen bernilai wajib konfirmasi). Menggabungkan K-10, KP-01, MA-02; MA-02 dikeluarkan dari daftar modifikasi APTIKOM. | Jaymin |
+| KV-01 | Prodi menetapkan CPL, CPMK, Sub-CPMK, dan asesmen di awal tahun ajaran baru. **Sistem tidak menegakkan aturan ini**: sistem tidak menyimpan data tahun ajaran, sesuai arahan pembimbing agar tahun ajaran tidak ditambahkan (terlalu rumit). Secara teknis **Admin** (CPMK dan bobot asesmen) masih bisa mengubahnya di tengah tahun. Pengaman: KC-08 (asesmen bernilai tidak bisa dihapus) dan KC-15 (perubahan bobot asesmen bernilai wajib konfirmasi). Menggabungkan K-10, KP-01, MA-02; MA-02 dikeluarkan dari daftar modifikasi APTIKOM. | Jaymin; Log Revisi - 5 |
 | MA-03 | `asesmen.teknik_penilaian` memakai ENUM 4 nilai (tugas, quiz, uts, uas) **sementara**, mengikuti kebiasaan dosen SI UTM dan dapat berubah. APTIKOM Tabel 16 memuat 6 teknik. **Diputuskan Jaymin; persetujuan pembimbing khusus bagian ini belum dinyatakan.** Perubahan ENUM kelak mengubah struktur `asesmen` (hitung ulang batas 20%). | [APTIKOM: Tabel 16, hlm. 49]; Jaymin |
 | BD-01 | Tahun ajaran tidak ditambahkan ke sistem karena terlalu rumit (arahan pembimbing). Dasar KV-01. | Jaymin (dikonfirmasi); pembimbing |
 | MA-01 | Input Nilai tidak dapat diakses (kelas tidak tampil) sampai total bobot asesmen MK = 100. **Modifikasi disengaja, diputuskan Jaymin; persetujuan pembimbing belum dinyatakan.** | [APTIKOM: hlm. 50, 58]; Jaymin |
@@ -292,6 +296,7 @@ K-04 tidak pernah diterbitkan.
 | KN-16 (baru) | Dosen pengampu mendapat peringatan di halaman Input Nilai untuk kelas yang tidak tampil karena total bobot asesmen MK belum 100 [Jaymin: "tambahkan peringatan juga ke dosen pengampu"]. Teks default (diturunkan): "Nilai belum dapat diinput untuk kelas berikut karena total bobot asesmen MK belum 100: [nama kelas, nama MK]. Hubungi Dosen Koordinator MK." Jika semua kelas yang diampu tersembunyi, halaman tetap tampil dengan peringatan ini. |
 | KN-17 | Simpan grid atomik: satu sel tidak valid menolak seluruh simpan. Mahasiswa urut NIM menaik dengan paging. Kelas yang tersembunyi karena total bobot < 100 sepenuhnya tidak dapat diakses, termasuk untuk Edit (MA-01). | Jaymin (Revisi - 15) |
 | KN-18 | Edit Nilai boleh mengisi sel yang kosong; sel terisi tidak boleh dikosongkan. Judul dan menu "Input Nilai" (bukan "Input Nilai Sub-CPMK"); dropdown "Pilih CPMK" menggantikan "Pilih Sub-CPMK". | Jaymin (Revisi - 16) |
+| KC-19 (baru) | **Pembagian akses Kelola CPMK.** Semua fungsi kelola (Tambah, Edit, Hapus CPMK; kelola baris asesmen dan bobot) hanya untuk **Admin**, yang memilih MK dari seluruh MK lalu melakukan aksi. **Dosen Koordinator hanya melihat** (hanya-baca): satu tabel gabungan semua MK dengan `id_dosen_kordinator` = dosen login, kolom Mata Kuliah, Kode CPMK, Rumusan CPMK, serta Asesmen dan bobot per asesmen. Hanya CPMK dan asesmen yang belum di-soft delete. Tanpa CPL terkait, tanpa total bobot, tanpa penanda "belum lengkap", tanpa tombol Tambah/Ubah/Hapus. Aturan KC lain tidak berubah; hanya pelakunya. Dosen Pengampu tidak termasuk (asumsi; mewarisi hak lihat bila kelak diperluas, bukan sebaliknya). | Log Revisi - 5; Jaymin |
 
 ### 11.4 Data (ERD V8: 12 tabel, 15 relasi)
 - **`asesmen` (baru):** PK `id_asesmen` INT; FK `kode_cpmk` VARCHAR(15); `teknik_penilaian` ENUM(tugas,quiz,uts,uas) (sementara, MA-03); `bobot_persentase` FLOAT(10,2); `deleted_at` TIMESTAMP NULL. UNIQUE (`kode_cpmk`, `teknik_penilaian`).
@@ -303,13 +308,14 @@ K-04 tidak pernah diterbitkan.
 
 ### 11.5 Perilaku dan kriteria penerimaan
 
-**Fitur 06 Kelola CPMK** (aktor: Dosen Koordinator MK, hanya MK yang dikoordinir) [UC V5; AD: Kelola CPMK]
-- Alur: pilih MK yang dikoordinir, daftar CPMK, Tambah / Edit / Hapus.
-- Daftar CPMK menampilkan bobot CPMK (jumlah bobot asesmen) dan penanda "belum lengkap".
+**Fitur 06 Kelola CPMK** (aktor: **Admin** untuk kelola; **Dosen Koordinator MK** untuk lihat, hanya MK dengan `matakuliah.id_dosen_kordinator` = dosen login) [UC V5; AD: Kelola CPMK; Log Revisi - 5]
+- Alur Admin: pilih MK dari seluruh MK, daftar CPMK, Tambah / Edit / Hapus.
+- Daftar CPMK (tampilan Admin) menampilkan bobot CPMK (jumlah bobot asesmen) dan penanda "belum lengkap".
 - Form Tambah/Edit: rumusan CPMK, CPL terkait (dropdown satu pilihan, wajib terisi, hanya memuat CPL dari `mk_cpl` MK itu: KM-03, KM-04), dan baris asesmen (teknik + bobot).
 - Validasi: data wajib terisi; tidak ada teknik ganda; total bobot MK <= 100. MK yang belum punya CPL di `mk_cpl` belum bisa diberi CPMK (KM-06).
-- Hapus: konfirmasi Ya/Tidak, lalu soft delete CPMK + asesmen + Sub-CPMK.
-- Kriteria: simpan asesmen yang membuat total MK 101 ditolak; total 90 tersimpan dan penanda "belum lengkap" tampil; ubah bobot asesmen bernilai tanpa menekan "Ya" tidak mengubah data; hapus CPMK mengisi `deleted_at` pada `cpmk`, `asesmen`, dan `sub_cpmk`.
+- Hapus: konfirmasi Ya/Tidak, lalu hapus permanen atau soft delete sesuai KC-18.
+- Tampilan Dosen Koordinator: hanya-baca sesuai KC-19 (detail di PRD fitur 06, KF-CPMK-21).
+- Kriteria: simpan asesmen yang membuat total MK 101 ditolak; total 90 tersimpan dan penanda "belum lengkap" tampil; ubah bobot asesmen bernilai tanpa menekan "Ya" tidak mengubah data; hapus CPMK bernilai mengisi `deleted_at` pada `cpmk`, `asesmen`, dan `sub_cpmk`; Dosen Koordinator tidak dapat membuka halaman kelola maupun menjalankan aksi tulis (ditolak di sisi server); Admin dapat memilih MK mana pun.
 
 **Fitur 07 Kelola Sub-CPMK** (aktor: Dosen Koordinator MK) [UC V5; AD: Kelola Sub-CPMK]
 - Alur: pilih MK, pilih CPMK, daftar Sub-CPMK, Tambah / Edit / Hapus.

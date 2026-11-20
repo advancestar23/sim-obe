@@ -62,9 +62,12 @@ Input Nilai
   (MA-01), dan dosen pengampu mendapat peringatan (KN-16).
 
 Peran dan akun
-- Pengelolaan CPMK dan Sub-CPMK menjadi tanggung jawab Dosen Koordinator MK,
-  hanya untuk MK yang dikoordinirnya. Dosen Koordinator mewarisi hak Dosen
-  Pengampu.
+- Kelola CPMK (termasuk asesmen dan bobotnya) dioperasikan Admin untuk semua
+  MK. Dosen Koordinator MK hanya melihat (hanya-baca) CPMK dan asesmen pada MK
+  yang dikoordinirnya; aksi Tambah/Ubah/Hapus CPMK oleh Dosen ditolak di sisi
+  server.
+- Kelola Sub-CPMK tetap menjadi tanggung jawab Dosen Koordinator MK, hanya
+  untuk MK yang dikoordinirnya. Dosen Koordinator mewarisi hak Dosen Pengampu.
 - "Dosen Koordinator MK" dan "Dosen Pengampu MK" BUKAN nilai `role`. Keduanya
   ditentukan dari data: `matakuliah.id_dosen_kordinator` dan `kelas.id_dosen`.
 - Hak akses (RBAC): Admin, Dosen (Koordinator MK, Pengampu MK), Mahasiswa.

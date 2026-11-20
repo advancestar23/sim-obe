@@ -1,0 +1,280 @@
+<?php
+
+namespace App\Livewire\Cpmk;
+
+use App\Models\Asesmen;
+use App\Models\Cpmk;
+use App\Models\Matakuliah;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
+
+class Create extends Component
+{
+    public ?string $kode_mk = null;
+
+    public string $kode_cpl = '';
+
+    public string $deskripsi_cpmk = '';
+
+    /**
+     * @var array<int, array{teknik_penilaian: string, bobot_persentase: string|float}>
+     */
+    public array $asesmens = [];
+
+    public function mount(?string $kode_mk = null): void
+    {
+        if (! auth()->user()?->isAdmin()) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        $this->kode_mk = $kode_mk;
+
+        if (! $this->kode_mk) {
+            $firstMk = Matakuliah::orderBy('kode_mk')->first();
+            $this->kode_mk = $firstMk?->kode_mk;
+        }
+
+        $this->asesmens = [
+            [
+                'teknik_penilaian' => '',
+                'bobot_persentase' => '',
+            ],
+        ];
+    }
+
+    public function updatedKodeMk(): void
+    {
+        $this->kode_cpl = '';
+    }
+
+    public function addAsesmenRow(): void
+    {
+        if (count($this->asesmens) < 4) {
+            $this->asesmens[] = [
+                'teknik_penilaian' => '',
+                'bobot_persentase' => '',
+            ];
+        }
+    }
+
+    public function removeAsesmenRow(int $index): void
+    {
+        if (count($this->asesmens) > 1) {
+            unset($this->asesmens[$index]);
+            $this->asesmens = array_values($this->asesmens);
+        }
+    }
+
+    public function updatedAsesmens(mixed $value, ?string $key = null): void
+    {
+        if ($key && str_ends_with($key, '.bobot_persentase')) {
+            $parts = explode('.', $key);
+            $index = (int) $parts[0];
+            if (isset($this->asesmens[$index]['bobot_persentase'])) {
+                $raw = (string) $this->asesmens[$index]['bobot_persentase'];
+                if (str_contains($raw, '-') || (is_numeric($raw) && (float) $raw < 0)) {
+                    $this->asesmens[$index]['bobot_persentase'] = '';
+                }
+            }
+        } elseif (! $key && is_array($this->asesmens)) {
+            foreach ($this->asesmens as $index => $row) {
+                if (isset($row['bobot_persentase'])) {
+                    $raw = (string) $row['bobot_persentase'];
+                    if (str_contains($raw, '-') || (is_numeric($raw) && (float) $raw < 0)) {
+                        $this->asesmens[$index]['bobot_persentase'] = '';
+                    }
+                }
+            }
+        }
+    }
+
+    public function save(): void
+    {
+        if (! auth()->user()?->isAdmin()) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        $this->resetErrorBag();
+
+        if (! $this->kode_mk) {
+            $this->addError('general', 'Mata kuliah belum dipilih');
+
+            return;
+        }
+
+        $mk = Matakuliah::with('cpls')->find($this->kode_mk);
+        if (! $mk) {
+            $this->addError('general', 'Mata kuliah tidak ditemukan');
+
+            return;
+        }
+
+        // KF-CPMK-05: MK belum memiliki CPL
+        if ($mk->cpls->isEmpty()) {
+            $this->addError('general', 'MK ini belum memiliki CPL. Tambahkan CPL pada Kelola Mata Kuliah.');
+
+            return;
+        }
+
+        // KF-CPMK-06: Data tidak boleh kosong
+        if (trim($this->kode_cpl) === '' || trim($this->deskripsi_cpmk) === '' || empty($this->asesmens)) {
+            $this->addError('general', 'Data tidak boleh kosong');
+
+            return;
+        }
+
+        // Validasi isian baris asesmen
+        $teknikList = [];
+        $formTotalBobot = 0.0;
+
+        foreach ($this->asesmens as $row) {
+            $teknik = trim((string) ($row['teknik_penilaian'] ?? ''));
+            $bobotRaw = trim((string) ($row['bobot_persentase'] ?? ''));
+
+            if ($teknik === '' || $bobotRaw === '') {
+                $this->addError('general', 'Data tidak boleh kosong');
+
+                return;
+            }
+
+            if (! in_array($teknik, ['tugas', 'quiz', 'uts', 'uas'], true)) {
+                $this->addError('general', 'Teknik penilaian tidak valid');
+
+                return;
+            }
+
+            if (! is_numeric($bobotRaw) || ! preg_match('/^-?\d+$/', $bobotRaw)) {
+                $this->addError('general', 'Bobot harus bilangan bulat antara 1 sampai 100');
+
+                return;
+            }
+
+            $bobot = (int) $bobotRaw;
+            if ($bobot <= 0 || $bobot > 100) {
+                $this->addError('general', 'Bobot harus lebih dari 0 dan maksimal 100');
+
+                return;
+            }
+
+            $teknikList[] = $teknik;
+            $formTotalBobot += $bobot;
+        }
+
+        // KF-CPMK-06: Teknik tidak boleh ganda dalam satu CPMK
+        if (count($teknikList) !== count(array_unique($teknikList))) {
+            $this->addError('general', 'Teknik penilaian tidak boleh ganda dalam satu CPMK');
+
+            return;
+        }
+
+        // Hitung total bobot asesmen yang sudah ada pada MK ini (CPMK aktif)
+        $existingTotalBobot = (float) DB::table('asesmen')
+            ->join('cpmk', 'asesmen.kode_cpmk', '=', 'cpmk.kode_cpmk')
+            ->where('cpmk.kode_mk', $this->kode_mk)
+            ->whereNull('cpmk.deleted_at')
+            ->whereNull('asesmen.deleted_at')
+            ->sum('asesmen.bobot_persentase');
+
+        // Total bobot asesmen MK <= 100 (>100 ditolak)
+        if (($existingTotalBobot + $formTotalBobot) > 100.0) {
+            $this->addError('general', 'Total bobot asesmen pada MK ini melebihi 100');
+
+            return;
+        }
+
+        // KF-CPMK-15: Kode CPMK otomatis
+        $newKode = Cpmk::generateNextKode($this->kode_cpl);
+        if ($newKode === null) {
+            $this->addError('general', 'Jumlah CPMK untuk CPL ini sudah mencapai batas kode (9)');
+
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($newKode) {
+                Cpmk::create([
+                    'kode_cpmk' => $newKode,
+                    'kode_mk' => $this->kode_mk,
+                    'kode_cpl' => $this->kode_cpl,
+                    'deskripsi_cpmk' => trim($this->deskripsi_cpmk),
+                ]);
+
+                foreach ($this->asesmens as $row) {
+                    Asesmen::create([
+                        'kode_cpmk' => $newKode,
+                        'teknik_penilaian' => $row['teknik_penilaian'],
+                        'bobot_persentase' => (float) $row['bobot_persentase'],
+                    ]);
+                }
+            });
+        } catch (QueryException $e) {
+            if ($e->errorInfo[1] === 1062) {
+                $this->addError('general', 'Kode CPMK sudah digunakan, silakan coba lagi');
+
+                return;
+            }
+            throw $e;
+        }
+
+        session()->flash('status', 'Data berhasil disimpan');
+
+        $this->redirect(route('cpmk.index', ['mk' => $this->kode_mk]), navigate: false);
+    }
+
+    public function render(): View
+    {
+        if (! auth()->user()?->isAdmin()) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        $allMk = Matakuliah::orderBy('kode_mk')->get();
+        $selectedMkModel = null;
+        $cplOptions = collect();
+        $totalCpmkAktif = 0;
+        $existingTotalBobot = 0.0;
+        $hasCpl = true;
+
+        if ($this->kode_mk) {
+            $selectedMkModel = Matakuliah::with(['dosenKoordinator', 'cpls'])->find($this->kode_mk);
+
+            if ($selectedMkModel) {
+                $cplOptions = $selectedMkModel->cpls;
+                $hasCpl = $cplOptions->isNotEmpty();
+
+                $totalCpmkAktif = Cpmk::where('kode_mk', $this->kode_mk)
+                    ->whereNull('deleted_at')
+                    ->count();
+
+                $existingTotalBobot = (float) DB::table('asesmen')
+                    ->join('cpmk', 'asesmen.kode_cpmk', '=', 'cpmk.kode_cpmk')
+                    ->where('cpmk.kode_mk', $this->kode_mk)
+                    ->whereNull('cpmk.deleted_at')
+                    ->whereNull('asesmen.deleted_at')
+                    ->sum('asesmen.bobot_persentase');
+            }
+        }
+
+        $currentFormBobot = 0.0;
+        foreach ($this->asesmens as $row) {
+            if (isset($row['bobot_persentase']) && is_numeric($row['bobot_persentase'])) {
+                $currentFormBobot += (float) $row['bobot_persentase'];
+            }
+        }
+        $projectedTotalBobot = $existingTotalBobot + $currentFormBobot;
+
+        return view('livewire.cpmk.create', [
+            'allMk' => $allMk,
+            'selectedMkModel' => $selectedMkModel,
+            'cplOptions' => $cplOptions,
+            'hasCpl' => $hasCpl,
+            'totalCpmkAktif' => $totalCpmkAktif,
+            'existingTotalBobot' => $existingTotalBobot,
+            'currentFormBobot' => $currentFormBobot,
+            'projectedTotalBobot' => $projectedTotalBobot,
+        ])->layout('layouts.app', [
+            'title' => 'Tambah Capaian Pembelajaran Mata Kuliah (CPMK)',
+        ]);
+    }
+}

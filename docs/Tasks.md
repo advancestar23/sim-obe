@@ -19,8 +19,8 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | 02 | Kelola Dosen | ✅ | Selesai; migrasi tabel dosen, Livewire index/create/edit, dialog hapus, dan 15 tes |
 | 03 | Kelola Pengguna | ✅ | Selesai; Livewire index/create/edit, dialog status, dan 17 tes |
 | 04 | Kelola CPL | ✅ | Selesai; migrasi tabel cpl, Livewire index/create/edit, dialog hapus, auto-code CPL, dan 18 tes |
-| 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ⬜ | |
-| 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
+| 05 | Kelola Mata Kuliah (+ pemetaan CPL ke MK) | ✅ | Selesai; migrasi matakuliah & mk_cpl, Livewire index/create/edit, dialog hapus, auto-code MK, dan 22 tes |
+| 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ✅ | Selesai; migrasi cpmk & asesmen, Livewire index/create/edit/dosen-index, auto-code CPMK, asesmen & bobot, dialog hapus, dan 22 tes |
 | 07 | Kelola Sub-CPMK (indikator saja) | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; ERD V8 tersedia |
 | 08 | Kelola Kelas (buka kelas & tugaskan dosen) | ⬜ | |
 | 09 | Ambil Kelas (KRS) | ⬜ | |
@@ -79,6 +79,39 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Hapus permanen; dialog modal konfirmasi hapus; penolakan jika masih dipakai pada `mk_cpl` atau `cpmk` (termasuk soft-delete)
 - [x] Hak akses sesuai aktor (Admin saja)
 - [x] Tes (18 passed, 79 assertions)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 05 Kelola Mata Kuliah
+- [x] Migrasi & model (`matakuliah` dan `mk_cpl`, `id_dosen_kordinator`, tanpa timestamps)
+- [x] Halaman daftar + pencarian (kode dan nama) + sorting (natural numeric kode_mk)
+- [x] Tambah (kode otomatis `MK` + minimal 2 digit, nomor tertinggi + 1, pakai ulang nomor tertinggi yang dihapus, simpan pemetaan CPL `mk_cpl`)
+- [x] Edit (kode terkunci read-only, update data, sinkronisasi CPL di `mk_cpl`, proteksi pencabutan CPL jika dipakai CPMK)
+- [x] Hapus permanen beserta `mk_cpl`; dialog konfirmasi hapus; penolakan jika masih memiliki kelas atau CPMK
+- [x] Hak akses sesuai aktor (Admin saja)
+- [x] Tes (23 passed, 106 assertions)
+- [x] Integrasi data terkait: Dosen koordinator tertahan nonaktif jika ada MK; CPL tertahan jika ada di `mk_cpl`
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 06 Kelola CPMK
+- [x] Migrasi & model (`cpmk` dan `asesmen`, SoftDeletes, tanpa timestamps)
+- [x] Halaman daftar Admin + dropdown pilih MK + pencarian (kode dan rumusan) + sorting + penanda "belum lengkap" bila total bobot < 100
+- [x] Tambah CPMK (kode otomatis `CPMK` + 2 digit CPL + 1 digit urut 1-9; dropdown CPL hanya dari `mk_cpl` MK; baris asesmen dinamis maks 4 teknik unik; total bobot MK <= 100; simpan atomik dalam transaksi)
+- [x] Edit CPMK (kode CPMK dan CPL terkunci read-only; rumusan dapat diubah; sinkronisasi asesmen; teknik bernilai terkunci; konfirmasi perubahan bobot jika asesmen sudah bernilai)
+- [x] Hapus CPMK: cek riwayat nilai pada `nilai_asesmen` (tanpa nilai = forceDelete permanen; ada nilai = soft delete) beserta asesmen di bawahnya dalam transaksi atomik
+- [x] Tampilan hanya-baca Dosen Koordinator (tabel gabungan seluruh MK koordinasi dosen login, kolom Mata Kuliah, Kode CPMK, Rumusan, Asesmen dan Bobot; tanpa CPL/total bobot/penanda/aksi)
+- [x] Hak akses sesuai aktor (Admin CRUD penuh, Dosen Koordinator hanya-baca MK koordinasinya, Dosen pengampu/mahasiswa/guest ditolak)
+- [x] Tes (22 passed, 99 assertions; suite total 126 passed, 594 assertions)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 07 Kelola Sub-CPMK
+- [x] Migrasi & model (`sub_cpmk`, `kode_sub_cpmk` PK, `kode_cpmk` FK, `indikator`, SoftDeletes, tanpa timestamps)
+- [x] Halaman daftar Dosen Koordinator + dropdown bertingkat Pilih MK (MK dikoordinir) & Pilih CPMK (aktif/belum soft-delete) + sorting + pencarian + ringkasan "n Indikator"
+- [x] Tambah Sub-CPMK (form hanya rumusan indikator tanpa bobot/evaluasi/kode; kode otomatis Sub-CPMK + digit CPMK + nomor urut 1-9; batas 9 Sub-CPMK; daur ulang kode hapus permanen; simpan atomik)
+- [x] Edit Sub-CPMK (kode terkunci read-only; rumusan indikator terisi data lama dan dapat diperbarui)
+- [x] Hapus Sub-CPMK: cek riwayat nilai pada CPMK induk (tanpa nilai = forceDelete permanen; ada nilai = soft delete) dengan dua varian dialog konfirmasi
+- [x] Kaskade Sub-CPMK: ikut terhapus bersama CPMK induknya (permanen atau soft delete)
+- [x] Hak akses sesuai aktor (hanya Dosen Koordinator pada MK koordinasinya; Dosen non-koordinator, Admin, Mahasiswa, Guest ditolak)
+- [x] Tes (22 passed, 82 assertions; suite total 149 passed, 679 assertions)
 - [x] Spec dan use case sudah sesuai hasil akhir
 
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
