@@ -48,6 +48,11 @@ class Matakuliah extends Model
         return $this->belongsToMany(Cpl::class, 'mk_cpl', 'kode_mk', 'kode_cpl');
     }
 
+    public function kelas(): HasMany
+    {
+        return $this->hasMany(Kelas::class, 'kode_mk', 'kode_mk');
+    }
+
     /**
      * Membuat kode MK otomatis berformat MK + nomor urut minimal 2 digit (MK01, MK02, ...).
      * Dihitung dari angka tertinggi saat ini + 1.

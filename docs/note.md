@@ -737,3 +737,128 @@ Pada sesi ini, telah diselesaikan implementasi **Fitur 07: Kelola Sub-CPMK (Indi
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 08: Kelola Kelas)
+
+Tanggal: 20 November 2026  
+Tugas: Implementasi Fitur 08 (Kelola Kelas - Buka Kelas & Tugaskan Dosen) & Migrasi Tabel `kelas`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan Implementasi
+
+Pada sesi ini, telah diselesaikan implementasi **Fitur 08: Kelola Kelas** secara penuh sesuai PRD `docs/fitur/08-kelola-kelas.md`, use case `docs/use case/08-kelola-kelas.md`, arsitektur BCE (Boundary-Control-Entity), arahan pengguna terkait tampilan (tanpa SKS pada dropdown, dosen pengampu hanya nama tanpa NIP di tabel), serta aturan domain `AGENTS.md`.
+
+### A. Skema Basis Data & Entitas (Entity «entity»)
+1. **Migrasi `kelas` (`2026_11_20_000010_create_kelas_table.php`):**
+   - Kolom: `id_kelas` INT AUTO_INCREMENT PK, `kode_mk` VARCHAR(15) FK (merujuk ke `matakuliah.kode_mk`), `id_dosen` INT UNSIGNED FK (merujuk ke `dosen.id_dosen`), `nama_kls` VARCHAR(15), `ruangan` VARCHAR(15) NULL, `hari` VARCHAR(50), `jam_mulai` DATETIME, `jam_selesai` DATETIME.
+   - Tanpa timestamps (`created_at` / `updated_at`), tanpa `deleted_at`, tanpa kuota.
+2. **Model `Kelas` (`app/Models/Kelas.php`):**
+   - Relasi: `matakuliah(): BelongsTo` dan `dosenPengampu(): BelongsTo`.
+   - Helper methods & accessors:
+     - `cekBentrokJadwal(int $idDosen, string $hari, string $jamMulai, string $jamSelesai, ?int $exceptKelasId = null): bool`: Memeriksa bentrok jadwal mengajar dosen pada hari yang sama dan jam yang beririsan ($S_1 < E_2 \text{ AND } S_2 < E_1$). Jam berurutan (selesai = mulai) tidak bentrok.
+     - `isDipakai(): bool`: Memeriksa keterkaitan data KRS pada tabel `kuliah` secara aman.
+     - `jam_mulai_format`, `jam_selesai_format`: Memformat waktu 24 jam `HH:mm`.
+     - `jam_kuliah_text`: Format `HH:mm - HH:mm WIB`.
+     - `jadwal_lengkap`: Format `Hari, HH:mm - HH:mm WIB (Ruangan)`.
+3. **Pembaruan Model `Matakuliah` & `Dosen`:**
+   - Menambahkan relasi `kelas(): HasMany` pada `Matakuliah.php` dan `Dosen.php`.
+4. **Factory `KelasFactory` (`database/factories/KelasFactory.php`):**
+   - Blueprint seeder dummy untuk pengujian otomatis.
+
+### B. Komponen Kontrol (Control «control»)
+1. **`app/Livewire/Kelas/Index.php`:**
+   - Otorisasi ketat Admin (`role:admin`).
+   - Dropdown pilih Mata Kuliah (hanya menampilkan `{kode_mk} - {nama_mk}`, tanpa SKS sesuai arahan pengguna).
+   - Penanganan keadaan sebelum MK dipilih (tabel kosong bertuliskan *"Pilih mata kuliah terlebih dahulu"*, tombol Tambah Kelas nonaktif).
+   - Setelah MK dipilih: menampilkan lencana Koordinator MK, tombol Tambah Kelas aktif polos tanpa ikon.
+   - Sorting tabel (nama kelas, dosen pengampu, ruangan, hari Senin-Sabtu, jam kuliah), live search, dan pagination Bootstrap.
+   - Penanganan dialog konfirmasi hapus: memeriksa keterkaitan ke tabel `kuliah`. Jika ada data KRS, ditolak dengan flash alert; jika tidak ada, dihapus permanen (`delete()`).
+2. **`app/Livewire/Kelas/Create.php`:**
+   - Menerima parameter `mk` via query string. Mata kuliah terkunci dan tidak dapat diubah.
+   - Validasi form:
+     - Isian wajib (`nama_kls`, `id_dosen`, `hari`, `jam_mulai`, `jam_selesai`) dengan pesan `'Data tidak boleh kosong'`.
+     - Maksimal 15 karakter untuk `nama_kls` dan `ruangan` dengan pesan `'Maksimal 15 karakter.'`.
+     - Validasi jam: `jam_selesai` harus lebih besar dari `jam_mulai`.
+     - Keunikan `nama_kls` per mata kuliah (case-insensitive & trim whitespace).
+     - Validasi bentrok jadwal mengajar dosen (`cekBentrokJadwal`) dengan pesan `'Dosen sudah mengampu kelas lain pada hari dan jam yang beririsan.'`.
+     - Dosen nonaktif tetap dapat dipilih sebagai pengampu.
+   - Transaksi penyimpanan ke tabel `kelas` dan pengalihan ke daftar kelas dengan flash message sukses.
+3. **`app/Livewire/Kelas/Edit.php`:**
+   - Mengambil data kelas berdasarkan ID; mata kuliah induk berstatus read-only (terkunci).
+   - Isian terisi lengkap; dosen pengampu boleh diganti kapan saja.
+   - Validasi pembaruan dengan pengecualian ID kelas saat ini (pada keunikan nama dan bentrok jadwal).
+   - Tombol simpan berlabel **Simpan** (sesuai KF-KLS-13).
+
+### C. Tampilan & Antarmuka (Boundary «boundary»)
+1. **`resources/views/livewire/kelas/index.blade.php`:**
+   - Dropdown Mata Kuliah bersih tanpa bobot SKS.
+   - Kolom Dosen Pengampu menampilkan nama dosen saja tanpa NIP.
+   - Kolom Ruangan kosong menampilkan `"-"`.
+   - Dialog konfirmasi hapus modal menampilkan kotak rincian jadwal dan tombol Batal/Hapus tanpa ikon.
+2. **`resources/views/livewire/kelas/create.blade.php`:**
+   - Tautan kembali ke daftar kelas di bawah header, kartu header MK, 6 field formulir, tombol Batal dan Simpan tanpa ikon.
+3. **`resources/views/livewire/kelas/edit.blade.php`:**
+   - Tautan kembali, kartu MK induk read-only, formulir pemutakhiran kelas, tombol Batal dan Simpan tanpa ikon.
+4. **`resources/views/layouts/app.blade.php` & `routes/web.php`:**
+   - Mendaftarkan rute `kelas.*` di bawah middleware `['auth', 'role:admin']`.
+   - Mengaktifkan menu sidebar Admin "Kelola Kelas".
+
+---
+
+## 2. Hasil Pengujian & Kualitas Kode
+
+1. **Pengujian Modul Kelas (`tests/Feature/KelasTest.php`):**
+   - 25 automated feature tests mencakup otorisasi RBAC (Admin vs Dosen/Mahasiswa/Guest), tampilan dropdown tanpa SKS, kolom dosen hanya nama tanpa NIP, pencarian, pengurutan, validasi form buka kelas, validasi jam selesai > jam mulai, keunikan nama per MK, bentrok jadwal vs jam berurutan, dosen nonaktif, update data, modal konfirmasi hapus, hapus permanen vs penolakan KRS, dan pengujian integrasi (Dosen, Matakuliah, isDosenPengampu).
+   - Hasil: **25 passed, 110 assertions**.
+2. **Pengujian Seluruh Modul Aplikasi (`php artisan test`):**
+   - Seluruh 175 tes pada test suite aplikasi lulus 100% (**175 passed, 802 assertions**).
+   - Pengujian dijalankan terisolasi pada database `sim_obe_testing`.
+   - **Database development (`sim_obe`) utuh dan TIDAK dilakukan migrasi/reset.**
+3. **Format Kode:**
+   - Diformat rapi menggunakan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
+
+---
+
+## 3. Status Integrasi Antar-Fitur & Ketergantungan (K-9)
+
+1. **Integrasi dengan Fitur 02 (Kelola Dosen):**
+   - Proteksi penonaktifan akun dosen saat memiliki riwayat mengajar kelas (`dosen.hasRiwayatTugas()`) kini telah sepenuhnya aktif karena tabel `kelas` telah resmi tersedia.
+2. **Integrasi dengan Fitur 05 (Kelola Mata Kuliah):**
+   - Proteksi penghapusan mata kuliah jika kelas perkuliahannya sudah dibuka (`matakuliah.isDipakai()`) kini telah sepenuhnya aktif.
+3. **Integrasi dengan Fitur 00 (Autentikasi & RBAC):**
+   - Logika peran dosen pengampu (`pengguna.isDosenPengampu()`) kini aktif mendeteksi penugasan kelas pada tabel `kelas`.
+4. **Aturan yang Menunggu Fitur Berikutnya:**
+   - **Tabel `kuliah` (Fitur 09 - KRS):** Pengecekan proteksi hapus kelas yang sudah memiliki peserta KRS (`kelas.isDipakai()`) telah disiapkan menggunakan pengecekan aman `Schema::hasTable('kuliah')`. Begitu tabel `kuliah` dibuat di Fitur 09, aturan ini otomatis aktif terhadap data KRS nyata.
+
+---
+
+## 4. Kendala/Masalah yang Muncul & Solusinya
+
+### Kendala: Galat Basis Data Tabel `sim_obe.kelas` Belum Dibuat saat Diakses di Browser
+- **Masalah:** Saat modul diakses melalui browser pada lingkungan web lokal, muncul galat:
+  `SQLSTATE[42S02]: Base table or view not found: 1146 Table 'sim_obe.kelas' doesn't exist (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: sim_obe, SQL: select count(*) as aggregate from kelas where kode_mk = MK01)`.
+  Hal ini terjadi karena sebelumnya migrasi `2026_11_20_000010_create_kelas_table.php` hanya dieksekusi di basis data pengujian `sim_obe_testing` (sesuai isolasi automated testing), sehingga migrasi untuk tabel `kelas` berstatus *pending* pada database development (`sim_obe`).
+- **Solusi:**
+  1. Menjalankan perintah `php artisan migrate` untuk mengeksekusi berkas migrasi pending `2026_11_20_000010_create_kelas_table.php` ke database `sim_obe`.
+  2. Tabel `kelas` berhasil dibuat tanpa mereset atau menghapus tabel dan data yang sudah ada di database `sim_obe`.
+  3. Memverifikasi eksekusi query Eloquent `Kelas::count()` pada `sim_obe` berjalan normal dengan hasil 0 (sukses).
+
+---
+
+## 5. Penyesuaian Tampilan (UI)
+- **Tombol Aksi Ubah & Hapus di Tabel:**
+  - Mengubah tombol aksi dari link teks menjadi tombol outline berbingkai kotak (`btn btn-sm btn-outline-primary` dengan ikon pensil, dan `btn btn-sm btn-outline-danger` dengan ikon tempat sampah), persis selaras dengan antarmuka CPMK.
+- **Dialog Konfirmasi Hapus Modal:**
+  - Menyelaraskan struktur dialog modal hapus persis seperti modul CPMK: kartu modal terpusat (`modal-body p-4 text-center`), ikon lingkaran tempat sampah merah di bagian atas (`rounded-circle bg-danger-subtle text-danger p-3 mb-3`), kotak rincian jadwal kelas dengan border rapi, serta tombol Batal (`btn btn-light border px-4`) dan Hapus (`btn btn-danger px-4`) di tengah.
+- **Pemilihan Otomatis Mata Kuliah Pertama (Opsi A - Konsisten dengan CPMK):**
+  - Menambahkan inisialisasi `$firstMk = Matakuliah::orderBy('kode_mk')->first()` pada method `mount()` komponen `Kelas/Index.php` jika belum ada mata kuliah yang dipilih.
+  - Setiap kali Admin berpindah menu atau kembali ke halaman Kelola Kelas, sistem otomatis langsung menampilkan mata kuliah pertama tanpa harus memilih ulang secara manual dari awal.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

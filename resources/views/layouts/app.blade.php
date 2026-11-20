@@ -128,7 +128,7 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('kelas.index') }}" class="nav-link {{ request()->routeIs('kelas.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-door-open"></i>
                                         <p>Kelola Kelas</p>
                                     </a>

@@ -6,12 +6,11 @@ use App\Livewire\MataKuliah\Index;
 use App\Models\Cpl;
 use App\Models\Cpmk;
 use App\Models\Dosen;
+use App\Models\Kelas;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -465,14 +464,15 @@ test('deletion of mata kuliah is rejected when referenced by kelas or cpmk (KF-M
         'id_dosen_kordinator' => $dosen->id_dosen,
     ]);
 
-    // Simulasi tabel kelas sementara
-    Schema::create('kelas', function ($table) {
-        $table->increments('id_kelas');
-        $table->string('kode_mk', 15);
-    });
-
-    DB::table('kelas')->insert([
+    // Relasi kelas resmi
+    Kelas::create([
         'kode_mk' => 'MK01',
+        'id_dosen' => $dosen->id_dosen,
+        'nama_kls' => 'Kelas A',
+        'ruangan' => 'R1',
+        'hari' => 'Senin',
+        'jam_mulai' => '2000-01-01 08:00:00',
+        'jam_selesai' => '2000-01-01 10:00:00',
     ]);
 
     $this->actingAs($this->admin);
@@ -483,8 +483,6 @@ test('deletion of mata kuliah is rejected when referenced by kelas or cpmk (KF-M
         ->assertSee('MK tidak dapat dihapus karena masih memiliki kelas atau CPMK.');
 
     expect(Matakuliah::where('kode_mk', 'MK01')->exists())->toBeTrue();
-
-    Schema::dropIfExists('kelas');
 });
 
 test('dosen with assigned mata kuliah has riwayat tugas and cannot be deleted permanently (integration check)', function () {

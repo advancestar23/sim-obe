@@ -1,11 +1,12 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Models\Kelas;
+use App\Models\Matakuliah;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -192,43 +193,40 @@ test('dosen who is koordinator sees cpmk, sub-cpmk, and input nilai menus (KF-AU
 });
 
 test('dosen who is only pengampu sees only input nilai menu (KF-AUTH-11)', function () {
-    Schema::create('kelas', function ($table) {
-        $table->increments('id_kelas');
-        $table->string('kode_mk', 15);
-        $table->integer('id_dosen');
-        $table->string('nama_kls', 15);
-        $table->string('ruangan', 15);
-        $table->string('hari', 50);
-        $table->dateTime('jam_mulai');
-        $table->dateTime('jam_selesai');
-    });
+    $mk = Matakuliah::first() ?? Matakuliah::create([
+        'kode_mk' => 'MK001',
+        'nama_mk' => 'Algoritma',
+        'sks' => 3,
+        'id_dosen_kordinator' => DB::table('dosen')->insertGetId([
+            'id_pengguna' => Pengguna::factory()->dosen()->create()->id_pengguna,
+            'nip' => '198001012005011999',
+            'nama_dosen' => 'Koordinator Uji',
+        ]),
+    ]);
 
-    try {
-        $user = Pengguna::factory()->dosen()->create();
-        $idDosen = DB::table('dosen')->insertGetId([
-            'id_pengguna' => $user->id_pengguna,
-            'nip' => '198001012005011002',
-            'nama_dosen' => 'Dosen Pengampu',
-        ]);
-        DB::table('kelas')->insert([
-            'kode_mk' => 'MK001',
-            'id_dosen' => $idDosen,
-            'nama_kls' => 'A',
-            'ruangan' => 'R101',
-            'hari' => 'Senin',
-            'jam_mulai' => now(),
-            'jam_selesai' => now()->addHours(2),
-        ]);
+    $user = Pengguna::factory()->dosen()->create();
+    $idDosen = DB::table('dosen')->insertGetId([
+        'id_pengguna' => $user->id_pengguna,
+        'nip' => '198001012005011002',
+        'nama_dosen' => 'Dosen Pengampu',
+    ]);
 
-        $this->actingAs($user)
-            ->get('/')
-            ->assertOk()
-            ->assertSee('Input Nilai Evaluasi Mahasiswa')
-            ->assertDontSee('Kelola CPMK')
-            ->assertDontSee('Kelola Sub-CPMK');
-    } finally {
-        Schema::dropIfExists('kelas');
-    }
+    Kelas::create([
+        'kode_mk' => $mk->kode_mk,
+        'id_dosen' => $idDosen,
+        'nama_kls' => 'A',
+        'ruangan' => 'R101',
+        'hari' => 'Senin',
+        'jam_mulai' => '2000-01-01 08:00:00',
+        'jam_selesai' => '2000-01-01 10:00:00',
+    ]);
+
+    $this->actingAs($user)
+        ->get('/')
+        ->assertOk()
+        ->assertSee('Input Nilai Evaluasi Mahasiswa')
+        ->assertDontSee('Kelola CPMK')
+        ->assertDontSee('Kelola Sub-CPMK');
 });
 
 test('student login always redirects to dashboard even if intended url was an admin route (KF-AUTH-08)', function () {
