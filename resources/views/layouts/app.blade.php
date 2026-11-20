@@ -154,7 +154,7 @@
                                         </a>
                                     </li>
                                     <li class="nav-item">
-                                        <a href="#" class="nav-link">
+                                        <a href="{{ route('subcpmk.index') }}" class="nav-link {{ request()->routeIs('subcpmk.*') ? 'active' : '' }}">
                                             <i class="nav-icon bi bi-list-check"></i>
                                             <p>Kelola Sub-CPMK</p>
                                         </a>

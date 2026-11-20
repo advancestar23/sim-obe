@@ -48,6 +48,11 @@ class Cpmk extends Model
         return $this->hasMany(Asesmen::class, 'kode_cpmk', 'kode_cpmk');
     }
 
+    public function subCpmks(): HasMany
+    {
+        return $this->hasMany(SubCpmk::class, 'kode_cpmk', 'kode_cpmk');
+    }
+
     /**
      * Menghasilkan kode CPMK otomatis berformat CPMK + 2 digit CPL + 1 digit urut (contoh: CPMK011).
      * Dihitung dari nomor tertinggi pada CPL tersebut di database (termasuk yang di-soft delete) + 1.

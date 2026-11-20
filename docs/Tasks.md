@@ -103,6 +103,17 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Tes (22 passed, 99 assertions; suite total 126 passed, 594 assertions)
 - [x] Spec dan use case sudah sesuai hasil akhir
 
+### 07 Kelola Sub-CPMK
+- [x] Migrasi & model (`sub_cpmk`, `kode_sub_cpmk` PK, `kode_cpmk` FK, `indikator`, SoftDeletes, tanpa timestamps)
+- [x] Halaman daftar Dosen Koordinator + dropdown bertingkat Pilih MK (MK dikoordinir) & Pilih CPMK (aktif/belum soft-delete) + sorting + pencarian + ringkasan "n Indikator"
+- [x] Tambah Sub-CPMK (form hanya rumusan indikator tanpa bobot/evaluasi/kode; kode otomatis Sub-CPMK + digit CPMK + nomor urut 1-9; batas 9 Sub-CPMK; daur ulang kode hapus permanen; simpan atomik)
+- [x] Edit Sub-CPMK (kode terkunci read-only; rumusan indikator terisi data lama dan dapat diperbarui)
+- [x] Hapus Sub-CPMK: cek riwayat nilai pada CPMK induk (tanpa nilai = forceDelete permanen; ada nilai = soft delete) dengan dua varian dialog konfirmasi
+- [x] Kaskade Sub-CPMK: ikut terhapus bersama CPMK induknya (permanen atau soft delete)
+- [x] Hak akses sesuai aktor (hanya Dosen Koordinator pada MK koordinasinya; Dosen non-koordinator, Admin, Mahasiswa, Guest ditolak)
+- [x] Tes (22 passed, 82 assertions; suite total 149 passed, 679 assertions)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
 
 ## Catatan & masalah terbuka

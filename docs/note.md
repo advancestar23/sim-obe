@@ -606,3 +606,117 @@ Sesuai permintaan arahan pengguna:
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 07: Kelola Sub-CPMK)
+
+Tanggal: 19 November 2026  
+Tugas: Implementasi Fitur 07 (Kelola Sub-CPMK - Indikator Saja) & Migrasi Tabel `sub_cpmk`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan Implementasi
+
+Pada sesi ini, telah diselesaikan implementasi **Fitur 07: Kelola Sub-CPMK (Indikator Saja)** secara penuh sesuai PRD `docs/fitur/07-kelola-subcpmk.md`, use case `docs/usecase/07-kelola-subcpmk.md`, arsitektur BCE (Boundary-Control-Entity), dan aturan domain `AGENTS.md`.
+
+### A. Skema Basis Data & Entitas (Entity «entity»)
+1. **Migrasi `sub_cpmk` (`2026_11_19_000009_create_sub_cpmk_table.php`):**
+   - Kolom: `kode_sub_cpmk` VARCHAR(15) PK, `kode_cpmk` VARCHAR(15) FK (merujuk ke `cpmk.kode_cpmk`), `indikator` TEXT, `deleted_at` TIMESTAMP NULL.
+   - Tanpa timestamps (`created_at` / `updated_at`).
+2. **Model `SubCpmk` (`app/Models/SubCpmk.php`):**
+   - Menggunakan trait `SoftDeletes` dan `HasFactory`.
+   - Primary key non-incrementing string `kode_sub_cpmk`.
+   - Relasi: `cpmk()` (`belongsTo` ke model `Cpmk`).
+   - Helper methods:
+     - `generateNextKode(string $kodeCpmk): ?string`: Menghasilkan format `Sub-CPMK` + digit CPMK + 1 digit nomor urut (1–9). Menggunakan nomor tertinggi pada baris yang masih ada di tabel (termasuk yang di-soft delete) + 1. Mengembalikan `null` jika nomor urut mencapai 9. Baris yang dihapus permanen kodenya otomatis dipakai ulang.
+     - `hasNilai(): bool`: Mengakses status nilai asesmen dari CPMK induknya (`$this->cpmk?->hasNilai()`).
+3. **Pembaruan Model `Cpmk` (`app/Models/Cpmk.php`):**
+   - Menambahkan relasi `subCpmks(): HasMany` ke `SubCpmk`.
+4. **Factory `SubCpmkFactory` (`database/factories/SubCpmkFactory.php`):**
+   - Blueprint seeder dummy untuk pengujian otomatis.
+
+### B. Komponen Kontrol (Control «control»)
+1. **`app/Livewire/SubCpmk/Index.php`:**
+   - Otorisasi ketat: Hanya Dosen yang mengoordinir minimal satu MK yang diizinkan mengakses halaman.
+   - Filter dropdown berjenjang:
+     - Pilihan MK dibatasi hanya MK yang dikoordinirnya (`matakuliah.id_dosen_kordinator = dosen login`).
+     - Pilihan CPMK otomatis terisi CPMK aktif (`deleted_at IS NULL`) dari MK terpilih.
+   - Pengurutan tabel, pencarian (kode dan rumusan indikator), dan pagination.
+   - Penanganan hapus (`confirmDelete`, `cancelDelete`, `delete`):
+     - Memeriksa keterkaitan nilai asesmen pada CPMK induk.
+     - Jika tanpa nilai: dihapus permanen (`forceDelete()`).
+     - Jika bernilai: di-soft delete (`delete()`).
+2. **`app/Livewire/SubCpmk/Create.php`:**
+   - Menerima parameter `cpmk` via query string.
+   - Memvalidasi kepemilikan MK oleh dosen koordinator login.
+   - Validasi form: `indikator` wajib terisi dengan pesan `'Data tidak boleh kosong'` (KF-SUB-05).
+   - Penomoran otomatis aman terhadap race condition dan penolakan jika mencapai batas 9 Sub-CPMK.
+3. **`app/Livewire/SubCpmk/Edit.php`:**
+   - Memvalidasi kepemilikan Sub-CPMK oleh dosen koordinator login.
+   - Mengunci `kode_sub_cpmk` sebagai nilai read-only (KF-SUB-14).
+   - Validasi dan pembaruan `indikator` dengan pesan `'Data tidak boleh kosong'`.
+
+### C. Tampilan & Antarmuka (Boundary «boundary»)
+1. **`resources/views/livewire/sub-cpmk/index.blade.php`:**
+   - Judul halaman "Kelola Indikator Sub-CPMK" dan tombol "Tambah Sub-CPMK" polos tanpa ikon (KF-SUB-12).
+   - Dropdown pilihan Mata Kuliah dan CPMK (tanpa bobot per keputusan F-9).
+   - Tabel: Kolom Kode Sub-CPMK (lencana), Rumusan Indikator, dan Aksi (ubah dan hapus).
+   - Dihilangkan: Kolom bobot, bentuk evaluasi, total 100%, dan lencana "Tervalidasi Sesuai" (KF-SUB-12).
+   - Teks ringkasan di bawah tabel: `n Indikator` (mis. "2 Indikator").
+   - Modal Konfirmasi Hapus bercabang dua varian pesan teks (permanen vs riwayat soft delete) dilengkapi kotak rincian MK, Kode Entitas, dan CPL terkait (KF-SUB-15).
+2. **`resources/views/livewire/sub-cpmk/create.blade.php`:**
+   - Tautan kembali ke daftar, judul "Tambah Indikator Sub-CPMK Baru", kartu "Formulir Spesifikasi Indikator" berisi hanya textarea rumusan indikator dengan placeholder terstandar. Tombol Batal dan Simpan tanpa ikon (KF-SUB-13).
+3. **`resources/views/livewire/sub-cpmk/edit.blade.php`:**
+   - Tautan kembali, judul "Edit Indikator Sub-CPMK", kartu "Formulir Pemutakhiran Indikator" dengan field Kode Sub-CPMK terkunci read-only berikon gembok, serta textarea rumusan indikator (KF-SUB-14).
+4. **`resources/views/layouts/app.blade.php` & `routes/web.php`:**
+   - Mendaftarkan rute `subcpmk.*` di bawah grup middleware `role:dosen`.
+   - Mengaktifkan menu sidebar "Kelola Sub-CPMK" untuk Dosen Koordinator.
+
+---
+
+## 2. Hasil Pengujian & Kualitas Kode
+
+1. **Pengujian Modul Sub-CPMK (`tests/Feature/SubCpmkTest.php`):**
+   - 22 automated feature tests mencakup otorisasi RBAC (Dosen Koordinator vs Dosen non-koordinator/Admin/Mahasiswa/Guest), filter dropdown MK koordinasi, filter CPMK aktif, form tambah/edit, auto-code sequential & limit 9, daur ulang kode hapus permanen, penahanan kode soft delete, dialog hapus permanen vs soft delete, dan kaskade penghapusan dari CPMK induk.
+   - Hasil: **22 passed, 82 assertions**.
+2. **Pengujian Seluruh Modul Aplikasi (`php artisan test`):**
+   - Seluruh 149 tes pada test suite aplikasi lulus 100% (**149 passed, 679 assertions**).
+   - Pengujian dijalankan terisolasi pada database `sim_obe_testing`.
+   - **Database development (`sim_obe`) utuh dan TIDAK dilakukan migrasi/reset.**
+3. **Format Kode:**
+   - Diformat rapi menggunakan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
+
+---
+
+## 3. Status Integrasi Antar-Fitur & Ketergantungan (K-9)
+
+1. **Integrasi dengan Fitur 06 (Kelola CPMK):**
+   - Kaskade penghapusan Sub-CPMK saat CPMK induk dihapus (baik jalur forceDelete maupun soft delete) kini telah terhubung dan teruji penuh pada `SubCpmkTest.php`.
+2. **Aturan yang Menunggu Fitur Berikutnya:**
+   - **Tabel `nilai_asesmen` (Fitur 10):** Jalur penghapusan Sub-CPMK (permanen jika tanpa nilai, soft delete jika bernilai) telah disiapkan dan diuji menggunakan tabel pengujian terisolasi. Saat Fitur 10 selesai secara resmi, logika ini akan otomatis aktif terhadap data nilai evaluasi nyata.
+
+---
+
+## 4. Kendala/Masalah yang Muncul & Solusinya
+
+### Kendala: Galat Basis Data Tabel `sim_obe.sub_cpmk` Belum Dibuat saat Diakses di Browser
+- **Masalah:** Saat modul diakses melalui browser pada lingkungan web lokal, muncul galat:
+  `SQLSTATE[42S02]: Base table or view not found: 1146 Table 'sim_obe.sub_cpmk' doesn't exist (Connection: mysql, Database: sim_obe, SQL: select count(*) as aggregate from sub_cpmk where kode_cpmk = CPMK011 and deleted_at is null and sub_cpmk.deleted_at is null)`.
+  Hal ini terjadi karena sebelumnya migrasi `2026_11_19_000009_create_sub_cpmk_table.php` hanya dieksekusi di basis data pengujian `sim_obe_testing` (sesuai isolasi automated testing), sehingga migrasi untuk tabel `sub_cpmk` berstatus *pending* pada database development (`sim_obe`).
+- **Solusi:**
+  1. Menjalankan perintah `php artisan migrate` untuk mengeksekusi berkas migrasi pending `2026_11_19_000009_create_sub_cpmk_table.php` ke database `sim_obe`.
+  2. Tabel `sub_cpmk` berhasil dibuat tanpa mereset atau menghapus tabel dan data yang sudah ada di database `sim_obe`.
+  3. Memverifikasi eksekusi query Eloquent `SubCpmk::count()` pada `sim_obe` berjalan normal dengan hasil 0 (sukses).
+
+---
+
+## 5. Penyesuaian Tampilan (UI)
+- **Halaman Tambah & Edit Sub-CPMK:**
+  - Menyelaraskan wadah informasi *Mata Kuliah: kode - nama* dan *CPMK: kode* pada *card header* formulir tambah (`create.blade.php`) dan edit (`edit.blade.php`) agar posisinya membentang penuh rata kanan (`ms-auto text-end d-flex flex-wrap justify-content-end align-items-center gap-2`), serta padding badge `px-3 py-2 fw-normal` konsisten dengan standar antarmuka pemutakhiran CPMK.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

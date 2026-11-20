@@ -21,6 +21,9 @@ use App\Livewire\MataKuliah\Index as MataKuliahIndex;
 use App\Livewire\Pengguna\Create as PenggunaCreate;
 use App\Livewire\Pengguna\Edit as PenggunaEdit;
 use App\Livewire\Pengguna\Index as PenggunaIndex;
+use App\Livewire\SubCpmk\Create as SubCpmkCreate;
+use App\Livewire\SubCpmk\Edit as SubCpmkEdit;
+use App\Livewire\SubCpmk\Index as SubCpmkIndex;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +73,12 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:dosen')->prefix('dosen')->group(function () {
         Route::get('/cpmk', CpmkDosenIndex::class)->name('cpmk.dosen');
+    });
+
+    Route::middleware('role:dosen')->prefix('sub-cpmk')->name('subcpmk.')->group(function () {
+        Route::get('/', SubCpmkIndex::class)->name('index');
+        Route::get('/tambah', SubCpmkCreate::class)->name('create');
+        Route::get('/{subcpmk}/edit', SubCpmkEdit::class)->name('edit');
     });
 
     Route::post('/logout', function (Request $request) {
