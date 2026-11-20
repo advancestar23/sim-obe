@@ -605,4 +605,21 @@ Sesuai permintaan arahan pengguna:
 
 ---
 
+## 5. Filter Mata Kuliah pada Halaman CPMK Dosen Koordinator (`cpmk.dosen`)
+
+Sesuai permintaan arahan pengguna:
+1. **Latar Belakang:** Dosen koordinator berpotensi mengoordinir lebih dari satu mata kuliah. Untuk memudahkan peninjauan, ditambahkan filter per mata kuliah layaknya pada antarmuka admin.
+2. **Implementasi Komponen & Tampilan (`DosenIndex.php` & `dosen-index.blade.php`):**
+   - Menambahkan properti `$selectedMk` dengan sinkronisasi query string `mk`.
+   - Menambahkan kartu dropdown *"Pilih Mata Kuliah"* di atas tabel CPMK:
+     - Opsi default: *"Semua Mata Kuliah"* (menampilkan seluruh MK yang dikoordinir dosen login).
+     - Pilihan per mata kuliah: format `kode_mk - nama_mk (n SKS)`.
+     - Lencana bobot: menampilkan informasi `Bobot: n SKS` rata kanan jika suatu mata kuliah dipilih.
+   - Tabel CPMK secara otomatis menyaring baris data CPMK sesuai mata kuliah terpilih, serta mereset pagination saat filter diubah.
+3. **Pengujian (`tests/Feature/CpmkTest.php`):**
+   - Menambahkan automated test untuk memvalidasi dropdown filter mata kuliah pada halaman CPMK dosen (menampilkan semua MK secara default, menyaring per MK terpilih, dan menampilkan badge SKS).
+   - Seluruh 128 tes pada test suite aplikasi lulus 100% (**128 passed, 610 assertions**).
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

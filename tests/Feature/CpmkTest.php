@@ -821,6 +821,65 @@ test('dosen koordinator can view read-only cpmk table for all coordinated MKs wi
         ->assertDontSee('Hapus');
 });
 
+test('dosen koordinator can filter cpmk by mata kuliah dropdown in dosen cpmk page', function () {
+    $dosenUser = Pengguna::factory()->dosen()->create();
+    $dosen = Dosen::factory()->create(['id_pengguna' => $dosenUser->id_pengguna]);
+
+    $mk1 = Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'Struktur Data',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Algoritma Pemrograman',
+        'sks' => 4,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+
+    $cpl = Cpl::create(['kode_cpl' => 'CPL01', 'deskripsi_cpl' => 'CPL 1']);
+    MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL01']);
+    MkCpl::create(['kode_mk' => 'MK02', 'kode_cpl' => 'CPL01']);
+
+    Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => 'MK01',
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpmk' => 'Rumusan CPMK Struktur Data',
+    ]);
+    Cpmk::create([
+        'kode_cpmk' => 'CPMK012',
+        'kode_mk' => 'MK02',
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpmk' => 'Rumusan CPMK Algoritma',
+    ]);
+
+    $this->actingAs($dosenUser);
+
+    Livewire::test(DosenIndex::class)
+        ->assertSee('Semua Mata Kuliah')
+        ->assertSee('MK01 - Struktur Data (3 SKS)')
+        ->assertSee('MK02 - Algoritma Pemrograman (4 SKS)')
+        // Default menampilkan semua
+        ->assertSee('CPMK011')
+        ->assertSee('CPMK012')
+        // Filter ke MK01
+        ->set('selectedMk', 'MK01')
+        ->assertSee('CPMK011')
+        ->assertDontSee('CPMK012')
+        ->assertSee('Bobot: 3 SKS')
+        // Filter ke MK02
+        ->set('selectedMk', 'MK02')
+        ->assertSee('CPMK012')
+        ->assertDontSee('CPMK011')
+        ->assertSee('Bobot: 4 SKS')
+        // Reset ke Semua
+        ->set('selectedMk', '')
+        ->assertSee('CPMK011')
+        ->assertSee('CPMK012');
+});
+
 test('negative weight input like -1 is cleared automatically on input (live validation)', function () {
     $dosen = Dosen::factory()->create();
     $mk = Matakuliah::create([

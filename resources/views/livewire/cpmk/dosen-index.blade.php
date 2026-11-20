@@ -1,4 +1,30 @@
 <div>
+    {{-- Kartu Filter Mata Kuliah (Dosen Koordinator) --}}
+    <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-6">
+                    <label for="select_mk" class="form-label fw-semibold mb-1">Pilih Mata Kuliah</label>
+                    <select id="select_mk" wire:model.live="selectedMk" class="form-select">
+                        <option value="">Semua Mata Kuliah</option>
+                        @foreach ($coordinatedMks as $mk)
+                            <option value="{{ $mk->kode_mk }}">
+                                {{ $mk->kode_mk }} - {{ $mk->nama_mk }} ({{ $mk->sks }} SKS)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                @if ($selectedMkModel)
+                    <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 pt-md-3">
+                        <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
+                            Bobot: {{ $selectedMkModel->sks }} SKS
+                        </span>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
     <div class="card shadow-sm border-0">
         <div class="card-body">
             {{-- Toolbar: Show entries & Search (KF-CPMK-21) --}}

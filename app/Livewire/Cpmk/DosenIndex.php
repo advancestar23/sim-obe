@@ -14,6 +14,8 @@ class DosenIndex extends Component
 
     protected string $paginationTheme = 'bootstrap';
 
+    public string $selectedMk = '';
+
     public string $search = '';
 
     public int $perPage = 10;
@@ -21,6 +23,15 @@ class DosenIndex extends Component
     public string $sortField = 'kode_mk';
 
     public string $sortDirection = 'asc';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $queryString = [
+        'selectedMk' => ['except' => '', 'as' => 'mk'],
+        'search' => ['except' => ''],
+        'perPage' => ['except' => 10],
+    ];
 
     public function mount(): void
     {
@@ -51,6 +62,11 @@ class DosenIndex extends Component
         $this->resetPage();
     }
 
+    public function updatedSelectedMk(): void
+    {
+        $this->resetPage();
+    }
+
     public function sortBy(string $field): void
     {
         if (! in_array($field, ['kode_mk', 'kode_cpmk'], true)) {
@@ -77,12 +93,15 @@ class DosenIndex extends Component
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        $coordinatedMkKodes = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)
-            ->pluck('kode_mk');
+        $coordinatedMks = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)
+            ->orderBy('kode_mk')
+            ->get();
 
-        if ($coordinatedMkKodes->isEmpty()) {
+        if ($coordinatedMks->isEmpty()) {
             abort(403, 'Akses tidak diizinkan.');
         }
+
+        $coordinatedMkKodes = $coordinatedMks->pluck('kode_mk');
 
         $query = Cpmk::query()
             ->with(['matakuliah', 'asesmens' => function ($q) {
@@ -91,6 +110,10 @@ class DosenIndex extends Component
             }])
             ->whereIn('kode_mk', $coordinatedMkKodes)
             ->whereNull('deleted_at');
+
+        if ($this->selectedMk !== '' && $coordinatedMkKodes->contains($this->selectedMk)) {
+            $query->where('kode_mk', $this->selectedMk);
+        }
 
         if (trim($this->search) !== '') {
             $term = '%'.trim($this->search).'%';
@@ -112,8 +135,15 @@ class DosenIndex extends Component
 
         $cpmks = $query->paginate($this->perPage);
 
+        $selectedMkModel = null;
+        if ($this->selectedMk !== '' && $coordinatedMkKodes->contains($this->selectedMk)) {
+            $selectedMkModel = $coordinatedMks->firstWhere('kode_mk', $this->selectedMk);
+        }
+
         return view('livewire.cpmk.dosen-index', [
             'cpmks' => $cpmks,
+            'coordinatedMks' => $coordinatedMks,
+            'selectedMkModel' => $selectedMkModel,
         ])->layout('layouts.app', [
             'title' => 'Capaian Pembelajaran Mata Kuliah (CPMK)',
         ]);
