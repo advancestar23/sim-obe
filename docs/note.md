@@ -96,13 +96,296 @@ Status: Selesai (✅)
 ## 4. Antrean Tugas Berikutnya
 
 Berdasarkan `docs/tasks.md`:
-- **Fitur 01: Kelola Mahasiswa**
-  - Migrasi tabel `mahasiswa` sesuai ERD V8 (`id_mhs`, `id_pengguna`, `nama_mhs`, `nim`).
-  - Halaman daftar mahasiswa + pencarian (Livewire).
-  - Form tambah/ubah mahasiswa (otomatis membuat akun di tabel `pengguna` dengan `role = mahasiswa`, password awal = NIM).
-  - Hapus mahasiswa (permanen saat ini, penundaan cek `kuliah` hingga fitur 09).
-  - Pembatasan hak akses (hanya Admin).
-  - Automated tests (Pest).
+- **Fitur 01: Kelola Mahasiswa** (SELESAI ✅ - lihat catatan sesi di bawah)
+- **Fitur 02: Kelola Dosen** (SELESAI ✅ - lihat catatan sesi di bawah)
+- **Fitur 03: Kelola Pengguna** (SELESAI ✅ - lihat catatan sesi di bawah)
+- **Fitur 04: Kelola CPL** (BERIKUTNYA ⬜)
 
 ---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 01: Kelola Mahasiswa)
+
+Tanggal: 18 November 2026  
+Tugas: Implementasi Fitur 01 (Kelola Mahasiswa) & Migrasi Tabel `mahasiswa`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migrasi Database & Model:**
+   - Membuat migrasi tabel `mahasiswa` (`database/migrations/2026_11_18_000002_create_mahasiswa_table.php`) persis sesuai ERD V8:
+     - `id_mhs` (INT AUTO_INCREMENT PK)
+     - `id_pengguna` (INT UNSIGNED UNIQUE FK -> `pengguna.id_pengguna`)
+     - `nama_mhs` (VARCHAR(100))
+     - `nim` (VARCHAR(50) UNIQUE)
+     - *(Tanpa timestamps)*
+   - Membuat model `app/Models/Mahasiswa.php` (`$primaryKey = 'id_mhs'`, `$timestamps = false`, relasi `belongsTo` ke `Pengguna`, helper method `hasRiwayatKuliah()` dan `getJumlahKrs()`).
+   - Menambahkan relasi `hasOne(Mahasiswa::class)` pada `app/Models/Pengguna.php`.
+   - Membuat factory `database/factories/MahasiswaFactory.php`.
+
+2. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/mahasiswa/index.blade.php`: Tampilan daftar mahasiswa, show entries (10, 25, 50, 100), pencarian (NIM/Nama), pengurutan tabel, badge status akun (Aktif/Nonaktif), pagination Bootstrap, serta modal dialog *"Konfirmasi Hapus Mahasiswa"*.
+     - `resources/views/livewire/mahasiswa/create.blade.php`: Form tambah data mahasiswa baru dengan tampilan penuh (full width), tombol kembali di bawah judul header, tanpa judul ganda, dan validasi pesan error gabungan.
+     - `resources/views/livewire/mahasiswa/edit.blade.php`: Form edit data mahasiswa (terisi data lama) dengan tampilan penuh, tombol kembali di bawah judul header, dan tanpa judul ganda.
+     - Perapian UI: Mengembalikan elemen "Kembali ke Daftar Mahasiswa" ke bentuk hyperlink teks abu-abu sesuai spesifikasi Figma/PRD, menghapus ikon pada tombol-tombol aksi utama ("Tambah Mahasiswa", "Simpan", "Simpan Perubahan", dan "Hapus" pada dialog konfirmasi agar selaras dengan desain Figma), menghilangkan duplikasi judul halaman, menghapus teks deskripsi sub-judul, dan memperluas lebar form menjadi penuh (full width).
+   - **Control (`«control»`):**
+     - `app/Livewire/Mahasiswa/Index.php`: Mengelola query, live search, sorting, pagination, serta aksi hapus data (permanen jika tanpa riwayat, soft delete nonaktifkan akun jika ada riwayat).
+     - `app/Livewire/Mahasiswa/Create.php`: Mengelola validasi (NIM & Email unik, required), transaksi atomik pembuatan akun `pengguna` (username = email, password = NIM di-hash, role = mahasiswa, is_active = true) dan baris `mahasiswa`.
+     - `app/Livewire/Mahasiswa/Edit.php`: Mengelola validasi edit, update data mahasiswa, dan pembaruan `pengguna.username` jika email berubah tanpa mengubah password.
+   - **Entity (`«entity»`):**
+     - `app/Models/Mahasiswa.php` & `app/Models/Pengguna.php`.
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /mahasiswa` -> `mahasiswa.index`
+     - `GET /mahasiswa/tambah` -> `mahasiswa.create`
+     - `GET /mahasiswa/{id}/edit` -> `mahasiswa.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola Mahasiswa".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 15 pengujian feature test Pest di `tests/Feature/MahasiswaTest.php` (seluruhnya lulus: 15 passed, 81 assertions).
+   - Menambahkan pengujian redirect login mahasiswa pada `tests/Feature/AuthTest.php`.
+   - Menjalankan seluruh test suite aplikasi: **31 passed, 0 failed, 151 assertions**.
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 01 di `docs/Tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala/Masalah yang Muncul & Solusinya
+
+### Kendala 1: Kerapian dan Inkonsistensi Tampilan UI terhadap Desain Figma
+- **Masalah:**
+  1. **Duplikasi Judul Halaman:** Judul halaman muncul dua kali di layar, yaitu pada bilah atas layout AdminLTE (`$title` di `app-content-header`) dan tag `<h4>` di dalam file view komponen Livewire.
+  2. **Inkonsistensi Elemen "Kembali":** Navigasi kembali ke daftar mahasiswa sempat diubah menjadi komponen tombol (*button outline*), yang tidak sesuai dengan spesifikasi PRD (KF-MHS-15) dan acuan Figma yang menentukannya sebagai tautan teks (*hyperlink*). Posisinya juga sempat terjepit di antara dua judul.
+  3. **Lebar Form Tidak Penuh:** Formulir tambah dan edit dibatasi pada `col-lg-8`, menyisakan area kosong di sisi kanan layar desktop sehingga kartu form tidak memenuhi lebar layar.
+  4. **Teks Deskripsi Sub-Judul:** Terdapat teks deskripsi bantuan di bawah judul halaman yang membuat tampilan visual kurang ringkas dan tidak ada di desain Figma.
+  5. **Inkonsistensi Ikon pada Tombol Aksi:** Tombol-tombol aksi utama (*Tambah Mahasiswa*, *Simpan*, *Simpan Perubahan*, dan tombol *Hapus* pada dialog modal) sempat diberi ikon grafis, yang tidak konsisten dengan desain UI Figma yang menggunakan tombol teks polos.
+- **Solusi:**
+  1. Menghapus elemen judul ganda pada [index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mahasiswa/index.blade.php), [create.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mahasiswa/create.blade.php), dan [edit.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mahasiswa/edit.blade.php), sehingga hanya menyisakan satu judul utama di header AdminLTE.
+  2. Mengembalikan elemen *"Kembali ke Daftar Mahasiswa"* menjadi tautan teks (*hyperlink*) abu-abu dengan ikon panah (`text-decoration-none text-muted small`) dan diletakkan tepat di bawah judul header.
+  3. Menghapus batasan `col-lg-8` sehingga kartu form tampil penuh (*full width*, 100% lebar kontainer).
+  4. Menghapus seluruh teks deskripsi sub-judul agar tampilan lebih bersih dan minimalis.
+  5. Menghilangkan ikon di dalam tombol-tombol aksi utama agar tampilan seragam dan konsisten dengan desain antarmuka Figma.
+
+### Kendala 2: Login Akun Mahasiswa Dialihkan ke Halaman 'Akses tidak diizinkan' (403)
+- **Penyebab:** Pada komponen login (`App\Livewire\Auth\Login`), sebelumnya digunakan `$this->redirectIntended(route('dashboard'))`. Saat Admin membuka halaman `/mahasiswa` lalu sesi kedaluwarsa atau logout, Laravel secara otomatis menyimpan URL terakhir di `session('url.intended')`. Ketika akun mahasiswa login pada peramban yang sama, Laravel mengarahkan mahasiswa ke URL intended tersebut (`/mahasiswa`) yang diproteksi oleh middleware `role:admin`, sehingga memicu HTTP 403 *"Akses tidak diizinkan."*.
+- **Solusi:** Mengubah logika pengalihan di `Login.php` menjadi `$this->redirect(route('dashboard'))` agar persis sesuai spesifikasi aturan PRD KF-AUTH-08: *"Setelah login, semua role masuk ke satu dashboard; isi menu menyesuaikan role"*. Menambahkan automated test untuk memastikan login mahasiswa selalu mengarah ke dashboard tanpa terpengaruh intended URL admin sebelumnya.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 31 passed, 151 assertions (`php artisan test`).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 02: Kelola Dosen)
+
+Tanggal: 18 November 2026  
+Tugas: Implementasi Fitur 02 (Kelola Dosen) & Migrasi Tabel `dosen`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migrasi Database & Model:**
+   - Membuat migrasi tabel `dosen` (`database/migrations/2026_11_18_000003_create_dosen_table.php`) persis sesuai ERD V8:
+     - `id_dosen` (INT AUTO_INCREMENT PK)
+     - `id_pengguna` (INT UNSIGNED UNIQUE FK -> `pengguna.id_pengguna`)
+     - `nip` (VARCHAR(20) UNIQUE)
+     - `nama_dosen` (VARCHAR(100))
+     - *(Tanpa timestamps)*
+   - Membuat model `app/Models/Dosen.php` (`$primaryKey = 'id_dosen'`, `$timestamps = false`, relasi `belongsTo` ke `Pengguna`, helper method `hasRiwayatTugas()` dan `getRiwayatTugasText()`).
+   - Menambahkan relasi `hasOne(Dosen::class)` pada `app/Models/Pengguna.php`.
+   - Membuat factory `database/factories/DosenFactory.php`.
+
+2. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/dosen/index.blade.php`: Tampilan daftar dosen, show entries (10, 25, 50, 100), pencarian (NIP/Nama Dosen), pengurutan tabel, badge status akun (Aktif/Nonaktif), pagination Bootstrap, tombol tambah dosen tanpa ikon, serta modal dialog *"Konfirmasi Hapus Dosen"*.
+     - `resources/views/livewire/dosen/create.blade.php`: Form tambah data dosen baru dengan tampilan penuh (*full width*), tautan teks kembali di bawah header, tombol simpan polos tanpa ikon, dan validasi pesan error gabungan.
+     - `resources/views/livewire/dosen/edit.blade.php`: Form edit data dosen (terisi data lama) dengan tampilan penuh, tautan teks kembali, tombol simpan perubahan polos tanpa ikon.
+     - Standar UI: Konsisten dengan Fitur 01 (tanpa duplikasi judul, tanpa deskripsi sub-judul berlebih, tombol aksi bersih tanpa ikon sesuai Figma).
+   - **Control (`«control»`):**
+     - `app/Livewire/Dosen/Index.php`: Mengelola query, live search, sorting, pagination, serta aksi hapus data (permanen jika tanpa riwayat penugasan, soft delete nonaktifkan akun jika ada riwayat tugas koordinator/pengampu).
+     - `app/Livewire/Dosen/Create.php`: Mengelola validasi (NIP & Email unik, required), transaksi atomik pembuatan akun `pengguna` (username = email, password = NIP di-hash, role = dosen, is_active = true) dan baris `dosen`.
+     - `app/Livewire/Dosen/Edit.php`: Mengelola validasi edit, update data dosen, dan pembaruan `pengguna.username` jika email berubah tanpa mengubah password.
+   - **Entity (`«entity»`):**
+     - `app/Models/Dosen.php` & `app/Models/Pengguna.php`.
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /dosen` -> `dosen.index`
+     - `GET /dosen/tambah` -> `dosen.create`
+     - `GET /dosen/{id}/edit` -> `dosen.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola Dosen".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 15 pengujian feature test Pest di `tests/Feature/DosenTest.php` (seluruhnya lulus: 15 passed, 81 assertions).
+   - Menyesuaikan pengujian di `tests/Feature/AuthTest.php` agar menggunakan tabel migrasi `dosen` nyata (menghilangkan duplikasi pembuatan tabel di pengujian).
+   - Menjalankan seluruh test suite aplikasi: **46 passed, 0 failed, 232 assertions**.
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 02 di `docs/Tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala yang Muncul & Solusinya
+
+### Kendala: Uji Coba AuthTest Gagal Karena Tabel `dosen` Sudah Ada
+- **Penyebab:** Pada sesi Fitur 00 sebelumnya, tabel `dosen` belum ada sehingga `AuthTest.php` membuat tabel dummy `dosen` secara manual dengan `Schema::create('dosen', ...)`. Ketika migrasi resmi `dosen` dijalankan di Fitur 02, `RefreshDatabase` sudah otomatis membuat tabel `dosen`, menyebabkan konflik `Table 'dosen' already exists`.
+- **Solusi:** Menghapus pembuatan tabel manual `Schema::create('dosen')` dan `Schema::dropIfExists('dosen')` pada `AuthTest.php` karena tabel telah dikelola oleh migrasi Laravel resmi. Seluruh pengujian AuthTest kembali lulus 100%.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 46 passed, 232 assertions (`php artisan test`).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 03: Kelola Pengguna)
+
+Tanggal: 18 November 2026  
+Tugas: Implementasi Fitur 03 (Kelola Pengguna)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/pengguna/index.blade.php`: Tampilan daftar pengguna dengan tab role (`Semua`, `Admin`, `Dosen`, `Mahasiswa`) beserta jumlah hitungan masing-masing, pencarian (email/username, NIP/NIM, nama dosen/mahasiswa), pengurutan tabel, penanda sub-baris identitas peran (NIP dan Nama Dosen, atau NIM dan Nama Mahasiswa), tombol edit dan toggle status aktif/nonaktif, serta modal dialog *"Konfirmasi Ubah Status Pengguna"*.
+     - `resources/views/livewire/pengguna/create.blade.php`: Formulir pembuatan akun Admin baru (`role = 'admin'`), dengan input email (maks 50 karakter) dan kata sandi (min 8 karakter dengan toggle lihat/sembunyi), tautan teks kembali ke daftar pengguna di bawah header, tombol simpan polos tanpa ikon, dan tampilan form penuh (*full width*).
+     - `resources/views/livewire/pengguna/edit.blade.php`: Formulir edit pengguna dengan panel ringkasan identitas (menampilkan role, email saat ini, dan Nama/NIP/NIM jika dosen/mahasiswa), input pembaruan email, dan isian reset kata sandi opsional (min 8 karakter jika diisi), tautan teks kembali, serta tombol simpan perubahan polos tanpa ikon.
+     - Standar UI: Konsisten dengan Fitur 01 & 02 (tanpa duplikasi judul, tanpa deskripsi sub-judul, tombol aksi bersih tanpa ikon sesuai Figma/PRD, form penuh).
+   - **Control (`«control»`):**
+     - `app/Livewire/Pengguna/Index.php`: Mengelola query pengguna dengan eager loading relasi `['dosen', 'mahasiswa']`, filter per tab role, pencarian lintas nama/identitas/username, pengurutan, pagination Bootstrap, serta aksi toggle status akun (`is_active`).
+     - `app/Livewire/Pengguna/Create.php`: Mengelola validasi (email required, email format, max:50, unique di `pengguna.username`; password required, min:8), dan pembuatan akun admin baru dengan password di-hash.
+     - `app/Livewire/Pengguna/Edit.php`: Mengelola validasi (email unique dengan pengecualian ID pengguna saat ini; password nullable min:8), pembaruan email dan reset password opsional.
+   - **Entity (`«entity»`):**
+     - `app/Models/Pengguna.php`, `app/Models/Dosen.php`, `app/Models/Mahasiswa.php`.
+
+2. **Aturan Domain & Keputusan Penting:**
+   - **Tanpa Fungsi Hapus (KF-PGN-08):** Halaman Kelola Pengguna tidak memiliki tombol atau aksi hapus akun sama sekali. Penghapusan akun hanya dimungkinkan lewat modul induknya (Kelola Mahasiswa atau Kelola Dosen).
+   - **Status Toggle Akun & Modal Konfirmasi Eksplisit (KF-PGN-12):** Mengubah status aktif/nonaktif akun wajib melalui modal konfirmasi dengan teks peringatan dinamis:
+     - Jika dinonaktifkan: *"Pengguna tidak akan dapat masuk ke sistem sampai akun diaktifkan kembali."*
+     - Jika diaktifkan: *"Pengguna akan dapat masuk kembali ke sistem."*
+   - **Akun Admin Tanpa Identitas Tambahan:** Sesuai PRD F-2 dan F-3, akun admin tidak memiliki nama, NIP, atau NIM.
+   - **Nonaktifkan Akun Sendiri / Admin Terakhir:** Sesuai keputusan PRD P-PGN-2 Opsi C, sistem tidak membatasi admin menonaktifkan akunnya sendiri atau menonaktifkan akun admin terakhir (tidak ada proteksi buatan yang tidak tercantum di PRD).
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /pengguna` -> `pengguna.index`
+     - `GET /pengguna/tambah` -> `pengguna.create`
+     - `GET /pengguna/{id}/edit` -> `pengguna.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola Pengguna".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 17 pengujian feature test Pest di `tests/Feature/PenggunaTest.php` (seluruhnya lulus: 17 passed, 78 assertions).
+   - Menjalankan seluruh test suite aplikasi: **63 passed, 0 failed, 310 assertions** (Auth: 16, Mahasiswa: 15, Dosen: 15, Pengguna: 17).
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 03 di `docs/tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala/Masalah yang Muncul & Solusinya
+
+Tidak ada kendala kritis baru yang menghambat implementasi Fitur 03. Seluruh pola arsitektur, konvensi antarmuka pengguna (BCE Architecture, clean action buttons tanpa ikon, form full width), dan pemisahan database testing (`sim_obe_testing`) dari sesi sebelumnya telah berjalan dengan stabil.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 63 passed, 310 assertions (`php artisan test` / Pest).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 04: Kelola CPL)
+
+Tanggal: 19 November 2026  
+Tugas: Implementasi Fitur 04 (Kelola CPL) & Migrasi Tabel `cpl`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migrasi Database & Model (Entity «entity»):**
+   - Membuat migrasi tabel `cpl` (`database/migrations/2026_11_19_000004_create_cpl_table.php`) persis sesuai ERD V8:
+     - `kode_cpl` (VARCHAR(15) PRIMARY KEY)
+     - `deskripsi_cpl` (TEXT)
+     - *(Tanpa `created_at`, `updated_at`, dan tanpa `deleted_at` sesuai ERD V8 & PRD bagian 4 & 5)*
+   - Menjalankan migrasi database (`php artisan migrate`).
+   - Membuat model `app/Models/Cpl.php` (`$primaryKey = 'kode_cpl'`, `$keyType = 'string'`, `$incrementing = false`, `$timestamps = false`).
+   - Mengimplementasikan helper method pada model `Cpl`:
+     - `generateNextKode()`: Menghasilkan kode otomatis berformat `CPL` + 2 digit (nomor tertinggi yang aktif + 1; tabel kosong = `CPL01`; nomor tertinggi yang dihapus dipakai ulang; batas maksimal `CPL99` sesuai KF-CPL-15).
+     - `isDipakai()`: Memeriksa keterkaitan ke tabel pemetaan `mk_cpl` (fitur 05) dan `cpmk` (fitur 06, termasuk CPMK yang sudah di-soft delete) secara aman sesuai kaidah migrasi bertahap (K-9).
+   - Membuat factory `database/factories/CplFactory.php`.
+
+2. **Komponen Livewire & Views (BCE Architecture):**
+   - **Boundary (`«boundary»`):**
+     - `resources/views/livewire/cpl/index.blade.php`: Tampilan daftar CPL, show entries (10, 25, 50, 100), pencarian (Kode/Rumusan CPL), pengurutan tabel, badge lencana Kode CPL, pagination Bootstrap, tombol tambah CPL polos tanpa ikon, modal dialog *"Konfirmasi Hapus CPL"* (dengan ikon tempat sampah, kotak Target Entitas, tombol Batal dan Hapus tanpa ikon), serta penanganan alert sukses dan alert penolakan hapus.
+     - `resources/views/livewire/cpl/create.blade.php`: Form tambah CPL baru dengan tampilan penuh (*full width*), tautan teks kembali di bawah header, satu input textarea *"Rumusan CPL"* (tanpa input kode karena di-generate otomatis), tombol Batal dan Simpan.
+     - `resources/views/livewire/cpl/edit.blade.php`: Form edit CPL dengan tampilan penuh, tautan teks kembali, panel informasi Kode CPL read-only (dengan ikon gembok dan badge "Terkunci"), textarea *"Rumusan CPL"*, tombol Batal dan tombol **Simpan** (bukan "Simpan Perubahan", sesuai KF-CPL-13).
+   - **Control (`«control»`):**
+     - `app/Livewire/Cpl/Index.php`: Mengelola query, live search, sorting, pagination, konfirmasi modal hapus, validasi keterkaitan data (`isDipakai()`), dan eksekusi hapus permanen jika tidak dirujuk.
+     - `app/Livewire/Cpl/Create.php`: Mengelola validasi rumusan wajib terisi (`'Data tidak boleh kosong'`), pembuatan kode otomatis, penolakan batas CPL99, dan penanganan bentrok kode.
+     - `app/Livewire/Cpl/Edit.php`: Mengelola validasi edit rumusan wajib terisi, penguncian kode CPL agar tetap konstan/tidak berubah, dan pembaruan `deskripsi_cpl`.
+   - **Entity (`«entity»`):**
+     - `app/Models/Cpl.php` dan tabel database `cpl`.
+
+3. **Routing & Otorisasi:**
+   - Mendaftarkan rute di `routes/web.php` dalam grup middleware `['auth', 'role:admin']`:
+     - `GET /cpl` -> `cpl.index`
+     - `GET /cpl/tambah` -> `cpl.create`
+     - `GET /cpl/{kode}/edit` -> `cpl.edit`
+   - Otorisasi berlapis: pemeriksaan `isAdmin()` di middleware rute dan di method mount/aksi komponen Livewire (`Index`, `Create`, `Edit`).
+   - Memperbarui sidebar navigasi di `resources/views/layouts/app.blade.php` untuk menu "Kelola CPL".
+
+4. **Pengujian & Standarisasi Kode:**
+   - Membuat 18 pengujian feature test Pest di `tests/Feature/CplTest.php` (seluruhnya lulus: 18 passed, 79 assertions):
+     - Proteksi akses guest & role non-admin (403 Forbidden).
+     - Daftar CPL, pencarian, dan pengurutan data.
+     - Pembuatan form tambah tanpa input kode.
+     - Validasi rumusan kosong ('Data tidak boleh kosong').
+     - Auto-generate `CPL01` pada tabel kosong dan penomoran urut.
+     - Pemakaian ulang nomor tertinggi yang dihapus.
+     - Celah nomor urut tetap dipertahankan jika yang dihapus bukan nomor tertinggi.
+     - Penolakan batas teknis CPL99.
+     - Form edit dengan kode CPL terkunci (read-only).
+     - Validasi dan pembaruan rumusan CPL.
+     - Hapus CPL permanen jika tidak dipakai.
+     - Penolakan hapus CPL dengan alert jika masih dipakai di `mk_cpl` atau `cpmk` (termasuk soft-deleted `cpmk`).
+   - Menjalankan seluruh test suite aplikasi: **81 passed, 0 failed, 389 assertions**.
+   - Memformat kode menggunakan Laravel Pint (`vendor/bin/pint`).
+   - Memperbarui status checklist Fitur 04 di `docs/tasks.md` menjadi selesai (✅).
+
+---
+
+## 2. Kendala/Masalah yang Muncul & Solusinya
+
+Tidak ada kendala kritis baru yang menghambat implementasi Fitur 04. Seluruh arsitektur BCE, konvensi penomoran otomatis `CPLnn`, aturan domain proteksi hapus, serta konsistensi antarmuka pengguna berbasis AdminLTE 4 / Bootstrap 5.3 berjalan dengan sangat baik dan lulus 100% pada automated test suite.
+
+---
+
+## 3. Status Terkini
+
+- **Total Pengujian Test Suite:** 81 passed, 389 assertions (`php artisan test` / Pest).
+- **Gaya Kode:** Sesuai standar Laravel Pint.
+- **Git Status:** Seluruh berkas baru dan modifikasi siap ditinjau dan di-commit oleh pengguna.
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

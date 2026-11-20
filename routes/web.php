@@ -1,7 +1,19 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Livewire\Cpl\Create as CplCreate;
+use App\Livewire\Cpl\Edit as CplEdit;
+use App\Livewire\Cpl\Index as CplIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Dosen\Create as DosenCreate;
+use App\Livewire\Dosen\Edit as DosenEdit;
+use App\Livewire\Dosen\Index as DosenIndex;
+use App\Livewire\Mahasiswa\Create as MahasiswaCreate;
+use App\Livewire\Mahasiswa\Edit as MahasiswaEdit;
+use App\Livewire\Mahasiswa\Index as MahasiswaIndex;
+use App\Livewire\Pengguna\Create as PenggunaCreate;
+use App\Livewire\Pengguna\Edit as PenggunaEdit;
+use App\Livewire\Pengguna\Index as PenggunaIndex;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -12,6 +24,30 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/', Dashboard::class)->name('dashboard');
+
+    Route::middleware('role:admin')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+        Route::get('/', MahasiswaIndex::class)->name('index');
+        Route::get('/tambah', MahasiswaCreate::class)->name('create');
+        Route::get('/{id}/edit', MahasiswaEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('dosen')->name('dosen.')->group(function () {
+        Route::get('/', DosenIndex::class)->name('index');
+        Route::get('/tambah', DosenCreate::class)->name('create');
+        Route::get('/{id}/edit', DosenEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('pengguna')->name('pengguna.')->group(function () {
+        Route::get('/', PenggunaIndex::class)->name('index');
+        Route::get('/tambah', PenggunaCreate::class)->name('create');
+        Route::get('/{id}/edit', PenggunaEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('cpl')->name('cpl.')->group(function () {
+        Route::get('/', CplIndex::class)->name('index');
+        Route::get('/tambah', CplCreate::class)->name('create');
+        Route::get('/{kode}/edit', CplEdit::class)->name('edit');
+    });
 
     Route::post('/logout', function (Request $request) {
         Auth::logout();

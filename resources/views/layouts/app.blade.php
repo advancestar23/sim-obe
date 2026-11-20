@@ -92,25 +92,25 @@
                             @if ($currentUser->isAdmin())
                                 <li class="nav-header text-uppercase text-muted px-3 mt-2" style="font-size: 11px;">Menu Admin</li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('mahasiswa.index') }}" class="nav-link {{ request()->routeIs('mahasiswa.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-people"></i>
                                         <p>Kelola Mahasiswa</p>
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('dosen.index') }}" class="nav-link {{ request()->routeIs('dosen.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-person-badge"></i>
                                         <p>Kelola Dosen</p>
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('pengguna.index') }}" class="nav-link {{ request()->routeIs('pengguna.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-person-gear"></i>
                                         <p>Kelola Pengguna</p>
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('cpl.index') }}" class="nav-link {{ request()->routeIs('cpl.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-journal-bookmark"></i>
                                         <p>Kelola CPL</p>
                                     </a>

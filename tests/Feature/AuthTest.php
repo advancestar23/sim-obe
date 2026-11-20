@@ -170,13 +170,6 @@ test('login requires username and password', function () {
 });
 
 test('dosen who is koordinator sees cpmk, sub-cpmk, and input nilai menus (KF-AUTH-09, KF-AUTH-11)', function () {
-    Schema::create('dosen', function ($table) {
-        $table->increments('id_dosen');
-        $table->integer('id_pengguna');
-        $table->string('nip', 20);
-        $table->string('nama_dosen', 100);
-    });
-
     Schema::create('matakuliah', function ($table) {
         $table->string('kode_mk', 15)->primary();
         $table->integer('id_dosen_kordinator');
@@ -206,18 +199,10 @@ test('dosen who is koordinator sees cpmk, sub-cpmk, and input nilai menus (KF-AU
             ->assertSee('Input Nilai Evaluasi Mahasiswa');
     } finally {
         Schema::dropIfExists('matakuliah');
-        Schema::dropIfExists('dosen');
     }
 });
 
 test('dosen who is only pengampu sees only input nilai menu (KF-AUTH-11)', function () {
-    Schema::create('dosen', function ($table) {
-        $table->increments('id_dosen');
-        $table->integer('id_pengguna');
-        $table->string('nip', 20);
-        $table->string('nama_dosen', 100);
-    });
-
     Schema::create('kelas', function ($table) {
         $table->increments('id_kelas');
         $table->string('kode_mk', 15);
@@ -254,6 +239,26 @@ test('dosen who is only pengampu sees only input nilai menu (KF-AUTH-11)', funct
             ->assertDontSee('Kelola Sub-CPMK');
     } finally {
         Schema::dropIfExists('kelas');
-        Schema::dropIfExists('dosen');
     }
+});
+
+test('student login always redirects to dashboard even if intended url was an admin route (KF-AUTH-08)', function () {
+    $mhs = Pengguna::factory()->mahasiswa()->create([
+        'username' => 'mhs@sim-obe.ac.id',
+        'password' => Hash::make('202401001'),
+    ]);
+
+    session(['url.intended' => route('mahasiswa.index')]);
+
+    Livewire::test(Login::class)
+        ->set('username', 'mhs@sim-obe.ac.id')
+        ->set('password', '202401001')
+        ->call('login')
+        ->assertRedirect(route('dashboard'));
+
+    $this->actingAs($mhs)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Selamat Datang di Sistem Informasi Manajemen OBE')
+        ->assertSee('Ambil Kelas (KRS)');
 });
