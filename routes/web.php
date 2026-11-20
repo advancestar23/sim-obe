@@ -12,6 +12,9 @@ use App\Livewire\Dashboard;
 use App\Livewire\Dosen\Create as DosenCreate;
 use App\Livewire\Dosen\Edit as DosenEdit;
 use App\Livewire\Dosen\Index as DosenIndex;
+use App\Livewire\Kelas\Create as KelasCreate;
+use App\Livewire\Kelas\Edit as KelasEdit;
+use App\Livewire\Kelas\Index as KelasIndex;
 use App\Livewire\Mahasiswa\Create as MahasiswaCreate;
 use App\Livewire\Mahasiswa\Edit as MahasiswaEdit;
 use App\Livewire\Mahasiswa\Index as MahasiswaIndex;
@@ -69,6 +72,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', CpmkIndex::class)->name('index');
         Route::get('/tambah', CpmkCreate::class)->name('create');
         Route::get('/{cpmk}/edit', CpmkEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('kelas')->name('kelas.')->group(function () {
+        Route::get('/', KelasIndex::class)->name('index');
+        Route::get('/tambah', KelasCreate::class)->name('create');
+        Route::get('/{id}/edit', KelasEdit::class)->name('edit');
     });
 
     Route::middleware('role:dosen')->prefix('dosen')->group(function () {

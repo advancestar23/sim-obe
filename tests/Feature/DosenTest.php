@@ -4,12 +4,11 @@ use App\Livewire\Dosen\Create;
 use App\Livewire\Dosen\Edit;
 use App\Livewire\Dosen\Index;
 use App\Models\Dosen;
+use App\Models\Kelas;
+use App\Models\Matakuliah;
 use App\Models\Pengguna;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -255,14 +254,21 @@ test('delete lecturer without related assignment permanently deletes lecturer an
 test('delete lecturer with related assignment soft deletes by setting is_active to false (KF-DSN-11)', function () {
     $dsn = Dosen::factory()->create();
 
-    // Buat tabel dummy kelas untuk mensimulasikan riwayat penugasan
-    Schema::create('kelas', function (Blueprint $table) {
-        $table->increments('id_kelas');
-        $table->unsignedInteger('id_dosen');
-    });
+    $mk = Matakuliah::create([
+        'kode_mk' => 'MK99',
+        'nama_mk' => 'Mata Kuliah Uji',
+        'sks' => 2,
+        'id_dosen_kordinator' => $dsn->id_dosen,
+    ]);
 
-    DB::table('kelas')->insert([
+    Kelas::create([
+        'kode_mk' => $mk->kode_mk,
         'id_dosen' => $dsn->id_dosen,
+        'nama_kls' => 'Kelas X',
+        'ruangan' => 'R101',
+        'hari' => 'Senin',
+        'jam_mulai' => '2000-01-01 08:00:00',
+        'jam_selesai' => '2000-01-01 10:00:00',
     ]);
 
     $this->actingAs($this->admin);
@@ -276,6 +282,4 @@ test('delete lecturer with related assignment soft deletes by setting is_active 
     // Data tetap ada, akun pengguna dinonaktifkan
     expect(Dosen::find($dsn->id_dosen))->not->toBeNull()
         ->and($dsn->pengguna->is_active)->toBeFalse();
-
-    Schema::dropIfExists('kelas');
 });
