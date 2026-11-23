@@ -7,7 +7,7 @@ OBE (Outcome-Based Education) pada Program Studi Sistem Informasi, UTM. [Konteks
 
 ## 2. Tujuan
 - Menghitung capaian CPMK dan CPL mahasiswa dari nilai Sub-CPMK, lalu menampilkannya sebagai Rapor OBE [AD: Rapor OBE Mahasiswa]
-- Mengelola data CPL, CPMK, Sub-CPMK, mahasiswa, dosen, pengguna, dan KRS [Jaymin]
+- Mengelola data CPL, CPMK, Sub-CPMK, mahasiswa, dosen, pengguna, dan peserta kelas [Jaymin]
 
 ## 3. Stack & metodologi
 Laravel, Livewire, Bootstrap. Pengembangan dengan metode RAD.
@@ -22,8 +22,8 @@ Laravel, Livewire, Bootstrap. Pengembangan dengan metode RAD.
 |---|---|---|
 | Admin | Kelola Mahasiswa, Dosen, Pengguna, CPL, Mata Kuliah, Kelas,CPMK (termasuk asesmen dan bobotnya) | [UC V5; Revisi-5] |
 | Dosen Koordinator MK (PJMK) | Melihat CPMK dan asesmen (hanya-baca) pada MK yang dikoordinir; Kelola Sub-CPMK; mewarisi hak Dosen Pengampu MK (generalisasi) | [UC V5; Revisi - 5] |
-| Dosen Pengampu MK | Input Nilai Evaluasi Mahasiswa | [UC V5] |
-| Mahasiswa | Ambil Kelas (KRS), lihat Rapor OBE | [UC V5] |
+| Dosen Pengampu MK | Input Nilai Evaluasi Mahasiswa; Kelola Peserta Kelas (hanya kelas dengan `kelas.id_dosen` = dosen login) | [UC V5; Revisi - 6] |
+| Mahasiswa | Lihat Rapor OBE | [UC V5; Revisi - 6] |
 
 Catatan: Login/Logout tidak ada di UC Versi 5; ditangani sebagai fitur 00 (bersyarat opsi A: bukan use case).
 
@@ -41,7 +41,7 @@ Urutan 00-03 ditetapkan Jaymin (PRD per fitur sudah dibuat); fitur 00 dikerjakan
 | 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) [desain asesmen: bagian 11; ERD V8 tersedia]; tampilan hanya-baca untuk Dosen Koordinator (KC-19) | Admin (kelola); Dosen Koordinator (lihat) | 04, 05 | fitur/06-kelola-cpmk | usecase/06-kelola-cpmk |
 | 07 | Kelola Sub-CPMK (indikator saja) **[bagian 11; ERD V8 tersedia]** | PJMK | 06 | fitur/07-kelola-sub-cpmk | usecase/07-kelola-sub-cpmk |
 | 08 | Kelola Kelas (buka kelas & tugaskan dosen pengampu) | Admin | 02, 05 | fitur/08-kelola-kelas | usecase/08-kelola-kelas |
-| 09 | Ambil Kelas (KRS) | Mahasiswa | 01, 08 | fitur/09-ambil-kelas-krs | usecase/09-ambil-kelas-krs |
+| 09 | Kelola Peserta Kelas (menggantikan Ambil Kelas / KRS) | Dosen Pengampu MK (Dosen Koordinator mewarisi) | 01, 08 | fitur/09-kelola-peserta-kelas | usecase/09-kelola-peserta-kelas |
 | 10 | Input Nilai Evaluasi **[desain: bagian 11; ERD V8 tersedia]** | Dosen Pengampu (dan PJMK) | 06, 09 | fitur/10-input-nilai | usecase/10-input-nilai |
 | 11 | Laporan OBE / Rapor **[DITAHAN: ditunda]** | Mahasiswa | 10 | fitur/11-rapor-obe | usecase/11-rapor-obe |
 
@@ -55,7 +55,7 @@ Aturan domain yang tidak boleh dilanggar ada di `AGENTS.md`. Jangan diulang di s
 `AGENTS.md` belum ada; pembuatannya ditunda (kata Jaymin: nanti). Sementara itu, aturan lintas modul yang sudah diputuskan ada di bagian 10 (A3).
 
 ## 7. Di luar cakupan
-- Integrasi dengan sistem akademik yang sudah ada (KRS dibuat sebagai versi
+- Integrasi dengan sistem akademik yang sudah ada (pendaftaran peserta kelas, pengganti KRS, dibuat sebagai versi
   sederhana tanpa validasi kuota, prasyarat, dan jadwal) [template; sesuai ERD V8 yang tidak punya kolom kuota]
 - [PERLU DIISI Jaymin: hal lain di luar cakupan, mis. evaluasi kurikulum prodi (APTIKOM Bagian B)?]
 
@@ -69,6 +69,7 @@ Aturan domain yang tidak boleh dilanggar ada di `AGENTS.md`. Jangan diulang di s
 | 2026-11-14 | `asesmen.teknik_penilaian` ENUM 4 nilai (tugas, quiz, uts, uas) dipakai **sementara**, mengikuti kebiasaan dosen SI UTM, dapat berubah (keputusan Jaymin, MA-03). Persetujuan pembimbing khusus bagian ini belum dinyatakan [Revisi - 14] | Perubahan ENUM kelak berarti perubahan struktur `asesmen`; hitung ulang terhadap batas 20% saat terjadi |
 | 2026-11-17 | Template UI diganti dari Adminator ke AdminLTE 4 (berbasis Bootstrap 5, tanpa jQuery) [Revisi - 19]. Disetujui pembimbing pada 2026-11-17 (menurut Jaymin) | Hanya lapisan tampilan; ERD, aturan domain, dan spec fitur tidak berubah. Figma masih meniru Adminator dan tetap menjadi acuan; hasil di AdminLTE boleh sedikit berbeda, dan jika bertentangan PRD menang. Figma tetap dipakai apa adanya (keputusan Jaymin). Aset dipasang lewat npm, bukan disalin ke proyek. Versi AdminLTE: 4 |
 | 2026-11-19 | Arahan pembimbing: Kelola CPMK dipegang **Admin** (pilih MK dulu, lalu aksi); Dosen Koordinator hanya **melihat** CPMK dan asesmen MK yang dikoordinirnya. Aturan umum CPMK tidak berubah [Log Revisi - 5] | UC tetap 11 (satu use case Kelola CPMK; aktor: Admin CRUD, Dosen Koordinator lihat; UC 18,2%). ERD tidak berubah. Teks KM-06 dan KN-16 disesuaikan. Fitur 06 diperbarui (KC-19, KF-CPMK-21). Kelola Sub-CPMK tetap di Dosen Koordinator |
+| 2026-11-23 | Kelola Peserta Kelas menggantikan Ambil Kelas (KRS); pelebaran `kuliah.semester` ke VARCHAR(20) disetujui pembimbing menurut Jaymin [Log Revisi - 6, 7] | UC ≈ 22,7%; ERD berubah (tabel `kuliah`); fitur 09 ditulis ulang |
 | [PERLU DIISI Jaymin] | keputusan bimbingan lain jika ada | |
 
 ## 9. Referensi
@@ -97,7 +98,7 @@ Kelola CPMK dioperasikan Admin (`role` = admin); Dosen Koordinator hanya melihat
 ### A3. Aturan lintas modul (dari AD)
 Catatan: bagian ini dipindahkan ke `AGENTS.md` setelah berkas itu dibuat (keputusan Jaymin).
 1. Saat data mahasiswa/dosen ditambah, sistem otomatis membuat akun di `pengguna`: `username` = email, `password` awal = NIM (mahasiswa) / NIP (dosen), `role` sesuai [AD: Kelola Mahasiswa langkah 9; AD: Kelola Dosen langkah 9].
-2. Penghapusan mahasiswa/dosen yang sudah punya data terkait **tidak** menghapus baris; akun dinonaktifkan (soft delete) [AD: langkah 27-30].
+2. Penghapusan mahasiswa/dosen yang sudah punya data terkait **tidak** menghapus baris; akun dinonaktifkan (soft delete), termasuk bila hanya ada baris `kuliah` berstatus `dibatalkan` [AD: langkah 27-30; Log Revisi - 6].
 3. Perubahan email mengubah `username` akun terkait [AD: langkah 20-21].
 4. Dosen yang dinonaktifkan **boleh** dipilih sebagai koordinator/pengampu baru di Kelola Mata Kuliah dan Kelola Kelas [Jaymin: P-DSN-2].
 
@@ -111,7 +112,7 @@ Nama tabel ditulis huruf kecil; kolom persis ERD Versi 8. PK = primary key, FK =
 | `dosen` | `id_dosen` INT PK · `id_pengguna` INT FK · `nip` VARCHAR(20) · `nama_dosen` VARCHAR(100) |
 | `matakuliah` | `kode_mk` VARCHAR(15) PK · `id_dosen_kordinator` INT FK · `nama_mk` VARCHAR(100) · `sks` INT |
 | `kelas` | `id_kelas` INT PK · `kode_mk` VARCHAR(15) FK · `id_dosen` INT FK · `nama_kls` VARCHAR(15) · `ruangan` VARCHAR(15) · `hari` VARCHAR(50) · `jam_mulai` DATETIME · `jam_selesai` DATETIME |
-| `kuliah` | `id_kuliah` INT PK · `id_kelas` INT FK · `id_mhs` INT FK · `semester` VARCHAR(15) · `status_krs` VARCHAR(15) |
+| `kuliah` | `id_kuliah` INT PK · `id_kelas` INT FK · `id_mhs` INT FK · `semester` VARCHAR(20) · `status_krs` VARCHAR(15) |
 | `cpl` | `kode_cpl` VARCHAR(15) PK · `deskripsi_cpl` TEXT |
 | `mk_cpl` | `id_mk_cpl` INT PK · `kode_mk` VARCHAR(15) FK · `kode_cpl` VARCHAR(15) FK |
 | `cpmk` | `kode_cpmk` VARCHAR(15) PK · `kode_mk` VARCHAR(15) FK · `kode_cpl` VARCHAR(15) FK · `deskripsi_cpmk` TEXT · `deleted_at` TIMESTAMP NULL |
@@ -123,7 +124,7 @@ Relasi (semua 1 : 0..N kecuali dua yang 1 : 1): `pengguna` 1:1 `mahasiswa`; `pen
 
 Constraint (ERD V8): `asesmen` UNIQUE (`kode_cpmk`, `teknik_penilaian`); `nilai_asesmen` UNIQUE (`id_asesmen`, `id_kuliah`). `deleted_at` hanya pada `cpmk`, `asesmen`, `sub_cpmk`; `matakuliah` tidak memakai `deleted_at`. Kaskade soft delete ditulis eksplisit dalam satu transaksi; hapus permanen memakai `forceDelete`. Aturan "`kode_cpl` di `cpmk` harus ada di `mk_cpl` pada MK yang sama" ditegakkan di aplikasi, bukan lewat FK.
 
-ERD V8 **sudah jadi dan disetujui dosen pembimbing menurut Jaymin** [Revisi - 14]. Perubahan terhadap V7: `dosen.nidn` → `dosen.nip` VARCHAR(20); `pengguna.is_Active` → `is_active`; `cpmk` dan `sub_cpmk` tanpa bobot dan `bentuk_evaluasi`, plus `deleted_at`; `asesmen` baru; `nilai_asesmen` menggantikan `nilai_sub_cpmk`. Label UI tetap "NIP". Perkiraan perubahan ERD terhadap V7: ≈45,5% (rincian di 11.7); di atas batas 20% tetapi sudah disetujui pembimbing menurut Jaymin. Selama ERD V8 berlaku, ERD V8 menjadi sumber nama kolom final.
+ERD V8 **sudah jadi dan disetujui dosen pembimbing menurut Jaymin** [Revisi - 14]. Perubahan terhadap V7: `dosen.nidn` → `dosen.nip` VARCHAR(20); `pengguna.is_Active` → `is_active`; `cpmk` dan `sub_cpmk` tanpa bobot dan `bentuk_evaluasi`, plus `deleted_at`; `asesmen` baru; `nilai_asesmen` menggantikan `nilai_sub_cpmk`; `kuliah.semester` VARCHAR(15) → VARCHAR(20) (Log Revisi - 7; persentase perubahan ERD belum dihitung ulang, lihat PRD fitur 09 bagian 9). Label UI tetap "NIP". Perkiraan perubahan ERD terhadap V7: ≈45,5% (rincian di 11.7); di atas batas 20% tetapi sudah disetujui pembimbing menurut Jaymin. Selama ERD V8 berlaku, ERD V8 menjadi sumber nama kolom final.
 
 ### A5. Modifikasi terhadap APTIKOM
 - Modul administrasi akun (Kelola Mahasiswa, Kelola Dosen, Kelola Pengguna) dan Login/Logout tidak ditemukan di potongan pedoman (E.2, I.1-I.3, J.1-J.6). Dicatat **di luar cakupan pedoman**; tidak ada modifikasi dan tidak ada penyimpangan.
@@ -168,7 +169,7 @@ Sumber: `UI_Login-kelola_dosen_dan_mhs_dan_kelola_pengguna.pdf` (13 layar: login
 | F-3 | Header menampilkan **email dan role**, avatar inisial dari email, dropdown hanya Logout. Tidak ada "Super Admin", foto, atau nama admin. Baris "Nama Pengguna" di dialog status hanya untuk dosen/mahasiswa. |
 | F-4 | Semua label NIDN diganti **NIP**. |
 | F-5 | Placeholder "(11 digit)" dan "(10 digit)" hanya contoh. Validasi NIM dan NIP: wajib terisi, unik, maksimal panjang kolom (NIM 50, NIP 20). Kata "(11 digit)"/"(10 digit)" disarankan dihapus dari placeholder. |
-| F-6 | Teks dialog disesuaikan dengan aturan. Dialog hapus dosen: Status Riwayat "Aktif sebagai Koordinator MK & Pengampu N Kelas"; catatan sistem hanya menyebut koordinator MK dan pengampu kelas. Dialog hapus mahasiswa: "Terdaftar pada N KRS" (N = jumlah semua baris `kuliah`, semua semester). |
+| F-6 | Teks dialog disesuaikan dengan aturan. Dialog hapus dosen: Status Riwayat "Aktif sebagai Koordinator MK & Pengampu N Kelas"; catatan sistem hanya menyebut koordinator MK dan pengampu kelas. Dialog hapus mahasiswa: "Terdaftar pada N kelas" (N = jumlah semua baris `kuliah`, semua semester). |
 | F-7 | Elemen yang belum ada di desain memakai teks/pola default dari AD dan PRD (A9), bukan desain baru. Ikon aksi daftar pengguna: pensil + toggle. |
 
 ### A9. Teks dan pola default

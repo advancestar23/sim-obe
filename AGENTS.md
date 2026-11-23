@@ -78,14 +78,18 @@ Peran dan akun
   true). Password harus di-hash, tidak boleh disimpan atau dicatat sebagai
   teks biasa. Email hanya disimpan sebagai `pengguna.username` (maks. 50
   karakter); mengubah email mengubah username. Akun admin tidak punya nama.
-- Hapus Mahasiswa/Dosen: jika punya data terkait (KRS/nilai atau
+- Hapus Mahasiswa/Dosen: jika punya data terkait (peserta kelas `kuliah`/nilai atau
   penugasan/CPMK), akun dinonaktifkan (`pengguna.is_active` = false), bukan
   hapus permanen. Selama tabel terkait belum ada, hapus bersifat permanen
   (migration per fitur); pengecekan wajib ditambahkan dan diuji saat tabelnya
   dibuat.
 - Dosen yang dinonaktifkan boleh dipilih sebagai koordinator/pengampu baru.
-- KRS adalah versi sederhana: tanpa validasi kuota, prasyarat, atau jadwal.
-  Jangan menambahkannya.
+- Pendaftaran peserta kelas (pengganti KRS) adalah versi sederhana: tanpa
+  validasi kuota, prasyarat, atau jadwal. Jangan menambahkannya.
+- Pendaftaran peserta kelas dilakukan Dosen Pengampu MK (Dosen Koordinator
+  mewarisi), hanya untuk kelas dengan `kelas.id_dosen` = dosen login. Mahasiswa
+  tidak punya aksi KRS. `kuliah.status_krs` hanya bernilai `submitted` atau
+  `dibatalkan` (VARCHAR, bukan ENUM). Detail: `docs/fitur/09-kelola-peserta-kelas.md`.
 
 ## Konvensi kode
 - Satu komponen Livewire per fitur/halaman. View Bootstrap di
@@ -105,7 +109,8 @@ Peran dan akun
   JavaScript di atas tabel Livewire.
 - Nama tabel dan kolom: snake_case, persis ERD V8 (`docs/database.md`). Jangan
   membetulkan ejaan `matakuliah.id_dosen_kordinator` dan `kelas.nama_kls`.
-  Tidak ada tabel atau kolom di luar ERD V8. Nilai ENUM snake_case.
+  Tidak ada tabel atau kolom di luar ERD V8. Satu-satunya perubahan terhadap
+  ERD V8: `kuliah.semester` VARCHAR(20) (Revisi - 7). Nilai ENUM snake_case.
 - Migrasi bawaan Laravel (`users`, `password_reset_tokens`, `sessions`,
   `cache`, `jobs`) belum diputuskan nasibnya terhadap aturan di atas, dan akun
   memakai `pengguna`, bukan `users`. Saat mengerjakan fitur 00 (Autentikasi),
