@@ -2,7 +2,7 @@
     {{-- Tautan Kembali --}}
     <div class="mb-3">
         <a href="{{ route('nilai.index', ['kelas' => $kelas->id_kelas, 'cpmk' => $cpmk->kode_cpmk]) }}"
-           class="text-decoration-none d-inline-flex align-items-center gap-1 text-primary">
+           class="text-decoration-none d-inline-flex align-items-center gap-1 text-secondary small">
             <i class="bi bi-arrow-left"></i> Kembali ke Halaman Input Nilai
         </a>
     </div>

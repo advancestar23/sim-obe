@@ -123,7 +123,7 @@
                         </div>
                     </div>
                     <div class="text-muted small">
-                       Bobot CPMK (dari asesmen): <span class="badge bg-secondary">{{ $asesmens->sum('bobot_persentase') }}%</span>
+                       Bobot CPMK (dari asesmen): <span class="fw-semibold">{{ $asesmens->sum('bobot_persentase') }}%</span>
                     </div>
                 </div>
 

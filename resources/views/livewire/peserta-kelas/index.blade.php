@@ -32,8 +32,8 @@
     {{-- Kartu Pilih Kelas yang Diampu (KF-PESERTA-01) --}}
     <div class="card shadow-sm border-0 mb-3">
         <div class="card-body">
-            <div class="row g-3 align-items-center">
-                <div class="col-12 col-md-6">
+            <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3">
+                <div class="flex-grow-1">
                     <label for="select_kelas" class="form-label fw-semibold mb-1">Pilih Kelas yang Diampu</label>
                     <select id="select_kelas" wire:model.live="selectedKelasId" class="form-select">
                         @if ($kelasList->isEmpty())
@@ -48,7 +48,7 @@
                     </select>
                 </div>
                 @if ($selectedKelas)
-                    <div class="col-12 col-md-6 d-flex flex-wrap align-items-center justify-content-md-end gap-2 pt-md-3">
+                    <div class="flex-shrink-0 d-flex flex-wrap align-items-center justify-content-md-end gap-2 text-md-end">
                         <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
                             Jadwal: {{ $selectedKelas->hari }}, {{ $selectedKelas->jam_kuliah_text }}
                         </span>

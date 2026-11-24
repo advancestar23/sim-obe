@@ -477,3 +477,128 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Tampilan Kelola Sub-CPMK dan Kelola Peserta Kelas
+
+Tanggal: 24 November 2026  
+Topik: Mengubah Tombol Edit Sub-CPMK Menjadi Biru, Memperlebar Dropdown Kelas yang Diampu, dan Menyamakan Warna Badge Kelas pada Tambah Peserta  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Tombol Edit Sub-CPMK Diubah Menjadi Warna Biru:**
+   - Pada tabel Kelola Sub-CPMK ([resources/views/livewire/sub-cpmk/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/sub-cpmk/index.blade.php)), tombol aksi ubah/edit diubah dari kelas abu-abu `btn btn-sm btn-outline-secondary` menjadi tombol biru `btn btn-sm btn-outline-primary`, seragam dengan tombol aksi edit pada Kelola CPMK.
+
+2. **Dropdown Pilih Kelas yang Diampu Melebar Penuh (*Full Width*):**
+   - Pada halaman daftar Peserta Kelas ([resources/views/livewire/peserta-kelas/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/peserta-kelas/index.blade.php)), tata letak kartu filter diubah dari grid `row g-3 align-items-center` dengan `col-12 col-md-6` menjadi kontainer *flexbox* responsif Bootstrap (`d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3`).
+   - Dropdown pilihan kelas dibungkus dengan kelas `flex-grow-1` sehingga memanjang penuh secara dinamis dari sisi kiri hingga menyentuh batas badge jadwal dan ruangan di sisi kanan (`flex-shrink-0 text-md-end`).
+
+3. **Penyelarasan Warna Badge Kelas pada Form Tambah Peserta:**
+   - Pada form tambah peserta kelas ([resources/views/livewire/peserta-kelas/create.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/peserta-kelas/create.blade.php)), badge kelas yang sebelumnya bernuansa gelap (`bg-secondary-subtle`) telah diubah menjadi terang `bg-light text-dark border px-3 py-2 fw-normal`, persis seragam dengan badge Mata Kuliah di sampingnya.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Inkonsistensi Visual Tombol Edit, Lebar Dropdown Kaku, dan Warna Badge Gelap Sendiri
+- **Masalah & Gejala:**
+  - Tombol edit di Sub-CPMK berwarna abu-abu (`btn-outline-secondary`), berbeda dengan modul CPMK yang berwarna biru (`btn-outline-primary`).
+  - Dropdown kelas yang diampu terbagi dua kolom 50:50 dengan badge jadwal, menyebabkan judul kelas/nama MK yang panjang tampak sempit.
+  - Badge informasi kelas di header form tambah peserta menggunakan `bg-secondary-subtle` sehingga tampak kusam/gelap sendiri dibanding badge MK (`bg-light`).
+- **Penyebab (Root Cause):**
+  - Ketidakkonsistenan penamaan kelas utilitas Bootstrap antar-komponen view blade.
+- **Solusi & Implementasi:**
+  - Menyamakan kelas tombol edit menjadi `btn-outline-primary`.
+  - Mengubah layout filter kartu menjadi flexbox dengan `flex-grow-1` untuk dropdown kelas.
+  - Menyamakan kelas badge kelas pada form tambah menjadi `bg-light text-dark border`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Spesifik Sub-CPMK (`SubCpmkTest`):** **22 passed, 82 assertions** (100% passed).
+- **Pengujian Spesifik Peserta Kelas (`PesertaKelasTest`):** **22 passed, 87 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **234 passed, 1071 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/sub-cpmk/index.blade.php` — Mengubah tombol edit menjadi biru `btn-outline-primary`.
+- `resources/views/livewire/peserta-kelas/index.blade.php` — Menata dropdown filter kelas fleksibel penuh ke badge jadwal di kanan.
+- `resources/views/livewire/peserta-kelas/create.blade.php` — Menyamakan warna badge kelas dengan badge MK (`bg-light`).
+- `docs/note 2.md` — Dokumentasi serah terima sesi penyesuaian Sub-CPMK dan Peserta Kelas.
+
+### File yang Tidak Diubah:
+- Komponen backend `app/Livewire/SubCpmk/*` & `app/Livewire/PesertaKelas/*`.
+- View blade create/edit Sub-CPMK.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Tampilan Modul Input Nilai
+
+Tanggal: 24 November 2026  
+Topik: Mengubah Warna Tautan Kembali Menjadi Warna Standar dan Menghapus Badge pada Bobot CPMK  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Warna Tautan Kembali Diubah Menjadi Warna Standar:**
+   - Pada form input nilai massal ([resources/views/livewire/nilai/input.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/nilai/input.blade.php)) dan form edit nilai per mahasiswa ([resources/views/livewire/nilai/edit.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/nilai/edit.blade.php)), tautan navigasi `Kembali ke Halaman Input Nilai` yang sebelumnya berwarna biru terang (`text-primary`) diganti menjadi warna standar netral/abu-abu (`text-secondary small`), konsisten dengan modul lainnya (Kelas, Peserta Kelas, dan CPMK).
+
+2. **Penghapusan Badge Abu-abu pada Persentase Bobot CPMK:**
+   - Pada halaman daftar input nilai ([resources/views/livewire/nilai/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/nilai/index.blade.php)), elemen lencana `<span class="badge bg-secondary">...</span>` pada bagian "Bobot CPMK (dari asesmen):" dihapus dan diganti menjadi teks biasa tebal `<strong class="text-dark">{{ $asesmens->sum('bobot_persentase') }}%</strong>`, sehingga tidak terlihat seperti label/tombol dan informasi terlihat bersih.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Tautan Terlalu Menarik Perhatian & Badge Bobot Tidak Konsisten
+- **Masalah & Gejala:**
+  - Tautan kembali pada form input/edit nilai menggunakan `text-primary` yang membuat warna biru terlalu dominan dan kontras dibanding navigasi form lainnya.
+  - Angka persentase bobot CPMK dibungkus dalam `badge bg-secondary` yang menyerupai tag/label tombol, padahal hanya teks informasi nilai bobot.
+- **Penyebab (Root Cause):**
+  - Pemilihan elemen Bootstrap `badge` dan warna `text-primary` yang belum diselaraskan dengan konvensi desain modul lainnya.
+- **Solusi & Implementasi:**
+  - Mengubah kelas tautan kembali menjadi `text-secondary small`.
+  - Mengganti pembungkus badge pada persentase bobot dengan tag teks tebal semantik `<strong>`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Spesifik Input Nilai (`NilaiTest`):** **16 passed, 77 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **234 passed, 1071 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/nilai/input.blade.php` — Mengubah tautan kembali menjadi `text-secondary small`.
+- `resources/views/livewire/nilai/edit.blade.php` — Mengubah tautan kembali menjadi `text-secondary small`.
+- `resources/views/livewire/nilai/index.blade.php` — Menghapus badge abu-abu pada persentase Bobot CPMK menjadi teks tebal biasa.
+- `docs/note 2.md` — Dokumentasi serah terima sesi penyesuaian Input Nilai.
+
+### File yang Tidak Diubah:
+- Komponen backend `app/Livewire/Nilai/*`.
+- File tes `tests/Feature/NilaiTest.php`.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

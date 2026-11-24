@@ -118,15 +118,15 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="{{ route('matakuliah.index') }}" class="nav-link {{ request()->routeIs('matakuliah.*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi bi-book"></i>
-                                        <p>Kelola Mata Kuliah</p>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
                                     <a href="{{ route('cpmk.index') }}" class="nav-link {{ request()->routeIs('cpmk.*') && !request()->routeIs('cpmk.dosen') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-card-checklist"></i>
                                         <p>Kelola CPMK</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('matakuliah.index') }}" class="nav-link {{ request()->routeIs('matakuliah.*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-book"></i>
+                                        <p>Kelola Mata Kuliah</p>
                                     </a>
                                 </li>
                                 <li class="nav-item">

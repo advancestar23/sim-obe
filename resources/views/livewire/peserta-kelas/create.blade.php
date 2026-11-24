@@ -14,7 +14,7 @@
                 <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
                     Mata Kuliah: {{ $kelas->matakuliah?->kode_mk }} - {{ $kelas->matakuliah?->nama_mk }}
                 </span>
-                <span class="badge bg-secondary-subtle text-dark border px-3 py-2 fw-normal">
+                <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
                     Kelas: {{ $kelas->nama_kls }}
                 </span>
             </div>

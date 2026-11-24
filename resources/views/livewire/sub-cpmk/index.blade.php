@@ -134,7 +134,7 @@
                                     <td class="text-center">
                                         <div class="d-inline-flex gap-1">
                                             <a href="{{ route('subcpmk.edit', $item->kode_sub_cpmk) }}"
-                                               class="btn btn-sm btn-outline-secondary"
+                                               class="btn btn-sm btn-outline-primary"
                                                title="Ubah Sub-CPMK">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
