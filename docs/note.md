@@ -1166,3 +1166,35 @@ Arsitektur: **BCE (Boundary-Control-Entity)**
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+## 3. Penyesuaian Tampilan (UI) Fitur 11 Berdasarkan Feedback
+
+Tanggal: 24 November 2026
+
+1. **Header Identitas Mahasiswa:**
+   - Menghapus badge label *"Role Mahasiswa"* pada kartu profil identitas mahasiswa, menyisakan nama lengkap dan NIM yang rapi dan ringkas.
+
+2. **Tata Letak Kartu & Matriks Capaian (Full Width & Spacing):**
+   - Mengubah layout matriks *"Capaian CPL per Mata Kuliah"* menjadi lebar penuh (*full-width*, `col-12`) agar tabel capaian lebih leluasa, rapi, dan mudah dibaca pada berbagai ukuran layar.
+   - Memberikan jarak/celah (*padding*) pada kontainer kartu (`card-body p-3 p-md-4`) sehingga tabel tidak menempel langsung ke tepi kartu (*border card*).
+   - Merapikan padding dan jarak vertikal/horizontal sel tabel (`py-3`, `px-3`), serta batas lebar minimum per kolom (`min-width: 220px` untuk kolom Mata Kuliah, dan `min-width: 100px` untuk kolom CPL).
+   - Menempatkan keterangan penanda sementara secara rapi di dalam kartu tepat di bawah tabel.
+
+3. **Tata Letak Grafik Radar:**
+   - Memindahkan kartu *"Grafik Capaian CPL"* ke bawah tabel matriks dengan kartu mandiri full width yang memuat visualisasi grafik radar SVG di tengah area kartu beserta legendanya.
+
+4. **Penghapusan Tooltip Rumusan CPL:**
+   - Menghapus atribut `title` yang memuat rumusan/deskripsi CPL pada header kolom CPL tabel matriks, sehingga saat kursor diarahkan tidak lagi memunculkan tooltip deskripsi CPL.
+
+5. **Penyelarasan Ketebalan Baris Capaian CPL Gabungan:**
+   - Menghilangkan `border-top border-2` yang sebelumnya membuat garis pembatas 2px lebih tebal dari garis-garis di atasnya, mengembalikannya ke garis standar 1px tabel.
+   - Menyamakan padding vertikal sel dari `py-3` menjadi `py-2` agar tinggi baris Capaian CPL Gabungan persis setara dengan baris mata kuliah di atasnya.
+   - Menyesuaikan ketebalan teks dari `fw-bold` menjadi `fw-semibold` agar bobot visual teks selaras dengan baris di atasnya.
+
+6. **Hasil Pengujian & Verifikasi:**
+   - Hasil pengujian spesifik `RaporObeTest`: **13 passed, 49 assertions** (100% passed).
+   - Hasil pengujian seluruh suite (`php artisan test`): **227 passed, 1018 assertions** (100% passed).
+   - Format kode lolos pemformatan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
