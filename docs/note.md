@@ -862,3 +862,224 @@ Pada sesi ini, telah diselesaikan implementasi **Fitur 08: Kelola Kelas** secara
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 09: Kelola Peserta Kelas)
+
+Tanggal: 23 November 2026 (Diperbarui: 24 November 2026)  
+Tugas: Implementasi Fitur 09 (Kelola Peserta Kelas - Pengganti KRS) & Migrasi Tabel `kuliah`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan Implementasi
+
+Pada sesi ini, telah diselesaikan implementasi **Fitur 09: Kelola Peserta Kelas** secara penuh sesuai PRD `docs/fitur/09-kelola-peserta-kelas.md`, use case `docs/use case/09-kelola-peseta-kelas.md`, arsitektur BCE (Boundary-Control-Entity), dan aturan domain `AGENTS.md`.
+
+### A. Skema Basis Data & Entitas (Entity «entity»)
+1. **Migrasi `kuliah` (`2026_11_23_000011_create_kuliah_table.php`):**
+   - Kolom: `id_kuliah` INT AUTO_INCREMENT PK, `id_kelas` INT UNSIGNED FK (merujuk ke `kelas.id_kelas`), `id_mhs` INT UNSIGNED FK (merujuk ke `mahasiswa.id_mhs`), `semester` VARCHAR(20) (sesuai Revisi - 7), `status_krs` VARCHAR(15) default `'submitted'`.
+   - Tanpa timestamps (`created_at` / `updated_at`), tanpa `deleted_at`.
+2. **Model `Kuliah` (`app/Models/Kuliah.php`):**
+   - Relasi: `kelas(): BelongsTo` dan `mahasiswa(): BelongsTo`.
+   - Scopes: `scopeSubmitted()` dan `scopeDibatalkan()`.
+   - Helper methods:
+     - `hasNilai(): bool`: Memeriksa apakah baris perkuliahan telah memiliki data evaluasi di `nilai_asesmen` secara aman menggunakan `Schema::hasTable`.
+     - `findByMahasiswaAndKelas(int $idMhs, int $idKelas): ?Kuliah`: Pencarian baris entitas peserta kelas.
+3. **Pembaruan Model `Kelas` & `Mahasiswa`:**
+   - Menambahkan relasi `kuliah(): HasMany` dan `pesertaSubmitted(): HasMany` pada `Kelas.php`.
+   - Menambahkan relasi `kuliah(): HasMany` pada `Mahasiswa.php`.
+4. **Factory `KuliahFactory` (`database/factories/KuliahFactory.php`):**
+   - Blueprint seeder dummy untuk pengujian otomatis.
+
+### B. Komponen Kontrol (Control «control»)
+1. **`app/Livewire/PesertaKelas/Index.php`:**
+   - Otorisasi ketat Dosen Pengampu: Dosen hanya dapat mengelola kelas miliknya (`kelas.id_dosen = auth()->user()->dosen->id_dosen`). Admin, Mahasiswa, dan Guest ditolak di sisi server.
+   - Dropdown pilih kelas yang diampu: format `{kode_mk} - {nama_kls} ({nama_mk})` dengan auto-select kelas pertama jika belum dipilih.
+   - Filter daftar peserta: hanya menampilkan baris berstatus `submitted` (KF-PESERTA-09). Baris `dibatalkan` disembunyikan.
+   - Sorting tabel (NIM, Nama Mahasiswa, Semester), live search pencarian (NIM / Nama), dan pagination Bootstrap.
+   - Aksi hapus peserta bercabang (KF-PESERTA-08):
+     - Tanpa nilai di `nilai_asesmen`: dihapus permanen (`delete()`) dengan flash alert `'Data berhasil dihapus permanen'`.
+     - Sudah bernilai: status diubah menjadi `'dibatalkan'` (nilai tetap utuh tersimpan) dengan flash alert `'Peserta memiliki nilai, status diubah menjadi dibatalkan'`.
+2. **`app/Livewire/PesertaKelas/Create.php`:**
+   - Parameter `kelas` terkunci pada query string dan divalidasi kepemilikannya oleh dosen yang login.
+   - Isian semester otomatis terisi dengan semester terakhir yang pernah diketik dosen (KF-PESERTA-03 (e)).
+   - Parsing daftar NIM: mendukung pemisah baris baru (Enter) maupun tanda koma (`,`), spasi di sekitar NIM diabaikan, tanpa batas jumlah NIM (KF-PESERTA-02).
+   - Validasi semester baku (KF-PESERTA-03):
+     - Format: `TTTT/TTTT Ganjil` atau `TTTT/TTTT Genap` (case-insensitive, disimpan Title Case).
+     - Tahun akhir = tahun awal + 1.
+     - Tahun awal harus berada dalam rentang tahun berjalan server $\pm 1$.
+   - Validasi atomik kolektif (KF-PESERTA-05):
+     - Deteksi data kosong (`'Data tidak boleh kosong'`).
+     - Deteksi NIM ganda di dalam textarea input (`'NIM ganda dalam daftar: [daftar NIM]'`).
+     - Deteksi NIM tidak terdaftar di database `mahasiswa` (`'NIM tidak ditemukan: [daftar NIM]'`).
+     - Deteksi akun mahasiswa nonaktif (`'Akun mahasiswa nonaktif: [daftar NIM]'`).
+     - Deteksi NIM yang sudah aktif terdaftar di kelas ini (`'NIM sudah terdaftar di kelas ini: [daftar NIM]'`).
+     - Deteksi NIM yang sudah aktif terdaftar di kelas lain pada mata kuliah yang sama (`'NIM sudah terdaftar pada kelas lain di mata kuliah ini: [daftar NIM]'`).
+     - Jika ada salah satu NIM bermasalah, seluruh penyimpanan dibatalkan (0 baris tersimpan).
+   - Logika Daftar Ulang (KF-PESERTA-07): NIM yang sebelumnya berstatus `dibatalkan` pada kelas yang sama tidak membuat baris baru, melainkan diaktifkan kembali menjadi `submitted` dan semesternya diperbarui.
+   - Transaksi penyimpanan atomik (`DB::transaction`) dan pengalihan ke daftar peserta dengan flash alert `'Data berhasil disimpan'`.
+
+### C. Tampilan & Antarmuka (Boundary «boundary»)
+1. **`resources/views/livewire/peserta-kelas/index.blade.php`:**
+   - Header aksi "Tambah Peserta", dropdown pemilihan kelas diampu dengan kartu informasi jadwal dan ruangan.
+   - Toolbar entries dan pencarian NIM / Nama.
+   - Tabel peserta dengan kolom: NIM, Nama Mahasiswa, Semester, dan tombol Hapus outline berikon tempat sampah.
+   - Dialog konfirmasi modal hapus terpusat dengan teks persis PRD: `'Yakin ingin menghapus peserta ini dari kelas?'`.
+2. **`resources/views/livewire/peserta-kelas/create.blade.php`:**
+   - Tautan kembali ke daftar peserta di bawah header.
+   - Header kartu informasi mata kuliah dan kelas yang sedang ditambahkan.
+   - Textarea daftar NIM dengan petunjuk pemisah koma/enter dan input semester ber-placeholder format baku.
+   - Tombol Batal dan Simpan.
+3. **`resources/views/layouts/app.blade.php` & `routes/web.php`:**
+   - Mendaftarkan rute `peserta-kelas.index` dan `peserta-kelas.create` di bawah middleware `['auth', 'role:dosen']`.
+   - Menambahkan menu sidebar "Kelola Peserta Kelas" otomatis untuk Dosen Pengampu.
+   - Menghapus menu "Ambil Kelas (KRS)" pada Mahasiswa sesuai aturan KF-PESERTA-12.
+
+---
+
+## 2. Hasil Pengujian & Kualitas Kode
+
+1. **Pengujian Modul Kelola Peserta Kelas (`tests/Feature/PesertaKelasTest.php`):**
+   - 22 automated feature tests mencakup otorisasi RBAC (Dosen Pengampu vs Dosen lain/Admin/Mahasiswa/Guest), filter kelas diampu, form tambah, format semester baku & rentang tahun $\pm 1$, normalisasi huruf besar-kecil, validasi atomik kolektif (NIM ganda, NIM tidak ditemukan, akun nonaktif, NIM sudah terdaftar di kelas ini, NIM sudah terdaftar di kelas lain pada MK yang sama), simpan atomik multi-NIM pemisah koma/enter, logika daftar ulang re-aktivasi status `dibatalkan`, dialog konfirmasi hapus, hapus permanen vs `dibatalkan` saat bernilai, dan integrasi K-9 (Mahasiswa & Kelas).
+   - Hasil: **22 passed, 87 assertions**.
+2. **Pengujian Seluruh Modul Aplikasi (`php artisan test`):**
+   - Seluruh 198 tes pada test suite aplikasi lulus 100% (**198 passed, 892 assertions**).
+   - Pengujian dijalankan terisolasi pada database `sim_obe_testing`.
+   - **Database development (`sim_obe`) utuh dan TIDAK dilakukan migrasi refresh/reset.**
+3. **Migrasi Database Development:**
+   - Mengeksekusi `php artisan migrate` (hanya menjalankan migrasi baru `create_kuliah_table`) ke database development `sim_obe`.
+4. **Format Kode:**
+   - Diformat rapi menggunakan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
+
+---
+
+## 3. Status Integrasi Antar-Fitur & Ketergantungan (K-9)
+
+1. **Integrasi dengan Fitur 01 (Kelola Mahasiswa):**
+   - Pengecekan riwayat kuliah pada `Mahasiswa::hasRiwayatKuliah()` dan `Mahasiswa::getJumlahKrs()` kini telah aktif penuh secara nyata terhadap tabel `kuliah`. Mahasiswa yang sudah terdaftar sebagai peserta kelas otomatis tertahan saat akan dihapus (akun dinonaktifkan/soft-delete, bukan hapus permanen).
+2. **Integrasi dengan Fitur 08 (Kelola Kelas):**
+   - Proteksi penghapusan kelas yang sudah memiliki peserta KRS (`Kelas::isDipakai()`) kini telah aktif penuh secara nyata terhadap tabel `kuliah`. Kelas yang sudah memiliki peserta ditolak dihapus dengan alert peringatan.
+3. **Integrasi dengan Fitur 10 (Input Nilai Evaluasi):**
+   - Tabel `kuliah` dengan kolom `id_kuliah` dan `status_krs = 'submitted'` kini telah tersedia untuk menjadi sumber peserta dan foreign key pada modul Input Nilai Evaluasi (Fitur 10).
+   - Aturan validasi satu kelas per mata kuliah menjamin setiap mahasiswa hanya memiliki satu rekam perkuliahan aktif per mata kuliah, mencegah ambiguitas nilai evaluasi pada Fitur 10.
+
+---
+
+## 4. Pembaruan Validasi Tambahan: Pembatasan 1 Mahasiswa per Mata Kuliah
+
+Tanggal: 24 November 2026  
+Penyesuaian: Menambahkan aturan validasi atomik bahwa mahasiswa hanya dapat terdaftar pada 1 kelas aktif per mata kuliah.
+
+1. **Aturan Baru:**
+   - Saat Dosen Pengampu mendaftarkan NIM ke kelas, sistem memeriksa apakah NIM tersebut sudah berstatus `submitted` di kelas lain yang memiliki `kode_mk` yang sama.
+   - Jika ditemukan, seluruh simpan dibatalkan dan menampilkan pesan error baku:
+     `'NIM sudah terdaftar pada kelas lain di mata kuliah ini: [daftar NIM]'`.
+2. **Pembaruan Komponen & Pengujian:**
+   - Ditambahkan pada `App\Livewire\PesertaKelas\Create.php`.
+   - Ditambahkan pengujian automated test pada `tests/Feature/PesertaKelasTest.php` (`validasi atomik menolak jika mahasiswa sudah terdaftar aktif di kelas lain pada mata kuliah yang sama`).
+   - Hasil pengujian: Modul Peserta Kelas lulus **22 passed, 87 assertions**; Seluruh suite aplikasi lulus **198 passed, 892 assertions**.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 10: Input Nilai Evaluasi)
+
+Tanggal: 24 November 2026  
+Status: Selesai diimplementasikan dan diverifikasi penuh  
+Arsitektur: **BCE (Boundary-Control-Entity)**
+
+---
+
+## 1. Komponen yang Dibuat & Dimodifikasi
+
+### A. Entity (`«entity»`)
+1. **Migrasi `2026_11_24_000012_create_nilai_asesmen_table.php`:**
+   - Tabel `nilai_asesmen`:
+     - `id_nilai` (INT AUTO_INCREMENT PK)
+     - `id_asesmen` (INT UNSIGNED FK -> `asesmen.id_asesmen`)
+     - `id_kuliah` (INT UNSIGNED FK -> `kuliah.id_kuliah`)
+     - `nilai_angka` (FLOAT(10,2))
+     - `UNIQUE(id_asesmen, id_kuliah)`
+     - Tanpa `timestamps` dan tanpa `deleted_at` sesuai ERD V8.
+   - Telah dieksekusi ke database development `sim_obe` via `php artisan migrate`.
+2. **Model `App\Models\NilaiAsesmen`:**
+   - Mengatur relasi `belongsTo` ke `Asesmen` dan `Kuliah`.
+   - Casting `nilai_angka` ke `float`.
+3. **Factory `database/factories/NilaiAsesmenFactory.php`:**
+   - Menyediakan data dummy untuk pengujian otomatis.
+4. **Pembaruan Model Terkait:**
+   - `App\Models\Kuliah`: Menambahkan relasi `nilaiAsesmens(): HasMany`.
+   - `App\Models\Asesmen`: Menambahkan relasi `nilaiAsesmens(): HasMany`.
+
+### B. Control (`«control»`)
+1. **`App\Livewire\Nilai\Index`:**
+   - Otorisasi ketat Dosen Pengampu (`kelas.id_dosen` = dosen login).
+   - Penegakan aturan **MA-01**: Menghitung total bobot asesmen aktif pada seluruh CPMK aktif per mata kuliah. Kelas dengan total bobot = 100 masuk kategori *eligible*, sedangkan total < 100 tersembunyi sepenuhnya dari dropdown pilihan kelas.
+   - Penegakan aturan **KN-16**: Menampilkan banner peringatan kuning berisi daftar kelas dan mata kuliah yang belum dapat diinput karena total bobot belum 100. Halaman tetap dapat diakses meskipun semua kelas tersembunyi.
+   - Dropdown CPMK (KF-NILAI-04, KN-15): Hanya menampilkan CPMK aktif yang memiliki minimal 1 teknik asesmen aktif.
+   - Query grid peserta kelas (KF-NILAI-05, KN-03): Hanya memuat mahasiswa berstatus `submitted`, terurut NIM menaik (*ascending*), dengan *pagination* ("Show N entries" & pagination links).
+   - Deteksi tombol "Input Nilai": Tombol aktif jika masih ada sel nilai yang belum terisi pada kelas & CPMK terpilih; tombol tersembunyi jika seluruh mahasiswa telah terisi nilai penuh (selaras desain `10-input-nilai-daftar-sebagian.png`).
+2. **`App\Livewire\Nilai\Input`:**
+   - Validasi otorisasi dosen pengampu, aturan MA-01 (total bobot = 100), dan validasi keberadaan asesmen pada CPMK.
+   - Form input grid seluruh mahasiswa kelas dalam 1 layar tanpa *paging* (KF-NILAI-16).
+   - Sel yang sudah memiliki nilai di database otomatis ditampilkan terkunci (*disabled*) dan nilainya tidak dapat diubah di jalur ini (KF-NILAI-07, KN-12).
+   - Simpan atomik (KF-NILAI-14): Validasi nilai angka rentang 0–100. Jika salah satu sel tidak valid (bukan angka atau di luar rentang), seluruh penyimpanan dibatalkan dan memicu pesan error `'format nilai salah'`.
+   - Mendukung *partial save* (KF-NILAI-09): Sel yang dibiarkan kosong tidak disimpan ke database (tidak membuat baris `nilai_asesmen`, bukan bernilai 0).
+3. **`App\Livewire\Nilai\Edit`:**
+   - Form pengeditan nilai per mahasiswa untuk seluruh asesmen pada CPMK terpilih (KF-NILAI-17).
+   - Informasi Nama Mahasiswa (`nama_mhs`) dan NIM ditampilkan secara *readonly*.
+   - Aturan khusus KF-NILAI-08 & KN-13:
+     - Sel yang sebelumnya kosong diperbolehkan untuk diisi nilai baru (0–100).
+     - Sel yang sudah memiliki nilai diperbolehkan diubah ke nilai valid lain.
+     - Mengosongkan sel yang sudah bernilai ditolak secara tegas dengan pesan error `'Nilai tidak boleh dikosongkan'`.
+
+### C. Boundary (`«boundary»`)
+1. `resources/views/livewire/nilai/index.blade.php`: Halaman utama daftar & grid nilai, filter kelas & CPMK, peringatan KN-16, tombol aksi "Input Nilai" dan "Edit Nilai" per baris.
+2. `resources/views/livewire/nilai/input.blade.php`: Form grid input nilai massal tanpa paging, sel disabled untuk nilai lama, tombol Batal & Simpan.
+3. `resources/views/livewire/nilai/edit.blade.php`: Form edit nilai satu mahasiswa per asesmen aktif, kartu responsif Bootstrap 5.3.8 & AdminLTE 4.
+
+### D. Routing & Navigasi
+1. `routes/web.php`: Mendaftarkan route grup `nilai.*` (`index`, `input`, `edit`) di bawah middleware `role:dosen`.
+2. `resources/views/layouts/app.blade.php`: Menghubungkan menu navigasi sidebar "Input Nilai Evaluasi Mahasiswa" ke `route('nilai.index')` dengan *state active* otomatis.
+
+---
+
+## 2. Pengujian & Verifikasi
+
+1. **Automated Feature Tests (`tests/Feature/NilaiTest.php`):**
+   - 15 skenario pengujian spesifik untuk Fitur 10 mencakup otorisasi RBAC, filter MA-01, peringatan KN-16, dropdown CPMK, sorting NIM, validasi atomik 0–100, penolakan pengosongan nilai pada edit, penguncian sel input massal, dan deteksi `hasNilai()` pada model.
+   - Hasil: **15 passed, 72 assertions**.
+2. **Pengujian Regresi Menyeluruh (Full Test Suite):**
+   - Menghubungkan simulasi pengujian pada modul sebelumnya (CPMK, Sub-CPMK, Peserta Kelas) langsung ke tabel `nilai_asesmen` yang kini nyata di `sim_obe_testing`.
+   - Menghilangkan DDL `Schema::create` sementara di dalam tes yang sebelumnya menyebabkan *implicit transaction commit*.
+   - Hasil eksekusi `vendor/bin/pest`: **213 passed, 964 assertions** (100% lulus tanpa kegagalan).
+3. **Format Kode (Code Style):**
+   - Menjalankan `vendor/bin/pint --dirty --format agent` dengan hasil seluruh file lolos pemformatan standar Laravel Pint.
+
+## 3. Penyesuaian Tampilan (UI) Fitur 10 Berdasarkan Feedback
+
+Tanggal: 24 November 2026
+
+1. **Halaman Daftar Input Nilai (`Index`):**
+   - **Kondisi Data Kosong:** Menambahkan pengecekan `$hasAnyNilai`. Ketika kelas & CPMK terpilih belum memiliki data nilai sama sekali, kolom header `Aksi` dan tombol `Edit Nilai` di setiap baris disembunyikan (selaras desain Figma awal `10-input-nilai-daftar.png`).
+   - **Kondisi Sudah Ada Nilai:** Ketika sudah ada minimal satu nilai yang terisi, kolom `Aksi` dan tombol `Edit Nilai` otomatis dimunculkan (selaras dengan `10-input-nilai-daftar-sebagian.png`).
+   - **Penyederhanaan Tampilan Angka Asesmen:** Menghapus kotak pembungkus (*badge border*) pada sel nilai asesmen (Tugas, Quiz, UTS, UAS), sehingga nilai angka ditampilkan bersih sebagai teks biasa rata tengah di dalam tabel.
+
+2. **Halaman Edit Nilai Mahasiswa (`Edit`):**
+   - Menghapus pembatasan `max-width: 600px;` pada kartu form, sehingga form kini melebar penuh (*full-width*) ke sisi kanan kontainer layout.
+
+3. **Hasil Pengujian & Verifikasi:**
+   - Menambahkan pengujian di `tests/Feature/NilaiTest.php` untuk memastikan sembunyi/munculnya kolom aksi secara dinamis serta verifikasi ketiadaan badge border.
+   - Hasil pengujian spesifik `NilaiTest`: **16 passed, 77 assertions**.
+   - Hasil pengujian seluruh suite (`vendor/bin/pest`): **214 passed, 969 assertions** (100% passed).
+   - Format kode lolos `vendor/bin/pint --dirty --format agent`.
+---
+
+*Catatan: Seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

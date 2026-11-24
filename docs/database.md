@@ -103,7 +103,7 @@ Teks di sebelah garis (misalnya `"kode_mk"`) adalah nama kolom FK yang menghubun
 | PK | `id_kuliah` | INT |
 | FK | `id_kelas` | INT |
 | FK | `id_mhs` | INT |
-|  | `semester` | VARCHAR(15) |
+|  | `semester` | VARCHAR(20) |
 |  | `status_krs` | VARCHAR(15) |
 
 ### 6. Matakuliah

@@ -163,7 +163,13 @@
 
                                 @if ($isPengampu)
                                     <li class="nav-item">
-                                        <a href="#" class="nav-link">
+                                        <a href="{{ route('peserta-kelas.index') }}" class="nav-link {{ request()->routeIs('peserta-kelas.*') ? 'active' : '' }}">
+                                            <i class="nav-icon bi bi-person-lines-fill"></i>
+                                            <p>Kelola Peserta Kelas</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a href="{{ route('nilai.index') }}" class="nav-link {{ request()->routeIs('nilai.*') ? 'active' : '' }}">
                                             <i class="nav-icon bi bi-pencil-square"></i>
                                             <p>Input Nilai Evaluasi Mahasiswa</p>
                                         </a>
@@ -172,15 +178,9 @@
                                 {{-- Jika bukan koordinator dan bukan pengampu, tidak ada menu fitur (KF-AUTH-13) --}}
                             @endif
 
-                            {{-- Menu Mahasiswa --}}
+                            {{-- Menu Mahasiswa (KF-PESERTA-12: KRS ditiadakan, hanya Rapor OBE) --}}
                             @if ($currentUser->isMahasiswa())
                                 <li class="nav-header text-uppercase text-muted px-3 mt-2" style="font-size: 11px;">Menu Mahasiswa</li>
-                                <li class="nav-item">
-                                    <a href="#" class="nav-link">
-                                        <i class="nav-icon bi bi-clipboard2-check"></i>
-                                        <p>Ambil Kelas (KRS)</p>
-                                    </a>
-                                </li>
                                 <li class="nav-item">
                                     <a href="#" class="nav-link">
                                         <i class="nav-icon bi bi-file-earmark-bar-graph"></i>

@@ -7,13 +7,13 @@ use App\Models\Asesmen;
 use App\Models\Cpl;
 use App\Models\Cpmk;
 use App\Models\Dosen;
+use App\Models\Kuliah;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use App\Models\SubCpmk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -391,23 +391,16 @@ test('delete permanently removes sub-cpmk when parent CPMK has no nilai (KF-SUB-
 });
 
 test('delete confirmation dialog shows soft-delete text variant when parent CPMK has nilai (KF-SUB-08, KF-SUB-15)', function () {
-    // Siapkan simulasi nilai_asesmen
-    Schema::create('nilai_asesmen', function ($table) {
-        $table->increments('id_nilai');
-        $table->unsignedInteger('id_asesmen');
-        $table->unsignedInteger('id_kuliah')->default(1);
-        $table->float('nilai_angka')->default(85.0);
-    });
-
     $asesmen = Asesmen::create([
         'kode_cpmk' => 'CPMK011',
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
 
-    DB::table('nilai_asesmen')->insert([
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
         'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => 1,
+        'id_kuliah' => $kuliah->id_kuliah,
         'nilai_angka' => 90.0,
     ]);
 
@@ -424,27 +417,19 @@ test('delete confirmation dialog shows soft-delete text variant when parent CPMK
         ->assertSet('confirmingDeletion', true)
         ->assertSet('deleteHasNilai', true)
         ->assertSee('Sub-CPMK tidak akan ditampilkan lagi, dan disimpan sebagai riwayat karena CPMK induknya sudah memiliki nilai.');
-
-    Schema::dropIfExists('nilai_asesmen');
 });
 
 test('delete soft-deletes sub-cpmk when parent CPMK has nilai (KF-SUB-08)', function () {
-    Schema::create('nilai_asesmen', function ($table) {
-        $table->increments('id_nilai');
-        $table->unsignedInteger('id_asesmen');
-        $table->unsignedInteger('id_kuliah')->default(1);
-        $table->float('nilai_angka')->default(85.0);
-    });
-
     $asesmen = Asesmen::create([
         'kode_cpmk' => 'CPMK011',
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
 
-    DB::table('nilai_asesmen')->insert([
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
         'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => 1,
+        'id_kuliah' => $kuliah->id_kuliah,
         'nilai_angka' => 90.0,
     ]);
 
@@ -464,8 +449,6 @@ test('delete soft-deletes sub-cpmk when parent CPMK has nilai (KF-SUB-08)', func
     expect(SubCpmk::find('Sub-CPMK0111'))->toBeNull();
     expect(SubCpmk::withTrashed()->find('Sub-CPMK0111'))->not->toBeNull();
     expect(SubCpmk::withTrashed()->find('Sub-CPMK0111')->deleted_at)->not->toBeNull();
-
-    Schema::dropIfExists('nilai_asesmen');
 });
 
 test('parent CPMK deletion cascades to sub-cpmk (KF-SUB-10)', function () {

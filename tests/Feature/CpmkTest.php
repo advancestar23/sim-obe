@@ -8,12 +8,12 @@ use App\Models\Asesmen;
 use App\Models\Cpl;
 use App\Models\Cpmk;
 use App\Models\Dosen;
+use App\Models\Kuliah;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -467,18 +467,11 @@ test('for assessed item: changing teknik is rejected (KF-CPMK-09)', function () 
         'bobot_persentase' => 30,
     ]);
 
-    // Simulasi tabel nilai_asesmen
-    Schema::create('nilai_asesmen', function ($table) {
-        $table->increments('id_nilai');
-        $table->unsignedInteger('id_asesmen');
-        $table->unsignedInteger('id_kuliah');
-        $table->float('nilai');
-    });
-
-    DB::table('nilai_asesmen')->insert([
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
         'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => 1,
-        'nilai' => 85.0,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 85.0,
     ]);
 
     $this->actingAs($this->admin);
@@ -489,8 +482,6 @@ test('for assessed item: changing teknik is rejected (KF-CPMK-09)', function () 
         ->assertSee('Teknik penilaian asesmen yang sudah bernilai tidak dapat diubah');
 
     expect($asesmen->fresh()->teknik_penilaian)->toBe('tugas');
-
-    Schema::dropIfExists('nilai_asesmen');
 });
 
 test('for assessed item: deletion of row is rejected (KF-CPMK-09)', function () {
@@ -516,17 +507,11 @@ test('for assessed item: deletion of row is rejected (KF-CPMK-09)', function () 
         'bobot_persentase' => 30,
     ]);
 
-    Schema::create('nilai_asesmen', function ($table) {
-        $table->increments('id_nilai');
-        $table->unsignedInteger('id_asesmen');
-        $table->unsignedInteger('id_kuliah');
-        $table->float('nilai');
-    });
-
-    DB::table('nilai_asesmen')->insert([
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
         'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => 1,
-        'nilai' => 90.0,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 90.0,
     ]);
 
     $this->actingAs($this->admin);
@@ -536,8 +521,6 @@ test('for assessed item: deletion of row is rejected (KF-CPMK-09)', function () 
         ->assertSee('Asesmen yang sudah memiliki nilai tidak dapat dihapus');
 
     expect($asesmen->fresh()->exists)->toBeTrue();
-
-    Schema::dropIfExists('nilai_asesmen');
 });
 
 test('for assessed item: changing weight prompts confirmation and saves only upon confirmation (KF-CPMK-10)', function () {
@@ -563,17 +546,11 @@ test('for assessed item: changing weight prompts confirmation and saves only upo
         'bobot_persentase' => 30,
     ]);
 
-    Schema::create('nilai_asesmen', function ($table) {
-        $table->increments('id_nilai');
-        $table->unsignedInteger('id_asesmen');
-        $table->unsignedInteger('id_kuliah');
-        $table->float('nilai');
-    });
-
-    DB::table('nilai_asesmen')->insert([
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
         'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => 1,
-        'nilai' => 75.0,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 75.0,
     ]);
 
     $this->actingAs($this->admin);
@@ -594,8 +571,6 @@ test('for assessed item: changing weight prompts confirmation and saves only upo
         ->assertRedirect(route('cpmk.index', ['mk' => 'MK01']));
 
     expect($asesmen->fresh()->bobot_persentase)->toBe(40.0);
-
-    Schema::dropIfExists('nilai_asesmen');
 });
 
 test('unassessed assessment row removed in edit form is permanently deleted (KF-CPMK-11)', function () {
@@ -697,17 +672,11 @@ test('deleting assessed CPMK soft deletes CPMK and assessments (KF-CPMK-12)', fu
         'bobot_persentase' => 20,
     ]);
 
-    Schema::create('nilai_asesmen', function ($table) {
-        $table->increments('id_nilai');
-        $table->unsignedInteger('id_asesmen');
-        $table->unsignedInteger('id_kuliah');
-        $table->float('nilai');
-    });
-
-    DB::table('nilai_asesmen')->insert([
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
         'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => 1,
-        'nilai' => 88.0,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 88.0,
     ]);
 
     $this->actingAs($this->admin);
@@ -722,8 +691,6 @@ test('deleting assessed CPMK soft deletes CPMK and assessments (KF-CPMK-12)', fu
     expect(Cpmk::withTrashed()->where('kode_cpmk', 'CPMK011')->exists())->toBeTrue();
     expect(Asesmen::where('id_asesmen', $asesmen->id_asesmen)->exists())->toBeFalse();
     expect(Asesmen::withTrashed()->where('id_asesmen', $asesmen->id_asesmen)->exists())->toBeTrue();
-
-    Schema::dropIfExists('nilai_asesmen');
 });
 
 test('soft-deleted CPMK preserves code sequence while permanently deleted code can be reused (KF-CPMK-13, KF-CPMK-15)', function () {
