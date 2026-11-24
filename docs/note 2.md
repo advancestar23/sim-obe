@@ -208,3 +208,74 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Implementasi Halaman Error Kustom (404, 403, 500) Model A
+
+Tanggal: 24 November 2026  
+Topik: Pembuatan Halaman Error Kustom Standar AdminLTE / Bootstrap 5 (Model A: Kartu Mandiri Layar Penuh)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Pembuatan Layout Khusus Error (`resources/views/errors/layout.blade.php`):**
+   - Menggunakan tema terang konsisten (`data-bs-theme="light"`), latar belakang lembut (`bg-body-secondary`), serta kartu di tengah layar berbayang halus (`shadow-sm`, `border-radius: 14px`).
+   - Menyertakan favicon resmi SIM OBE (`favicon.svg` dan `favicon.ico`) dan bundling aset Vite.
+
+2. **Halaman Error 404 — Not Found (`resources/views/errors/404.blade.php`):**
+   - Menampilkan badge pill kuning `Error 404`, angka 404 besar, judul "Halaman Tidak Ditemukan", dan pesan ramah.
+   - Tombol aksi cerdas: jika pengguna terautentikasi (`@auth`), menampilkan tombol *"Kembali ke Dashboard"*, sedangkan jika guest menampilkan tombol *"Kembali ke Halaman Login"*, serta tombol riwayat *"Kembali"*.
+
+3. **Halaman Error 403 — Forbidden (`resources/views/errors/403.blade.php`):**
+   - Menampilkan badge pill merah `Error 403`, angka 403 besar, judul "Akses Ditolak", dan pesan dinamis dari `$exception->getMessage()` (atau fallback teks izin akses).
+   - Tombol aksi kembali ke Dashboard / Login dan kembali ke halaman sebelumnya.
+
+4. **Halaman Error 500 — Server Error (`resources/views/errors/500.blade.php`):**
+   - Menampilkan badge pill abu-abu `Error 500`, angka 500 besar, judul "Terjadi Kesalahan Server", dan tombol navigasi kembali.
+
+5. **Pengujian Otomatis (`tests/Feature/ErrorPagesTest.php`):**
+   - Pengujian kunjungan guest ke URL tidak valid menampilkan halaman 404 kustom dan tombol Login.
+   - Pengujian kunjungan user terautentikasi ke URL tidak valid menampilkan halaman 404 kustom dan tombol Dashboard.
+   - Pengujian otorisasi terlarang (mahasiswa membuka modul admin) menghasilkan 403 kustom dan pesan "Akses Ditolak".
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Halaman Error 404 dan 403 Masih Tampilan Bawaan Polos Laravel
+- **Masalah & Gejala:**
+  Saat URL salah diakses atau ketika pengguna mencoba membuka halaman di luar hak aksesnya (misalnya role mahasiswa mencoba membuka halaman kelola dosen/mahasiswa), layar menampilkan halaman error bawaan Laravel yang polos, hitam-putih, tanpa gaya AdminLTE, dan tanpa navigasi kembali.
+- **Penyebab (Root Cause):**
+  Direktori `resources/views/errors/` belum pernah dibuat di dalam proyek, sehingga Laravel menggunakan template bawaan framework (*vendor minimal error views*).
+- **Solusi & Implementasi (Model A - Kartu Mandiri Layar Penuh):**
+  1. Membuat direktori `resources/views/errors/`.
+  2. Mengimplementasikan `layout.blade.php`, `404.blade.php`, `403.blade.php`, dan `500.blade.php` dengan tata letak kartu mandiri layar penuh (*centered standalone card*).
+  3. Menguji fungsionalitasnya dengan automated feature test di `ErrorPagesTest.php`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Error Pages (`ErrorPagesTest`):** **3 passed, 15 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **234 passed, 1073 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `resources/views/errors/layout.blade.php`
+- `resources/views/errors/404.blade.php`
+- `resources/views/errors/403.blade.php`
+- `resources/views/errors/500.blade.php`
+- `tests/Feature/ErrorPagesTest.php`
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
