@@ -169,7 +169,7 @@
                                         </a>
                                     </li>
                                     <li class="nav-item">
-                                        <a href="#" class="nav-link">
+                                        <a href="{{ route('nilai.index') }}" class="nav-link {{ request()->routeIs('nilai.*') ? 'active' : '' }}">
                                             <i class="nav-icon bi bi-pencil-square"></i>
                                             <p>Input Nilai Evaluasi Mahasiswa</p>
                                         </a>

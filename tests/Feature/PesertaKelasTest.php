@@ -2,14 +2,15 @@
 
 use App\Livewire\PesertaKelas\Create;
 use App\Livewire\PesertaKelas\Index;
+use App\Models\Asesmen;
 use App\Models\Dosen;
 use App\Models\Kelas;
 use App\Models\Kuliah;
 use App\Models\Mahasiswa;
 use App\Models\Matakuliah;
+use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
@@ -440,16 +441,6 @@ test('hapus peserta tanpa nilai dilakukan secara permanen', function () {
 });
 
 test('hapus peserta yang memiliki nilai mengubah status menjadi dibatalkan', function () {
-    // Siapkan tabel nilai_asesmen dummy jika belum ada untuk menguji jalur bernilai
-    if (! Schema::hasTable('nilai_asesmen')) {
-        Schema::create('nilai_asesmen', function ($table) {
-            $table->increments('id_nilai');
-            $table->unsignedInteger('id_asesmen');
-            $table->unsignedInteger('id_kuliah');
-            $table->float('nilai_angka', 10, 2);
-        });
-    }
-
     $kuliah = Kuliah::create([
         'id_kelas' => $this->kelasDosen1->id_kelas,
         'id_mhs' => $this->mhs1->id_mhs,
@@ -457,9 +448,10 @@ test('hapus peserta yang memiliki nilai mengubah status menjadi dibatalkan', fun
         'status_krs' => 'submitted',
     ]);
 
-    // Simulasikan nilai evaluasi mahasiswa
-    DB::table('nilai_asesmen')->insert([
-        'id_asesmen' => 1,
+    $asesmen = Asesmen::factory()->create();
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
         'id_kuliah' => $kuliah->id_kuliah,
         'nilai_angka' => 85.00,
     ]);

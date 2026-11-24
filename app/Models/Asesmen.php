@@ -6,6 +6,7 @@ use Database\Factories\AsesmenFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -37,6 +38,11 @@ class Asesmen extends Model
     public function cpmk(): BelongsTo
     {
         return $this->belongsTo(Cpmk::class, 'kode_cpmk', 'kode_cpmk');
+    }
+
+    public function nilaiAsesmens(): HasMany
+    {
+        return $this->hasMany(NilaiAsesmen::class, 'id_asesmen', 'id_asesmen');
     }
 
     /**
