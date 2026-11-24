@@ -6,6 +6,7 @@ use Database\Factories\KelasFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -38,6 +39,16 @@ class Kelas extends Model
     public function dosenPengampu(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'id_dosen', 'id_dosen');
+    }
+
+    public function kuliah(): HasMany
+    {
+        return $this->hasMany(Kuliah::class, 'id_kelas', 'id_kelas');
+    }
+
+    public function pesertaSubmitted(): HasMany
+    {
+        return $this->kuliah()->where('status_krs', 'submitted');
     }
 
     /**

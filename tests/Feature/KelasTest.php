@@ -5,11 +5,11 @@ use App\Livewire\Kelas\Edit;
 use App\Livewire\Kelas\Index;
 use App\Models\Dosen;
 use App\Models\Kelas;
+use App\Models\Kuliah;
+use App\Models\Mahasiswa;
 use App\Models\Matakuliah;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -552,35 +552,26 @@ test('delete class with KRS data is rejected with alert (KF-KLS-09)', function (
         'jam_selesai' => '2000-01-01 10:00:00',
     ]);
 
-    // Buat tabel simulasi kuliah
-    Schema::create('kuliah', function ($table) {
-        $table->increments('id_kuliah');
-        $table->unsignedInteger('id_kelas');
-        $table->unsignedInteger('id_mhs')->default(1);
-        $table->string('semester', 15)->default('Ganjil');
-        $table->string('status_krs', 15)->default('approved');
-    });
+    // Data mahasiswa & kuliah nyata (Fitur 09)
+    $mhsUser = Pengguna::factory()->mahasiswa()->create();
+    $mhs = Mahasiswa::factory()->create(['id_pengguna' => $mhsUser->id_pengguna]);
 
-    try {
-        DB::table('kuliah')->insert([
-            'id_kelas' => $kelas->id_kelas,
-            'id_mhs' => 1,
-            'semester' => 'Ganjil',
-            'status_krs' => 'approved',
-        ]);
+    Kuliah::create([
+        'id_kelas' => $kelas->id_kelas,
+        'id_mhs' => $mhs->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
 
-        Livewire::test(Index::class, ['selectedMk' => 'MK01'])
-            ->call('confirmDelete', $kelas->id_kelas)
-            ->call('delete')
-            ->assertSee('Kelas tidak dapat dihapus karena sudah memiliki data KRS.');
+    Livewire::test(Index::class, ['selectedMk' => 'MK01'])
+        ->call('confirmDelete', $kelas->id_kelas)
+        ->call('delete')
+        ->assertSee('Kelas tidak dapat dihapus karena sudah memiliki data KRS.');
 
-        // Baris kelas tetap ada
-        $this->assertDatabaseHas('kelas', [
-            'id_kelas' => $kelas->id_kelas,
-        ]);
-    } finally {
-        Schema::dropIfExists('kuliah');
-    }
+    // Baris kelas tetap ada
+    $this->assertDatabaseHas('kelas', [
+        'id_kelas' => $kelas->id_kelas,
+    ]);
 });
 
 test('integration: dosen with class cannot be permanently deleted (Fitur 02)', function () {

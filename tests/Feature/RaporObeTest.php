@@ -1,0 +1,615 @@
+<?php
+
+use App\Livewire\RaporObe\Index;
+use App\Models\Asesmen;
+use App\Models\Cpl;
+use App\Models\Cpmk;
+use App\Models\Dosen;
+use App\Models\Kelas;
+use App\Models\Kuliah;
+use App\Models\Mahasiswa;
+use App\Models\Matakuliah;
+use App\Models\NilaiAsesmen;
+use App\Models\Pengguna;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    // Admin User
+    $this->adminUser = Pengguna::factory()->admin()->create();
+
+    // Dosen User
+    $this->userDosen = Pengguna::factory()->dosen()->create();
+    $this->dosen = Dosen::factory()->create([
+        'id_pengguna' => $this->userDosen->id_pengguna,
+        'nama_dosen' => 'Dr. Budi Santoso, M.Kom',
+        'nip' => '198001012005011001',
+    ]);
+
+    // Mahasiswa 1 User
+    $this->userMhs1 = Pengguna::factory()->mahasiswa()->create();
+    $this->mhs1 = Mahasiswa::factory()->create([
+        'id_pengguna' => $this->userMhs1->id_pengguna,
+        'nim' => '200411100001',
+        'nama_mhs' => 'Ahmad Dahlan',
+    ]);
+
+    // Mahasiswa 2 User (Lain)
+    $this->userMhs2 = Pengguna::factory()->mahasiswa()->create();
+    $this->mhs2 = Mahasiswa::factory()->create([
+        'id_pengguna' => $this->userMhs2->id_pengguna,
+        'nim' => '200411100002',
+        'nama_mhs' => 'Bintang Pratama',
+    ]);
+
+    // CPL 1, CPL 2, CPL 3
+    $this->cpl1 = Cpl::create([
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpl' => 'Mampu merancang perangkat lunak',
+    ]);
+
+    $this->cpl2 = Cpl::create([
+        'kode_cpl' => 'CPL02',
+        'deskripsi_cpl' => 'Mampu menerapkan basis data',
+    ]);
+
+    $this->cpl3 = Cpl::create([
+        'kode_cpl' => 'CPL03',
+        'deskripsi_cpl' => 'Mampu menganalisis algoritma',
+    ]);
+
+    // Mata Kuliah 1
+    $this->mk1 = Matakuliah::create([
+        'kode_mk' => 'SI101',
+        'nama_mk' => 'Rekayasa Perangkat Lunak',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+
+    // Kelas 1
+    $this->kelas1 = Kelas::create([
+        'kode_mk' => $this->mk1->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'A',
+        'ruangan' => 'R101',
+        'hari' => 'Senin',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+});
+
+test('guest diarahkan ke halaman login saat mengakses rapor obe', function () {
+    $this->get(route('rapor-obe.index'))
+        ->assertRedirect(route('login'));
+});
+
+test('pengguna admin dan dosen ditolak mengakses rapor obe', function () {
+    $this->actingAs($this->adminUser)
+        ->get(route('rapor-obe.index'))
+        ->assertForbidden();
+
+    $this->actingAs($this->userDosen)
+        ->get(route('rapor-obe.index'))
+        ->assertForbidden();
+});
+
+test('mahasiswa dapat mengakses halaman rapor obe dan melihat identitas dirinya', function () {
+    $this->actingAs($this->userMhs1)
+        ->get(route('rapor-obe.index'))
+        ->assertOk()
+        ->assertSee('Rapor OBE')
+        ->assertSee('Ahmad Dahlan')
+        ->assertSee('200411100001');
+});
+
+test('mahasiswa tanpa nilai asesmen melihat pesan data nilai belum tersedia', function () {
+    // Mahasiswa terdaftar di kuliah tapi belum ada nilai
+    Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('Data nilai belum tersedia')
+        ->assertDontSee('Capaian CPL per Mata Kuliah')
+        ->assertDontSee('Grafik Capaian CPL');
+});
+
+test('mahasiswa hanya melihat data miliknya sendiri dan tidak melihat data mahasiswa lain', function () {
+    // CPMK dan Asesmen MK1
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+
+    $asesmen = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 100,
+    ]);
+
+    // Kuliah Mahasiswa 1: Nilai 90
+    $kuliah1 = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliah1->id_kuliah,
+        'nilai_angka' => 90,
+    ]);
+
+    // Kuliah Mahasiswa 2: Nilai 50
+    $kuliah2 = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs2->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliah2->id_kuliah,
+        'nilai_angka' => 50,
+    ]);
+
+    // Mahasiswa 1 hanya melihat 90,0%, tidak melihat 50,0%
+    $this->actingAs($this->userMhs1);
+    Livewire::test(Index::class)
+        ->assertSee('90,0%')
+        ->assertDontSee('50,0%')
+        ->assertSee('Ahmad Dahlan')
+        ->assertDontSee('Bintang Pratama');
+
+    // Mahasiswa 2 hanya melihat 50,0%, tidak melihat 90,0%
+    $this->actingAs($this->userMhs2);
+    Livewire::test(Index::class)
+        ->assertSee('50,0%')
+        ->assertDontSee('90,0%')
+        ->assertSee('Bintang Pratama')
+        ->assertDontSee('Ahmad Dahlan');
+});
+
+test('perhitungan capaian cpl gabungan sesuai contoh 1 aptikom tabel l hlm 78-79', function () {
+    // Contoh 1 APTIKOM:
+    // CPL01 dari MK01 (CPMK011 maks 40, CPMK012 maks 60) dan MK02 (CPMK013 maks 45, CPMK014 maks 55)
+    // Skor Mahasiswa: 30 + 50 + 30 + 40 = 150 dari 200. Capaian = 75.0%
+
+    // MK 1: CPMK011 (bobot 40, nilai 75 -> skor 30), CPMK012 (bobot 60, nilai 83.333... -> skor 50)
+    $cpmk011 = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 011',
+    ]);
+    $as011 = Asesmen::create([
+        'kode_cpmk' => $cpmk011->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 40,
+    ]);
+
+    $cpmk012 = Cpmk::create([
+        'kode_cpmk' => 'CPMK012',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 012',
+    ]);
+    $as012 = Asesmen::create([
+        'kode_cpmk' => $cpmk012->kode_cpmk,
+        'teknik_penilaian' => 'uts',
+        'bobot_persentase' => 60,
+    ]);
+
+    // MK 2: CPMK013 (bobot 45, nilai 66.666... -> skor 30), CPMK014 (bobot 55, nilai 72.727... -> skor 40)
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'SI102',
+        'nama_mk' => 'Basis Data',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelas2 = Kelas::create([
+        'kode_mk' => $mk2->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'A',
+        'ruangan' => 'R102',
+        'hari' => 'Selasa',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+
+    $cpmk013 = Cpmk::create([
+        'kode_cpmk' => 'CPMK013',
+        'kode_mk' => $mk2->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 013',
+    ]);
+    $as013 = Asesmen::create([
+        'kode_cpmk' => $cpmk013->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 45,
+    ]);
+
+    $cpmk014 = Cpmk::create([
+        'kode_cpmk' => 'CPMK014',
+        'kode_mk' => $mk2->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 014',
+    ]);
+    $as014 = Asesmen::create([
+        'kode_cpmk' => $cpmk014->kode_cpmk,
+        'teknik_penilaian' => 'uts',
+        'bobot_persentase' => 55,
+    ]);
+
+    // Kuliah MK 1
+    $k1 = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    // nilai 75 * 40 / 100 = 30 skor
+    NilaiAsesmen::create(['id_asesmen' => $as011->id_asesmen, 'id_kuliah' => $k1->id_kuliah, 'nilai_angka' => 75]);
+    // nilai 50/60 * 100 = 83.333333 -> skor 50
+    NilaiAsesmen::create(['id_asesmen' => $as012->id_asesmen, 'id_kuliah' => $k1->id_kuliah, 'nilai_angka' => (50 / 60) * 100]);
+
+    // Kuliah MK 2
+    $k2 = Kuliah::create([
+        'id_kelas' => $kelas2->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    // nilai 30/45 * 100 = 66.666667 -> skor 30
+    NilaiAsesmen::create(['id_asesmen' => $as013->id_asesmen, 'id_kuliah' => $k2->id_kuliah, 'nilai_angka' => (30 / 45) * 100]);
+    // nilai 40/55 * 100 = 72.727273 -> skor 40
+    NilaiAsesmen::create(['id_asesmen' => $as014->id_asesmen, 'id_kuliah' => $k2->id_kuliah, 'nilai_angka' => (40 / 55) * 100]);
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('Capaian CPL per Mata Kuliah')
+        ->assertSee('Rekayasa Perangkat Lunak')
+        ->assertSee('Basis Data')
+        ->assertSee('80,0%') // Capaian MK1: (30+50)/100 = 80%
+        ->assertSee('70,0%') // Capaian MK2: (30+40)/100 = 70%
+        ->assertSee('Capaian CPL Gabungan')
+        ->assertSee('75,0%'); // Capaian Gabungan = 150/200 = 75.0%
+});
+
+test('perhitungan capaian gabungan bukan rata-rata persentase per mk sesuai contoh 2 aptikom', function () {
+    // Contoh 2:
+    // MK-A skor 80 dari maksimal 100 (80%)
+    // MK-B skor 10 dari maksimal 20 (50%)
+    // Capaian Gabungan = (80 + 10) / (100 + 20) = 90 / 120 = 75,0%
+    // (Bukan rata-rata (80 + 50) / 2 = 65,0%)
+
+    // MK-A
+    $cpmkA = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK A',
+    ]);
+    $asA = Asesmen::create([
+        'kode_cpmk' => $cpmkA->kode_cpmk,
+        'teknik_penilaian' => 'uas',
+        'bobot_persentase' => 100,
+    ]);
+
+    // MK-B
+    $mkB = Matakuliah::create([
+        'kode_mk' => 'SI102',
+        'nama_mk' => 'Algoritma',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelasB = Kelas::create([
+        'kode_mk' => $mkB->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'A',
+        'ruangan' => 'R102',
+        'hari' => 'Selasa',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+    $cpmkB = Cpmk::create([
+        'kode_cpmk' => 'CPMK012',
+        'kode_mk' => $mkB->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK B',
+    ]);
+    $asB = Asesmen::create([
+        'kode_cpmk' => $cpmkB->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 20, // maksimal 20
+    ]);
+
+    // Kuliah MK-A
+    $kA = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create(['id_asesmen' => $asA->id_asesmen, 'id_kuliah' => $kA->id_kuliah, 'nilai_angka' => 80]); // 80 skor
+
+    // Kuliah MK-B
+    $kB = Kuliah::create([
+        'id_kelas' => $kelasB->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create(['id_asesmen' => $asB->id_asesmen, 'id_kuliah' => $kB->id_kuliah, 'nilai_angka' => 50]); // 50 * 20 / 100 = 10 skor
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('75,0%') // 90 / 120 = 75,0%
+        ->assertDontSee('65,0%'); // Tidak menghasilkan 65,0%
+});
+
+test('asesmen belum dinilai dilewati dan memicu penanda capaian sementara sesuai contoh 3 aptikom', function () {
+    // Contoh 3:
+    // CPMK berbobot 40 punya dua asesmen:
+    // Asesmen 1: bobot 15 (nilai 80 -> skor 12)
+    // Asesmen 2: bobot 25 (belum dinilai)
+    // Capaian sementara = 12 / 15 * 100% = 80,0% (bukan 12 / 40 = 30,0%)
+
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+
+    $as1 = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 15,
+    ]);
+
+    $as2 = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'quiz',
+        'bobot_persentase' => 25,
+    ]);
+
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    // Hanya Asesmen 1 yang dinilai (nilai 80)
+    NilaiAsesmen::create([
+        'id_asesmen' => $as1->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 80,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('80,0%')
+        ->assertDontSee('30,0%')
+        ->assertSee('*')
+        ->assertSee('Capaian sementara: masih ada asesmen yang belum dinilai');
+
+    // Ketika Asesmen 2 kemudian dinilai (misal nilai 100 -> skor 25)
+    NilaiAsesmen::create([
+        'id_asesmen' => $as2->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 100,
+    ]);
+
+    // Total skor = 12 + 25 = 37 dari 40 = 92.5%, tanpa penanda sementara
+    Livewire::test(Index::class)
+        ->assertSee('92,5%')
+        ->assertDontSee('Capaian sementara: masih ada asesmen yang belum dinilai');
+});
+
+test('aturan mk mengulang hanya memperhitungkan kuliah terbaru dengan id_kuliah terbesar', function () {
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+
+    $asesmen = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 100,
+    ]);
+
+    // Kuliah Lama (id_kuliah lebih kecil, nilai 40)
+    $kuliahLama = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2025/2026 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliahLama->id_kuliah,
+        'nilai_angka' => 40,
+    ]);
+
+    // Kuliah Baru (id_kuliah lebih besar, mengulang MK yang sama, nilai 85)
+    $kuliahBaru = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliahBaru->id_kuliah,
+        'nilai_angka' => 85,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('85,0%')
+        ->assertDontSee('40,0%');
+});
+
+test('cpmk dan asesmen soft delete tetap ikut diperhitungkan dalam rapor', function () {
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK Riwayat',
+    ]);
+
+    $asesmen = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'uas',
+        'bobot_persentase' => 100,
+    ]);
+
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 88,
+    ]);
+
+    // Soft delete CPMK dan Asesmen
+    $asesmen->delete();
+    $cpmk->delete();
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('88,0%');
+});
+
+test('hanya cpl yang memiliki minimal satu capaian yang muncul sebagai kolom matriks', function () {
+    // CPMK hanya untuk CPL01
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+
+    $asesmen = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 100,
+    ]);
+
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 90,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    // CPL01 muncul, sedangkan CPL02 dan CPL03 tidak memiliki capaian sehingga tidak muncul sebagai kolom
+    Livewire::test(Index::class)
+        ->assertSee('CPL01')
+        ->assertDontSee('CPL02')
+        ->assertDontSee('CPL03');
+});
+
+test('jika cpl yang memiliki capaian kurang dari 3 maka grafik radar menampilkan pesan informasi', function () {
+    // Hanya 1 CPL yang memiliki capaian
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+
+    $asesmen = Asesmen::create([
+        'kode_cpmk' => $cpmk->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 100,
+    ]);
+
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 90,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('Capaian CPL per Mata Kuliah')
+        ->assertSee('Grafik tampil jika minimal 3 CPL memiliki capaian')
+        ->assertDontSee('Capaian CPL (%)'); // Legenda tidak muncul
+});
+
+test('jika cpl yang memiliki capaian minimal 3 maka grafik radar svg ditampilkan dengan legenda', function () {
+    // Siapkan 3 CPL pada 1 atau lebih MK
+    $cpmk1 = Cpmk::create(['kode_cpmk' => 'CPMK011', 'kode_mk' => $this->mk1->kode_mk, 'kode_cpl' => $this->cpl1->kode_cpl, 'deskripsi_cpmk' => 'CPMK 1']);
+    $as1 = Asesmen::create(['kode_cpmk' => $cpmk1->kode_cpmk, 'teknik_penilaian' => 'tugas', 'bobot_persentase' => 30]);
+
+    $cpmk2 = Cpmk::create(['kode_cpmk' => 'CPMK021', 'kode_mk' => $this->mk1->kode_mk, 'kode_cpl' => $this->cpl2->kode_cpl, 'deskripsi_cpmk' => 'CPMK 2']);
+    $as2 = Asesmen::create(['kode_cpmk' => $cpmk2->kode_cpmk, 'teknik_penilaian' => 'quiz', 'bobot_persentase' => 30]);
+
+    $cpmk3 = Cpmk::create(['kode_cpmk' => 'CPMK031', 'kode_mk' => $this->mk1->kode_mk, 'kode_cpl' => $this->cpl3->kode_cpl, 'deskripsi_cpmk' => 'CPMK 3']);
+    $as3 = Asesmen::create(['kode_cpmk' => $cpmk3->kode_cpmk, 'teknik_penilaian' => 'uts', 'bobot_persentase' => 40]);
+
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    NilaiAsesmen::create(['id_asesmen' => $as1->id_asesmen, 'id_kuliah' => $kuliah->id_kuliah, 'nilai_angka' => 80]);
+    NilaiAsesmen::create(['id_asesmen' => $as2->id_asesmen, 'id_kuliah' => $kuliah->id_kuliah, 'nilai_angka' => 85]);
+    NilaiAsesmen::create(['id_asesmen' => $as3->id_asesmen, 'id_kuliah' => $kuliah->id_kuliah, 'nilai_angka' => 90]);
+
+    $this->actingAs($this->userMhs1);
+
+    Livewire::test(Index::class)
+        ->assertSee('CPL01')
+        ->assertSee('CPL02')
+        ->assertSee('CPL03')
+        ->assertDontSee('Grafik tampil jika minimal 3 CPL memiliki capaian')
+        ->assertSee('Capaian CPL (%)')
+        ->assertSee('<svg', false);
+});

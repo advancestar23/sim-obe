@@ -1,0 +1,404 @@
+<?php
+
+namespace App\Livewire\RaporObe;
+
+use App\Models\Cpmk;
+use App\Models\Kuliah;
+use App\Models\Mahasiswa;
+use App\Models\NilaiAsesmen;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Livewire\Component;
+
+class Index extends Component
+{
+    public function mount(): void
+    {
+        $this->ensureAuthorizedMahasiswa();
+    }
+
+    public function render(): View
+    {
+        $mahasiswa = $this->ensureAuthorizedMahasiswa();
+        $rapor = $this->hitungRapor($mahasiswa);
+
+        return view('livewire.rapor-obe.index', [
+            'mahasiswa' => $mahasiswa,
+            'hasNilai' => $rapor['has_nilai'],
+            'activeCpls' => $rapor['active_cpls'],
+            'matrixRows' => $rapor['matrix_rows'],
+            'gabunganRows' => $rapor['gabungan_rows'],
+            'hasProvisional' => $rapor['has_provisional'],
+            'radarData' => $rapor['radar_data'],
+        ])->layout('layouts.app', ['title' => 'Rapor OBE']);
+    }
+
+    protected function ensureAuthorizedMahasiswa(): Mahasiswa
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isMahasiswa()) {
+            abort(403, 'Akses ditolak. Halaman ini hanya untuk Mahasiswa.');
+        }
+
+        $mahasiswa = $user->mahasiswa;
+        if (! $mahasiswa) {
+            abort(403, 'Data mahasiswa tidak ditemukan.');
+        }
+
+        return $mahasiswa;
+    }
+
+    /**
+     * Menghitung Rapor OBE Mahasiswa berdasarkan spesifikasi KF-RPR-01 s.d. KF-RPR-15.
+     * Menggunakan rumus APTIKOM Tabel L (hlm. 78-79) dan Revisi 23-26.
+     *
+     * @return array{
+     *     has_nilai: bool,
+     *     active_cpls: Collection,
+     *     matrix_rows: array,
+     *     gabungan_rows: array,
+     *     has_provisional: bool,
+     *     radar_data: ?array
+     * }
+     */
+    protected function hitungRapor(Mahasiswa $mahasiswa): array
+    {
+        // 1. Cek keberadaan nilai asesmen milik mahasiswa (KF-RPR-04)
+        $hasNilai = NilaiAsesmen::whereHas('kuliah', function ($query) use ($mahasiswa) {
+            $query->where('id_mhs', $mahasiswa->id_mhs);
+        })->exists();
+
+        if (! $hasNilai) {
+            return [
+                'has_nilai' => false,
+                'active_cpls' => collect(),
+                'matrix_rows' => [],
+                'gabungan_rows' => [],
+                'has_provisional' => false,
+                'radar_data' => null,
+            ];
+        }
+
+        // 2. Ambil semua baris kuliah mahasiswa yang punya nilai_asesmen (KF-RPR-12)
+        $kuliahsWithNilai = Kuliah::with([
+            'kelas.matakuliah',
+            'nilaiAsesmens.asesmen' => fn ($q) => $q->withTrashed(),
+        ])
+            ->where('id_mhs', $mahasiswa->id_mhs)
+            ->whereHas('nilaiAsesmens')
+            ->get();
+
+        if ($kuliahsWithNilai->isEmpty()) {
+            return [
+                'has_nilai' => false,
+                'active_cpls' => collect(),
+                'matrix_rows' => [],
+                'gabungan_rows' => [],
+                'has_provisional' => false,
+                'radar_data' => null,
+            ];
+        }
+
+        // 3. Tangani MK Mengulang (KF-RPR-12):
+        // Jika satu kode_mk punya > 1 kuliah, hanya ambil kuliah terbaru (id_kuliah terbesar yang punya nilai)
+        $activeKuliahs = $kuliahsWithNilai
+            ->groupBy(fn ($k) => $k->kelas->kode_mk)
+            ->map(fn ($group) => $group->sortByDesc('id_kuliah')->first())
+            ->values();
+
+        // Urutkan kuliah berdasarkan kode_mk secara alami
+        $activeKuliahs = $activeKuliahs->sortBy(function ($k) {
+            $kode = $k->kelas->kode_mk;
+            preg_match('/^([A-Za-z]+)(\d+)$/', $kode, $matches);
+
+            return isset($matches[1], $matches[2])
+                ? sprintf('%s%05d', $matches[1], (int) $matches[2])
+                : $kode;
+        })->values();
+
+        // 4. Ambil CPMK (termasuk soft-delete) untuk seluruh kode_mk aktif (KF-RPR-13)
+        $kodeMks = $activeKuliahs->pluck('kelas.kode_mk')->unique();
+        $allCpmks = Cpmk::withTrashed()
+            ->with([
+                'asesmens' => fn ($q) => $q->withTrashed(),
+                'cpl',
+            ])
+            ->whereIn('kode_mk', $kodeMks)
+            ->get();
+
+        // 5. Hitung capaian per MK x CPL dan kumpulkan CPL yang memiliki capaian
+        // Struktur data akumulator CPL Gabungan: [kode_cpl => ['total_skor' => float, 'total_bobot' => float, 'is_provisional' => bool, 'cpl' => Cpl]]
+        $cplAccumulator = [];
+        $rawMatrix = [];
+        $hasGlobalProvisional = false;
+
+        foreach ($activeKuliahs as $kuliah) {
+            $mk = $kuliah->kelas->matakuliah;
+            $kodeMk = $mk->kode_mk;
+            $nilaiByAsesmen = $kuliah->nilaiAsesmens->keyBy('id_asesmen');
+
+            $cpmksInMk = $allCpmks->where('kode_mk', $kodeMk);
+            // Kelompokkan CPMK di MK ini berdasarkan kode_cpl
+            $cpmksByCpl = $cpmksInMk->groupBy('kode_cpl');
+
+            $rowCells = [];
+
+            foreach ($cpmksByCpl as $kodeCpl => $cpmkList) {
+                $cplModel = $cpmkList->first()->cpl;
+
+                if (! isset($cplAccumulator[$kodeCpl])) {
+                    $cplAccumulator[$kodeCpl] = [
+                        'cpl' => $cplModel,
+                        'total_skor' => 0.0,
+                        'total_bobot' => 0.0,
+                        'is_provisional' => false,
+                        'has_any_capaian' => false,
+                    ];
+                }
+
+                $skorObtained = 0.0;
+                $bobotDinilai = 0.0;
+                $cellProvisional = false;
+
+                foreach ($cpmkList as $cpmk) {
+                    foreach ($cpmk->asesmens as $asesmen) {
+                        $idAsesmen = $asesmen->id_asesmen;
+                        $nilai = $nilaiByAsesmen->get($idAsesmen);
+
+                        if ($nilai !== null && $nilai->nilai_angka !== null) {
+                            $bobot = (float) $asesmen->bobot_persentase;
+                            $skor = ((float) $nilai->nilai_angka) * $bobot / 100.0;
+                            $skorObtained += $skor;
+                            $bobotDinilai += $bobot;
+                        } else {
+                            // Asesmen belum dinilai: dilewati dari pembilang & penyebut, picu penanda sementara (KF-RPR-06, KF-RPR-15)
+                            $cellProvisional = true;
+                        }
+                    }
+                }
+
+                if ($bobotDinilai > 0) {
+                    $capaian = ($skorObtained / $bobotDinilai) * 100.0;
+
+                    $rowCells[$kodeCpl] = [
+                        'has_cpmk' => true,
+                        'value' => number_format($capaian, 1, ',', '').'%',
+                        'numeric_value' => $capaian,
+                        'is_provisional' => $cellProvisional,
+                    ];
+
+                    $cplAccumulator[$kodeCpl]['total_skor'] += $skorObtained;
+                    $cplAccumulator[$kodeCpl]['total_bobot'] += $bobotDinilai;
+                    $cplAccumulator[$kodeCpl]['has_any_capaian'] = true;
+
+                    if ($cellProvisional) {
+                        $cplAccumulator[$kodeCpl]['is_provisional'] = true;
+                        $hasGlobalProvisional = true;
+                    }
+                } else {
+                    // CPMK ada tapi belum ada satu pun asesmen yang dinilai
+                    $rowCells[$kodeCpl] = [
+                        'has_cpmk' => true,
+                        'value' => '-',
+                        'numeric_value' => null,
+                        'is_provisional' => $cellProvisional,
+                    ];
+                }
+            }
+
+            $rawMatrix[] = [
+                'kode_mk' => $kodeMk,
+                'nama_mk' => $mk->nama_mk,
+                'cells' => $rowCells,
+            ];
+        }
+
+        // 6. Filter hanya CPL yang memiliki minimal satu capaian pada mahasiswa itu (KF-RPR-09)
+        $activeCpls = collect($cplAccumulator)
+            ->filter(fn ($item) => $item['has_any_capaian'] && $item['total_bobot'] > 0)
+            ->map(fn ($item) => $item['cpl'])
+            ->sortBy(function ($cpl) {
+                $kode = $cpl->kode_cpl;
+                preg_match('/^([A-Za-z]+)(\d+)$/', $kode, $matches);
+
+                return isset($matches[1], $matches[2])
+                    ? sprintf('%s%05d', $matches[1], (int) $matches[2])
+                    : $kode;
+            })
+            ->values();
+
+        // 7. Susun baris matriks MK × CPL akhir (KF-RPR-09)
+        $matrixRows = [];
+        foreach ($rawMatrix as $rawRow) {
+            $cells = [];
+            foreach ($activeCpls as $cpl) {
+                $kodeCpl = $cpl->kode_cpl;
+                if (isset($rawRow['cells'][$kodeCpl]) && $rawRow['cells'][$kodeCpl]['has_cpmk']) {
+                    $cells[$kodeCpl] = $rawRow['cells'][$kodeCpl];
+                } else {
+                    // MK tidak punya CPMK untuk CPL ini
+                    $cells[$kodeCpl] = [
+                        'has_cpmk' => false,
+                        'value' => '-',
+                        'numeric_value' => null,
+                        'is_provisional' => false,
+                    ];
+                }
+            }
+
+            $matrixRows[] = [
+                'kode_mk' => $rawRow['kode_mk'],
+                'nama_mk' => $rawRow['nama_mk'],
+                'cpls' => $cells,
+            ];
+        }
+
+        // 8. Susun baris Capaian CPL Gabungan (KF-RPR-08)
+        $gabunganRows = [];
+        $radarCplValues = [];
+
+        foreach ($activeCpls as $cpl) {
+            $kodeCpl = $cpl->kode_cpl;
+            $data = $cplAccumulator[$kodeCpl];
+
+            if ($data['total_bobot'] > 0) {
+                $capaianGabungan = ($data['total_skor'] / $data['total_bobot']) * 100.0;
+                $formatted = number_format($capaianGabungan, 1, ',', '').'%';
+                $isProvisional = $data['is_provisional'];
+
+                $gabunganRows[$kodeCpl] = [
+                    'value' => $formatted,
+                    'numeric_value' => $capaianGabungan,
+                    'is_provisional' => $isProvisional,
+                ];
+
+                $radarCplValues[] = [
+                    'kode_cpl' => $kodeCpl,
+                    'capaian' => $capaianGabungan,
+                    'formatted' => $formatted,
+                ];
+            } else {
+                $gabunganRows[$kodeCpl] = [
+                    'value' => '-',
+                    'numeric_value' => null,
+                    'is_provisional' => false,
+                ];
+            }
+        }
+
+        // 9. Siapkan data grafik radar Native SVG (KF-RPR-10)
+        $radarData = $this->generateRadarChartData($radarCplValues);
+
+        return [
+            'has_nilai' => true,
+            'active_cpls' => $activeCpls,
+            'matrix_rows' => $matrixRows,
+            'gabungan_rows' => $gabunganRows,
+            'has_provisional' => $hasGlobalProvisional,
+            'radar_data' => $radarData,
+        ];
+    }
+
+    /**
+     * Menghasilkan data geometri SVG untuk grafik radar capaian CPL gabungan (KF-RPR-10).
+     * Jika CPL < 3, mengembalikan null (digantikan pesan pada view).
+     *
+     * @param  array<int, array{kode_cpl: string, capaian: float, formatted: string}>  $cplValues
+     */
+    protected function generateRadarChartData(array $cplValues): ?array
+    {
+        $count = count($cplValues);
+        if ($count < 3) {
+            return null;
+        }
+
+        $width = 520;
+        $height = 460;
+        $cx = $width / 2;
+        $cy = $height / 2;
+        $maxRadius = 145.0;
+
+        $levels = [20, 40, 60, 80, 100];
+        $gridPolygons = [];
+
+        foreach ($levels as $level) {
+            $r = $maxRadius * ($level / 100.0);
+            $points = [];
+
+            for ($i = 0; $i < $count; $i++) {
+                $angle = -M_PI / 2 + (2 * M_PI * $i / $count);
+                $x = $cx + $r * cos($angle);
+                $y = $cy + $r * sin($angle);
+                $points[] = sprintf('%.2f,%.2f', $x, $y);
+            }
+
+            $gridPolygons[] = [
+                'level' => $level,
+                'polygon' => implode(' ', $points),
+                'label_y' => sprintf('%.2f', $cy - $r),
+            ];
+        }
+
+        // Sumbu dan Label CPL
+        $axes = [];
+        $dataPolygonPoints = [];
+        $dataCircles = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $item = $cplValues[$i];
+            $angle = -M_PI / 2 + (2 * M_PI * $i / $count);
+
+            // Titik terluar sumbu
+            $axisX = $cx + $maxRadius * cos($angle);
+            $axisY = $cy + $maxRadius * sin($angle);
+
+            // Posisi label teks
+            $labelDistance = $maxRadius + 28.0;
+            $lx = $cx + $labelDistance * cos($angle);
+            $ly = $cy + $labelDistance * sin($angle);
+
+            $cosVal = cos($angle);
+            $textAnchor = 'middle';
+            if ($cosVal > 0.2) {
+                $textAnchor = 'start';
+            } elseif ($cosVal < -0.2) {
+                $textAnchor = 'end';
+            }
+
+            $axes[] = [
+                'kode_cpl' => $item['kode_cpl'],
+                'formatted' => $item['formatted'],
+                'x2' => sprintf('%.2f', $axisX),
+                'y2' => sprintf('%.2f', $axisY),
+                'lx' => sprintf('%.2f', $lx),
+                'ly' => sprintf('%.2f', $ly),
+                'text_anchor' => $textAnchor,
+            ];
+
+            // Titik data capaian (clamped 0 - 100)
+            $capaianClamped = max(0.0, min(100.0, (float) $item['capaian']));
+            $dataR = $maxRadius * ($capaianClamped / 100.0);
+            $dx = $cx + $dataR * cos($angle);
+            $dy = $cy + $dataR * sin($angle);
+
+            $dataPolygonPoints[] = sprintf('%.2f,%.2f', $dx, $dy);
+            $dataCircles[] = [
+                'cx' => sprintf('%.2f', $dx),
+                'cy' => sprintf('%.2f', $dy),
+                'cpl' => $item['kode_cpl'],
+                'value' => $item['formatted'],
+            ];
+        }
+
+        return [
+            'width' => $width,
+            'height' => $height,
+            'cx' => $cx,
+            'cy' => $cy,
+            'levels' => $gridPolygons,
+            'axes' => $axes,
+            'polygon' => implode(' ', $dataPolygonPoints),
+            'circles' => $dataCircles,
+        ];
+    }
+}

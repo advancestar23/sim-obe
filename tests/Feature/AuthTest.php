@@ -136,14 +136,14 @@ test('dashboard displays admin menus for admin role (KF-AUTH-08, KF-AUTH-15)', f
         ->assertDontSee('Ambil Kelas (KRS)');
 });
 
-test('dashboard displays mahasiswa menus for mahasiswa role (KF-AUTH-08)', function () {
+test('dashboard displays mahasiswa menus for mahasiswa role (KF-AUTH-08, KF-PESERTA-12)', function () {
     $mhs = Pengguna::factory()->mahasiswa()->create();
 
     $this->actingAs($mhs)
         ->get('/')
         ->assertOk()
-        ->assertSee('Ambil Kelas (KRS)')
         ->assertSee('Rapor OBE')
+        ->assertDontSee('Ambil Kelas (KRS)')
         ->assertDontSee('Kelola Mahasiswa')
         ->assertDontSee('Kelola Dosen');
 });
@@ -247,5 +247,6 @@ test('student login always redirects to dashboard even if intended url was an ad
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Selamat Datang di Sistem Informasi Manajemen OBE')
-        ->assertSee('Ambil Kelas (KRS)');
+        ->assertSee('Rapor OBE')
+        ->assertDontSee('Ambil Kelas (KRS)');
 });
