@@ -1,0 +1,210 @@
+# Panduan Format Catatan Serah Terima (Untuk AI Selanjutnya)
+
+> **PETUNJUK BAGI AI / PENGEMBANG SELANJUTNYA:**  
+> Setiap kali menyelesaikan suatu tugas, perbaikan fitur, penyesuaian UI, atau pemecahan masalah dalam proyek ini, Anda **wajib mencatatkan dokumentasi serah terima** dengan format terstandar seperti di bawah ini. Tujuannya adalah menjaga rekam jejak keputusan teknis, arsitektur, masalah yang dihadapi, solusi yang diterapkan, serta bukti verifikasi pengujian agar sesi berikutnya memiliki konteks utuh.
+
+### Format Template Standar Catatan Serah Terima:
+```markdown
+# Catatan Serah Terima Sesi Pengerjaan — [Nama Modul / Topik Sesi]
+
+Tanggal: [Tanggal Bulan Tahun]  
+Topik: [Uraian singkat topik pengerjaan]  
+Status: Selesai (✅) / Dalam Proses (⏳)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+- [Poin per poin apa saja yang diubah, ditambahkan, atau disesuaikan]
+- [Cantumkan nama class, rute, atau path file utama yang dikerjakan]
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: [Judul Permasalahan]
+- **Masalah & Gejala:** [Deskripsi apa yang terjadi, error message yang muncul, atau perilaku yang tidak sesuai]
+- **Penyebab (Root Cause):** [Mengapa masalah tersebut bisa terjadi secara teknis]
+- **Solusi & Implementasi:** [Bagaimana masalah diselesaikan secara konkret beserta alasannya]
+
+### Kendala 2: ...
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+- **Pengujian Unit / Fitur:** [Contoh: `php artisan test --filter=...` -> X passed, Y assertions]
+- **Pengujian Seluruh Suite Aplikasi:** [Contoh: `php artisan test` -> 231 passed, 1058 assertions (100% passed)]
+- **Format Gaya Kode (Pint):** [Contoh: `./vendor/bin/pint --format agent` -> passed]
+
+---
+
+## 4. Daftar File yang Terlibat
+- **File Diubah:** `path/to/file`
+- **File Baru:** `path/to/file`
+- **File yang Tidak Diubah:** [Penegasan batasan scope]
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perintah commit dan push diserahkan kepada pengguna.*
+```
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Perapihan Validasi NIM/NIP, Alert Dinamis, & Favicon Aplikasi
+
+Tanggal: 24 November 2026  
+Topik: Validasi Panjang Minimal & Angka NIM/NIP, Resolusi Peringatan Alert Form Statis, dan Konsistensi Favicon Sistem  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Validasi Panjang Minimal dan Format Angka (Kelola Mahasiswa & Dosen):**
+   - **NIM Mahasiswa:** Menambahkan aturan validasi bahwa NIM wajib berupa angka (`regex:/^[0-9]+$/`), memiliki panjang minimal 12 digit (`min:12` sesuai standar NIM Universitas Trunojoyo Madura), dan maksimal 50 digit (`max:50` sesuai ERD V8).
+   - **NIP Dosen:** Menambahkan aturan validasi bahwa NIP wajib berupa angka (`regex:/^[0-9]+$/`), memiliki panjang minimal 15 digit (`min:15`), dan maksimal 20 digit (`max:20` sesuai ERD V8).
+   - Memperbarui komponen Livewire `Create` dan `Edit` pada modul Mahasiswa dan Dosen beserta pesan galat spesifiknya.
+   - Menyesuaikan placeholder contoh input pada view Blade menjadi format yang sesuai (`210411100001` untuk NIM dan `198001012005011001` untuk NIP).
+
+2. **Perbaikan Alert Validasi Form Menjadi Dinamis (Solusi A):**
+   - Menyesuaikan blok alert merah `@if ($errors->any())` di bagian atas formulir tambah dan edit Mahasiswa serta Dosen agar memeriksa konteks kesalahan secara cerdas.
+   - Jika kesalahan disebabkan oleh batas panjang minimal (`min`) atau format non-angka (`regex`), alert atas menampilkan pesan kesalahan sebenarnya secara langsung.
+   - Jika kesalahan disebabkan oleh data kosong (`required`) atau duplikasi email/NIM/NIP (`unique`), alert atas tetap menampilkan pesan gabungan standar PRD (aturan K-5).
+
+3. **Perbaikan dan Standardisasi Favicon Aplikasi (Opsi 1):**
+   - Membuat aset vektor modern `public/favicon.svg` bertema Akademik & OBE (topi toga kelulusan dengan rounded badge gradien biru `#1d72fe` - `#0a53be` dan pita/rumbai emas `#ffc107`).
+   - Mengganti file kosong `public/favicon.ico` (sebelumnya 0 byte) dengan file icon biner 32x32 piksel yang valid (351 bytes).
+   - Menambahkan tag `<link rel="icon">` secara eksplisit pada kedua layout aplikasi:
+     - `resources/views/layouts/app.blade.php` (seluruh halaman terautentikasi: Dashboard, Mahasiswa, Dosen, Pengguna, CPL, CPMK, Kelas, Nilai, Rapor, dll).
+     - `resources/views/layouts/guest.blade.php` (halaman Login).
+
+4. **Pengujian Otomatis (Feature Tests) & Penyelarasan Standar:**
+   - Menambahkan 4 skenario automated feature tests baru pada `tests/Feature/MahasiswaTest.php` dan `tests/Feature/DosenTest.php` untuk menguji penolakan panjang minimal dan karakter non-angka, serta memastikan alert yang ditampilkan tepat dan tidak kontradiktif.
+   - Memastikan seluruh pengujian (231 tests) lulus 100% dan kode diformat dengan Laravel Pint.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Tidak Ada Validasi Panjang Minimal dan Format Angka pada Input NIM dan NIP
+- **Masalah & Gejala:**
+  Pada form tambah dan edit Mahasiswa serta Dosen, memasukkan NIM atau NIP yang sangat pendek (misal: 1–3 karakter) atau mengandung huruf tetap berhasil lolos validasi dan tersimpan ke database.
+- **Penyebab (Root Cause):**
+  Rule validasi sebelumnya hanya:
+  - Mahasiswa: `'nim' => ['required', 'string', 'max:50', 'unique:mahasiswa,nim']`
+  - Dosen: `'nip' => ['required', 'string', 'max:20', 'unique:dosen,nip']`
+  Belum ada aturan `min` maupun aturan pembatasan karakter numerik.
+- **Solusi & Implementasi:**
+  1. Pada `app/Livewire/Mahasiswa/Create.php` dan `Edit.php`:
+     - Menambahkan aturan: `'regex:/^[0-9]+$/'`, `'min:12'`, `'max:50'`.
+     - Menambahkan pesan galat:
+       - `'nim.regex' => 'NIM hanya boleh berisi angka.'`
+       - `'nim.min' => 'NIM minimal 12 digit angka.'`
+  2. Pada `app/Livewire/Dosen/Create.php` dan `Edit.php`:
+     - Menambahkan aturan: `'regex:/^[0-9]+$/'`, `'min:15'`, `'max:20'`.
+     - Menambahkan pesan galat:
+       - `'nip.regex' => 'NIP hanya boleh berisi angka.'`
+       - `'nip.min' => 'NIP minimal 15 digit angka.'`
+  3. Memperbarui data uji di `tests/Feature/MahasiswaTest.php` yang sebelumnya menggunakan NIM 10 digit menjadi $\ge 12$ digit agar sesuai aturan domain baru.
+
+---
+
+### Kendala 2: Alert Box Merah Menampilkan 'Data tidak boleh kosong / email atau NIM/NIP sudah digunakan' Saat Validasi Panjang Gagal
+- **Masalah & Gejala:**
+  Ketika pengguna memasukkan NIM kurang dari 12 digit (misalnya 5 digit) atau NIP kurang dari 15 digit, alert merah di bagian atas formulir justru memunculkan peringatan:  
+  `"Data tidak boleh kosong / email atau NIP sudah digunakan"`.  
+  Hal ini membingungkan pengguna karena isian tersebut tidak kosong dan bukan duplikat.
+- **Penyebab (Root Cause):**
+  Pada file view Blade (`resources/views/livewire/mahasiswa/create.blade.php`, `edit.blade.php`, `resources/views/livewire/dosen/create.blade.php`, dan `edit.blade.php`), komponen alert box merah di-hardcode secara statis:
+  ```blade
+  @if ($errors->any())
+      <div class="alert alert-danger ...">
+          <div>Data tidak boleh kosong / email atau NIM sudah digunakan</div>
+      </div>
+  @endif
+  ```
+  Teks statis ini dibuat pada fase awal (aturan K-5 pada PRD) ketika sistem saat itu hanya menguji kondisi field kosong (`required`) atau duplikasi (`unique`). Ketika rule `min` atau `regex` gagal, `$errors->any()` bernilai `true`, sehingga alert statis tersebut tetap dipicu.
+- **Solusi & Implementasi (Solusi A):**
+  Mengubah isi teks alert merah menjadi dinamis berdasarkan konteks galat yang terjadi:
+  ```blade
+  @if ($errors->any())
+      <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+          <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+          <div>
+              @if ($errors->has('nim') && in_array($errors->first('nim'), ['NIM minimal 12 digit angka.', 'NIM hanya boleh berisi angka.']))
+                  {{ $errors->first('nim') }}
+              @elseif ($errors->has('email') && in_array($errors->first('email'), ['Format email tidak valid.', 'Email maksimal 50 karakter.']))
+                  {{ $errors->first('email') }}
+              @else
+                  Data tidak boleh kosong / email atau NIM sudah digunakan
+              @endif
+          </div>
+      </div>
+  @endif
+  ```
+  *(Logika serupa diterapkan untuk `nip` pada view Dosen)*.  
+  Hasil: Jika panjang/format tidak valid, pengguna langsung membaca pesan yang akurat di alert bagian atas, dan jika kosong/duplikat, pesan gabungan K-5 tetap tampil.
+
+---
+
+### Kendala 3: Favicon Inkonsisten (Sebagian Logo Laravel, Sebagian Kosong/Blank)
+- **Masalah & Gejala:**
+  Pada tab browser, di beberapa halaman muncul logo default Laravel, sementara di halaman lainnya icon tab browser kosong / bola dunia abu-abu (*blank*).
+- **Penyebab (Root Cause):**
+  1. File `public/favicon.ico` berukuran **0 byte (kosong/korup)**.
+  2. File layout aplikasi ([layouts/app.blade.php](file:///d:/coding/sim-obe/resources/views/layouts/app.blade.php) dan [layouts/guest.blade.php](file:///d:/coding/sim-obe/resources/views/layouts/guest.blade.php)) **tidak memiliki tag `<link rel="icon">`** di dalam elemen `<head>`.
+  3. Browser yang tidak menemukan tag icon HTML otomatis memanggil `GET /favicon.ico`. Karena filenya 0 byte, browser gagal merender icon sehingga tab menjadi kosong.
+  4. Namun pada halaman yang pernah memicu halaman bawaan Laravel (seperti exception page atau welcome page), browser menyimpan *cache* favicon Laravel untuk URL tersebut. Hal ini menciptakan kesan inkonsisten antar halaman.
+- **Solusi & Implementasi (Opsi 1):**
+  1. Membuat file vektor `public/favicon.svg` bertema Akademik & OBE (topi toga wisuda berlatar belakang badge gradien biru `#1d72fe` ke `#0a53be` dengan rumbai emas `#ffc107`).
+  2. Menghasilkan file biner `public/favicon.ico` 32x32 piksel yang valid (351 bytes) menggunakan ekstensi PHP GD.
+  3. Menambahkan tag favicon eksplisit di elemen `<head>` pada `layouts/app.blade.php` dan `layouts/guest.blade.php`:
+     ```html
+     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+     <link rel="alternate icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+     ```
+  Hasil: Seluruh halaman aplikasi (Login, Dashboard, dan seluruh modul) kini memiliki icon akademik yang seragam, tajam, dan tidak lagi mengandalkan cache bawaan Laravel.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+1. **Feature Tests Spesifik:**
+   - `MahasiswaTest`: **17 passed, 101 assertions** (100% passed).
+   - `DosenTest`: **17 passed, 101 assertions** (100% passed).
+   - `AuthTest`: **15 passed, 70 assertions** (100% passed).
+2. **Pengujian Menyeluruh Aplikasi (`php artisan test`):**
+   - **231 passed, 1058 assertions** (100% passed, 0 failed).
+3. **Format Standar Kode (`vendor/bin/pint --format agent`):**
+   - Lolos pemformatan standar Laravel Pint tanpa pelanggaran gaya kode.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/Mahasiswa/Create.php` (Validasi `regex`, `min:12`, `max:50`, dan pesan error)
+- `app/Livewire/Mahasiswa/Edit.php` (Validasi `regex`, `min:12`, `max:50`, dan pesan error)
+- `app/Livewire/Dosen/Create.php` (Validasi `regex`, `min:15`, `max:20`, dan pesan error)
+- `app/Livewire/Dosen/Edit.php` (Validasi `regex`, `min:15`, `max:20`, dan pesan error)
+- `resources/views/livewire/mahasiswa/create.blade.php` (Alert dinamis & placeholder 12 digit)
+- `resources/views/livewire/mahasiswa/edit.blade.php` (Alert dinamis & placeholder 12 digit)
+- `resources/views/livewire/dosen/create.blade.php` (Alert dinamis)
+- `resources/views/livewire/dosen/edit.blade.php` (Alert dinamis)
+- `resources/views/layouts/app.blade.php` (Deklarasi tag `<link rel="icon">`)
+- `resources/views/layouts/guest.blade.php` (Deklarasi tag `<link rel="icon">`)
+- `public/favicon.ico` (File biner icon 32x32 valid menggantikan file 0 byte)
+- `tests/Feature/MahasiswaTest.php` (Penyesuaian data uji & test penolakan min/regex)
+- `tests/Feature/DosenTest.php` (Test penolakan min/regex)
+
+### File Baru (*New Files*):
+- `public/favicon.svg` (Aset icon SVG vektor SIM OBE)
+- `docs/note 2.md` (Dokumen catatan serah terima sesi dan panduan format)
+
+### File yang TIDAK Diubah:
+- Database, skema migrasi, dan model Eloquent tetap utuh sesuai ERD V8.
+- Modul bisnis lainnya (Mata Kuliah, CPL, CPMK, Sub-CPMK, Kelas, Peserta Kelas, Nilai, Rapor OBE) tidak disentuh.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

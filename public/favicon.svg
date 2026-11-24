@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d72fe"/>
+      <stop offset="100%" stop-color="#0a53be"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Rounded Badge -->
+  <rect width="64" height="64" rx="14" fill="url(#grad)"/>
+  
+  <!-- Graduation Cap (Top Diamond) -->
+  <polygon points="32,15 56,26 32,37 8,26" fill="#ffffff"/>
+  
+  <!-- Skullcap Base -->
+  <path d="M18,32.5 L18,43 C18,47.5 24,51 32,51 C40,51 46,47.5 46,43 L46,32.5 L32,39 Z" fill="#f0f4f9"/>
+  
+  <!-- Golden Ribbon on Cap -->
+  <path d="M18,41 C24,44.5 40,44.5 46,41" stroke="#ffc107" stroke-width="2" fill="none"/>
+  
+  <!-- Tassel String and Hanging Drop -->
+  <path d="M50,27 L53,37 L51,45" stroke="#ffd13b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <circle cx="51" cy="46" r="2.2" fill="#ffc107"/>
+</svg>
