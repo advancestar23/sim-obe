@@ -23,7 +23,7 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | 06 | Kelola CPMK (+ pemetaan CPL, + asesmen) | ✅ | Selesai; migrasi cpmk & asesmen, Livewire index/create/edit/dosen-index, auto-code CPMK, asesmen & bobot, dialog hapus, dan 22 tes |
 | 07 | Kelola Sub-CPMK (indikator saja) | ✅ | Selesai; migrasi sub_cpmk, Livewire index/create/edit, dialog hapus permanen & soft delete, dan 22 tes |
 | 08 | Kelola Kelas (buka kelas & tugaskan dosen) | ✅ | Selesai; migrasi tabel kelas, Livewire index/create/edit, validasi nama unik per MK, bentrok jadwal dosen, dialog hapus, dan 25 tes |
-| 09 | Ambil Kelas (KRS) | ⬜ | |
+| 09 | Kelola Peserta Kelas (pengganti KRS) | ✅ | Selesai; migrasi tabel kuliah, Livewire index/create, validasi semester & atomik NIM, daftar ulang, dialog hapus, dan 21 tes |
 | 10 | Input Nilai Evaluasi | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; bergantung 06 dan 09; ERD V8 tersedia |
 | 11 | Laporan OBE / Rapor | ⬜ | Ditahan: ditunda (rumus capaian belum diputuskan) |
 
@@ -125,10 +125,24 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Tes (25 passed, 110 assertions; suite total 175 passed, 802 assertions)
 - [x] Spec dan use case sudah sesuai hasil akhir
 
+### 09 Kelola Peserta Kelas
+- [x] Migrasi & model (`kuliah`, `id_kuliah` PK, `id_kelas` FK, `id_mhs` FK, `semester` VARCHAR(20), `status_krs` VARCHAR(15), tanpa timestamps)
+- [x] Halaman daftar Dosen Pengampu + dropdown pilih Kelas diampu (auto-select kelas pertama) + tabel peserta + pencarian (NIM/Nama) + sorting + pagination
+- [x] Tambah Peserta: form dengan textbox daftar NIM (pemisah koma/baris baru, tanpa batas jumlah) dan isian semester (format baku TTTT/TTTT Ganjil/Genap, tahun awal berjalan ± 1, normalisasi huruf besar-kecil)
+- [x] Validasi atomik kolektif: tolak seluruh simpan jika NIM tidak ditemukan, akun nonaktif, sudah terdaftar aktif (`submitted`) di kelas ini maupun di kelas lain pada MK yang sama, atau ganda dalam input
+- [x] Daftar ulang: NIM yang sebelumnya berstatus `dibatalkan` diaktifkan kembali menjadi `submitted` dan `semester` diperbarui tanpa membuat baris baru
+- [x] Hapus Peserta: cek nilai pada `nilai_asesmen` (tanpa nilai = hapus permanen; ada nilai = status diubah menjadi `dibatalkan`)
+- [x] Filter status: daftar peserta hanya menampilkan baris `status_krs` = `submitted`; baris `dibatalkan` disembunyikan
+- [x] Hak akses sesuai aktor: hanya Dosen Pengampu pada kelas miliknya; Dosen lain, Admin, Mahasiswa, Guest ditolak
+- [x] Sidebar: menu "Kelola Peserta Kelas" otomatis untuk Dosen Pengampu; menu "Ambil Kelas (KRS)" pada Mahasiswa dihapus (KF-PESERTA-12)
+- [x] Integrasi data terkait (K-9): Mahasiswa tertahan nonaktif jika memiliki riwayat kuliah; Kelas tertahan jika memiliki riwayat kuliah
+- [x] Tes (22 passed, 87 assertions; suite total 198 passed, 892 assertions)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
 
 ## Catatan & masalah terbuka
-- [2026-11-13] Migration per fitur (K-9). Pengecekan data terkait ditunda: Kelola Mahasiswa → `kuliah` (tambahkan saat fitur 09 selesai). Pengecekan Kelola Dosen → `matakuliah` (fitur 05) dan `kelas` (fitur 08) telah selesai diimplementasikan dan diuji.
+- [2026-11-13] Migration per fitur (K-9). Pengecekan data terkait: Kelola Mahasiswa → `kuliah` (fitur 09) telah selesai diimplementasikan dan diuji. Pengecekan Kelola Dosen → `matakuliah` (fitur 05) dan `kelas` (fitur 08) telah selesai diimplementasikan dan diuji.
 - [2026-11-14] ERD V8 tersedia dan disetujui pembimbing menurut Jaymin (Revisi - 14). Nama kolom mengikuti V8: `dosen.nip` VARCHAR(20) (fitur 02) dan `pengguna.is_active` (fitur 00, 03). Ejaan ERD V8 dipertahankan: `id_dosen_kordinator`, `nama_kls`.
 - [2026-11-14] Perubahan bobot ke asesmen mencakup fitur 06, 07, dan 10 (PRD bagian 11). Migration `asesmen` dan `nilai_asesmen` dibuat saat fitur itu dikerjakan (K-9). `asesmen.teknik_penilaian` = ENUM(tugas,quiz,uts,uas) sementara (MA-03). UNIQUE: `asesmen` (`kode_cpmk`, `teknik_penilaian`), `nilai_asesmen` (`id_asesmen`, `id_kuliah`). Fitur 11 ditahan.
 - [2026-11-13] KC-08 dan KC-15 (ubah bobot asesmen bernilai, dialog konfirmasi) baru bisa diuji setelah fitur 10 dan `nilai_asesmen` ada. KV-01 (penetapan di awal tahun ajaran) adalah konvensi proses, tidak ada fitur kunci.

@@ -3,13 +3,14 @@
 use App\Livewire\Mahasiswa\Create;
 use App\Livewire\Mahasiswa\Edit;
 use App\Livewire\Mahasiswa\Index;
+use App\Models\Dosen;
+use App\Models\Kelas;
+use App\Models\Kuliah;
 use App\Models\Mahasiswa;
+use App\Models\Matakuliah;
 use App\Models\Pengguna;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -254,15 +255,29 @@ test('delete student without related history permanently deletes student and use
 
 test('delete student with related history soft deletes by setting is_active to false (KF-MHS-11)', function () {
     $mhs = Mahasiswa::factory()->create();
+    $dosenUser = Pengguna::factory()->dosen()->create();
+    $dosen = Dosen::factory()->create(['id_pengguna' => $dosenUser->id_pengguna]);
+    $mk = Matakuliah::create([
+        'kode_mk' => 'MK88',
+        'nama_mk' => 'Test MK Mhs',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    $kelas = Kelas::create([
+        'kode_mk' => $mk->kode_mk,
+        'id_dosen' => $dosen->id_dosen,
+        'nama_kls' => 'A',
+        'ruangan' => 'R1',
+        'hari' => 'Senin',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:00:00',
+    ]);
 
-    // Buat tabel dummy kuliah untuk mensimulasikan data terkait
-    Schema::create('kuliah', function (Blueprint $table) {
-        $table->increments('id_kuliah');
-        $table->unsignedInteger('id_mhs');
-    });
-
-    DB::table('kuliah')->insert([
+    Kuliah::create([
+        'id_kelas' => $kelas->id_kelas,
         'id_mhs' => $mhs->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
     ]);
 
     $this->actingAs($this->admin);
@@ -276,6 +291,4 @@ test('delete student with related history soft deletes by setting is_active to f
     // Data tetap ada, akun pengguna dinonaktifkan
     expect(Mahasiswa::find($mhs->id_mhs))->not->toBeNull()
         ->and($mhs->pengguna->is_active)->toBeFalse();
-
-    Schema::dropIfExists('kuliah');
 });

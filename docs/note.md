@@ -862,3 +862,126 @@ Pada sesi ini, telah diselesaikan implementasi **Fitur 08: Kelola Kelas** secara
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan (Fitur 09: Kelola Peserta Kelas)
+
+Tanggal: 23 November 2026 (Diperbarui: 24 November 2026)  
+Tugas: Implementasi Fitur 09 (Kelola Peserta Kelas - Pengganti KRS) & Migrasi Tabel `kuliah`  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan Implementasi
+
+Pada sesi ini, telah diselesaikan implementasi **Fitur 09: Kelola Peserta Kelas** secara penuh sesuai PRD `docs/fitur/09-kelola-peserta-kelas.md`, use case `docs/use case/09-kelola-peseta-kelas.md`, arsitektur BCE (Boundary-Control-Entity), dan aturan domain `AGENTS.md`.
+
+### A. Skema Basis Data & Entitas (Entity «entity»)
+1. **Migrasi `kuliah` (`2026_11_23_000011_create_kuliah_table.php`):**
+   - Kolom: `id_kuliah` INT AUTO_INCREMENT PK, `id_kelas` INT UNSIGNED FK (merujuk ke `kelas.id_kelas`), `id_mhs` INT UNSIGNED FK (merujuk ke `mahasiswa.id_mhs`), `semester` VARCHAR(20) (sesuai Revisi - 7), `status_krs` VARCHAR(15) default `'submitted'`.
+   - Tanpa timestamps (`created_at` / `updated_at`), tanpa `deleted_at`.
+2. **Model `Kuliah` (`app/Models/Kuliah.php`):**
+   - Relasi: `kelas(): BelongsTo` dan `mahasiswa(): BelongsTo`.
+   - Scopes: `scopeSubmitted()` dan `scopeDibatalkan()`.
+   - Helper methods:
+     - `hasNilai(): bool`: Memeriksa apakah baris perkuliahan telah memiliki data evaluasi di `nilai_asesmen` secara aman menggunakan `Schema::hasTable`.
+     - `findByMahasiswaAndKelas(int $idMhs, int $idKelas): ?Kuliah`: Pencarian baris entitas peserta kelas.
+3. **Pembaruan Model `Kelas` & `Mahasiswa`:**
+   - Menambahkan relasi `kuliah(): HasMany` dan `pesertaSubmitted(): HasMany` pada `Kelas.php`.
+   - Menambahkan relasi `kuliah(): HasMany` pada `Mahasiswa.php`.
+4. **Factory `KuliahFactory` (`database/factories/KuliahFactory.php`):**
+   - Blueprint seeder dummy untuk pengujian otomatis.
+
+### B. Komponen Kontrol (Control «control»)
+1. **`app/Livewire/PesertaKelas/Index.php`:**
+   - Otorisasi ketat Dosen Pengampu: Dosen hanya dapat mengelola kelas miliknya (`kelas.id_dosen = auth()->user()->dosen->id_dosen`). Admin, Mahasiswa, dan Guest ditolak di sisi server.
+   - Dropdown pilih kelas yang diampu: format `{kode_mk} - {nama_kls} ({nama_mk})` dengan auto-select kelas pertama jika belum dipilih.
+   - Filter daftar peserta: hanya menampilkan baris berstatus `submitted` (KF-PESERTA-09). Baris `dibatalkan` disembunyikan.
+   - Sorting tabel (NIM, Nama Mahasiswa, Semester), live search pencarian (NIM / Nama), dan pagination Bootstrap.
+   - Aksi hapus peserta bercabang (KF-PESERTA-08):
+     - Tanpa nilai di `nilai_asesmen`: dihapus permanen (`delete()`) dengan flash alert `'Data berhasil dihapus permanen'`.
+     - Sudah bernilai: status diubah menjadi `'dibatalkan'` (nilai tetap utuh tersimpan) dengan flash alert `'Peserta memiliki nilai, status diubah menjadi dibatalkan'`.
+2. **`app/Livewire/PesertaKelas/Create.php`:**
+   - Parameter `kelas` terkunci pada query string dan divalidasi kepemilikannya oleh dosen yang login.
+   - Isian semester otomatis terisi dengan semester terakhir yang pernah diketik dosen (KF-PESERTA-03 (e)).
+   - Parsing daftar NIM: mendukung pemisah baris baru (Enter) maupun tanda koma (`,`), spasi di sekitar NIM diabaikan, tanpa batas jumlah NIM (KF-PESERTA-02).
+   - Validasi semester baku (KF-PESERTA-03):
+     - Format: `TTTT/TTTT Ganjil` atau `TTTT/TTTT Genap` (case-insensitive, disimpan Title Case).
+     - Tahun akhir = tahun awal + 1.
+     - Tahun awal harus berada dalam rentang tahun berjalan server $\pm 1$.
+   - Validasi atomik kolektif (KF-PESERTA-05):
+     - Deteksi data kosong (`'Data tidak boleh kosong'`).
+     - Deteksi NIM ganda di dalam textarea input (`'NIM ganda dalam daftar: [daftar NIM]'`).
+     - Deteksi NIM tidak terdaftar di database `mahasiswa` (`'NIM tidak ditemukan: [daftar NIM]'`).
+     - Deteksi akun mahasiswa nonaktif (`'Akun mahasiswa nonaktif: [daftar NIM]'`).
+     - Deteksi NIM yang sudah aktif terdaftar di kelas ini (`'NIM sudah terdaftar di kelas ini: [daftar NIM]'`).
+     - Deteksi NIM yang sudah aktif terdaftar di kelas lain pada mata kuliah yang sama (`'NIM sudah terdaftar pada kelas lain di mata kuliah ini: [daftar NIM]'`).
+     - Jika ada salah satu NIM bermasalah, seluruh penyimpanan dibatalkan (0 baris tersimpan).
+   - Logika Daftar Ulang (KF-PESERTA-07): NIM yang sebelumnya berstatus `dibatalkan` pada kelas yang sama tidak membuat baris baru, melainkan diaktifkan kembali menjadi `submitted` dan semesternya diperbarui.
+   - Transaksi penyimpanan atomik (`DB::transaction`) dan pengalihan ke daftar peserta dengan flash alert `'Data berhasil disimpan'`.
+
+### C. Tampilan & Antarmuka (Boundary «boundary»)
+1. **`resources/views/livewire/peserta-kelas/index.blade.php`:**
+   - Header aksi "Tambah Peserta", dropdown pemilihan kelas diampu dengan kartu informasi jadwal dan ruangan.
+   - Toolbar entries dan pencarian NIM / Nama.
+   - Tabel peserta dengan kolom: NIM, Nama Mahasiswa, Semester, dan tombol Hapus outline berikon tempat sampah.
+   - Dialog konfirmasi modal hapus terpusat dengan teks persis PRD: `'Yakin ingin menghapus peserta ini dari kelas?'`.
+2. **`resources/views/livewire/peserta-kelas/create.blade.php`:**
+   - Tautan kembali ke daftar peserta di bawah header.
+   - Header kartu informasi mata kuliah dan kelas yang sedang ditambahkan.
+   - Textarea daftar NIM dengan petunjuk pemisah koma/enter dan input semester ber-placeholder format baku.
+   - Tombol Batal dan Simpan.
+3. **`resources/views/layouts/app.blade.php` & `routes/web.php`:**
+   - Mendaftarkan rute `peserta-kelas.index` dan `peserta-kelas.create` di bawah middleware `['auth', 'role:dosen']`.
+   - Menambahkan menu sidebar "Kelola Peserta Kelas" otomatis untuk Dosen Pengampu.
+   - Menghapus menu "Ambil Kelas (KRS)" pada Mahasiswa sesuai aturan KF-PESERTA-12.
+
+---
+
+## 2. Hasil Pengujian & Kualitas Kode
+
+1. **Pengujian Modul Kelola Peserta Kelas (`tests/Feature/PesertaKelasTest.php`):**
+   - 22 automated feature tests mencakup otorisasi RBAC (Dosen Pengampu vs Dosen lain/Admin/Mahasiswa/Guest), filter kelas diampu, form tambah, format semester baku & rentang tahun $\pm 1$, normalisasi huruf besar-kecil, validasi atomik kolektif (NIM ganda, NIM tidak ditemukan, akun nonaktif, NIM sudah terdaftar di kelas ini, NIM sudah terdaftar di kelas lain pada MK yang sama), simpan atomik multi-NIM pemisah koma/enter, logika daftar ulang re-aktivasi status `dibatalkan`, dialog konfirmasi hapus, hapus permanen vs `dibatalkan` saat bernilai, dan integrasi K-9 (Mahasiswa & Kelas).
+   - Hasil: **22 passed, 87 assertions**.
+2. **Pengujian Seluruh Modul Aplikasi (`php artisan test`):**
+   - Seluruh 198 tes pada test suite aplikasi lulus 100% (**198 passed, 892 assertions**).
+   - Pengujian dijalankan terisolasi pada database `sim_obe_testing`.
+   - **Database development (`sim_obe`) utuh dan TIDAK dilakukan migrasi refresh/reset.**
+3. **Migrasi Database Development:**
+   - Mengeksekusi `php artisan migrate` (hanya menjalankan migrasi baru `create_kuliah_table`) ke database development `sim_obe`.
+4. **Format Kode:**
+   - Diformat rapi menggunakan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
+
+---
+
+## 3. Status Integrasi Antar-Fitur & Ketergantungan (K-9)
+
+1. **Integrasi dengan Fitur 01 (Kelola Mahasiswa):**
+   - Pengecekan riwayat kuliah pada `Mahasiswa::hasRiwayatKuliah()` dan `Mahasiswa::getJumlahKrs()` kini telah aktif penuh secara nyata terhadap tabel `kuliah`. Mahasiswa yang sudah terdaftar sebagai peserta kelas otomatis tertahan saat akan dihapus (akun dinonaktifkan/soft-delete, bukan hapus permanen).
+2. **Integrasi dengan Fitur 08 (Kelola Kelas):**
+   - Proteksi penghapusan kelas yang sudah memiliki peserta KRS (`Kelas::isDipakai()`) kini telah aktif penuh secara nyata terhadap tabel `kuliah`. Kelas yang sudah memiliki peserta ditolak dihapus dengan alert peringatan.
+3. **Integrasi dengan Fitur 10 (Input Nilai Evaluasi):**
+   - Tabel `kuliah` dengan kolom `id_kuliah` dan `status_krs = 'submitted'` kini telah tersedia untuk menjadi sumber peserta dan foreign key pada modul Input Nilai Evaluasi (Fitur 10).
+   - Aturan validasi satu kelas per mata kuliah menjamin setiap mahasiswa hanya memiliki satu rekam perkuliahan aktif per mata kuliah, mencegah ambiguitas nilai evaluasi pada Fitur 10.
+
+---
+
+## 4. Pembaruan Validasi Tambahan: Pembatasan 1 Mahasiswa per Mata Kuliah
+
+Tanggal: 24 November 2026  
+Penyesuaian: Menambahkan aturan validasi atomik bahwa mahasiswa hanya dapat terdaftar pada 1 kelas aktif per mata kuliah.
+
+1. **Aturan Baru:**
+   - Saat Dosen Pengampu mendaftarkan NIM ke kelas, sistem memeriksa apakah NIM tersebut sudah berstatus `submitted` di kelas lain yang memiliki `kode_mk` yang sama.
+   - Jika ditemukan, seluruh simpan dibatalkan dan menampilkan pesan error baku:
+     `'NIM sudah terdaftar pada kelas lain di mata kuliah ini: [daftar NIM]'`.
+2. **Pembaruan Komponen & Pengujian:**
+   - Ditambahkan pada `App\Livewire\PesertaKelas\Create.php`.
+   - Ditambahkan pengujian automated test pada `tests/Feature/PesertaKelasTest.php` (`validasi atomik menolak jika mahasiswa sudah terdaftar aktif di kelas lain pada mata kuliah yang sama`).
+   - Hasil pengujian: Modul Peserta Kelas lulus **22 passed, 87 assertions**; Seluruh suite aplikasi lulus **198 passed, 892 assertions**.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

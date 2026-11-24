@@ -1,11 +1,7 @@
 # PRD Modul: Fitur 09 Kelola Peserta Kelas (menggantikan Ambil Kelas / KRS)
-- **Status: PARSIAL, versi 0.5, tanggal 2026-11-23.** Dasar: UC V5 + Revisi - 5 + Revisi - 6 (UC belum digambar ulang; deskripsi UC dibuat di waktu lain), ERD V8, PRD Induk, dan PRD fitur 10 sebagai pola.
-- **Aturan untuk AI agent:** jangan menambah fitur, kolom, tabel, atau aturan di luar dokumen ini. Butir **PERLU DIISI** belum diputuskan; hentikan dan tanyakan. Tidak ada tabel baru: migration `kuliah` dibuat di fitur ini (K-9) sesuai ERD V8 dengan satu perubahan, `semester` VARCHAR(20) (Revisi - 7).
-- Fitur ini menggantikan "Ambil Kelas (KRS)" oleh Mahasiswa. Mahasiswa tidak lagi punya aksi KRS. Slug berkas sementara: `fitur/09-kelola-peserta-kelas` (sebelumnya `09-ambil-kelas-krs`).
-
 ## 1. Tujuan
 Dosen Pengampu MK mendaftarkan mahasiswa ke kelas yang diampunya dengan mengetik daftar NIM ke textbox, dan menghapus peserta dari kelas itu [Log Revisi - 6]. Mahasiswa yang terdaftar langsung menjadi peserta tanpa konfirmasi.
-[UC: Kelola Peserta Kelas, **deskripsi UC belum ada**, PERLU DIISI Jaymin di waktu lain]
+[UC: docs/usecase/09-kelola-peserta-kelas.md]
 
 ## 2. Aktor dan hak akses
 Dosen Pengampu MK adalah aktor utama; Dosen Koordinator MK mewarisi (generalisasi UC V5). Satu aturan akses: dosen yang login hanya mengelola kelas dengan `kelas.id_dosen` = dosen itu, baik ia koordinator MK maupun bukan [Log Revisi - 6 #2; Jaymin]. Menu "Kelola Peserta Kelas" muncul otomatis bagi dosen yang tercatat di `kelas.id_dosen` (pola fitur 00). Admin dan Mahasiswa tidak punya akses; ditolak di sisi server.
@@ -17,7 +13,7 @@ Dosen Pengampu MK adalah aktor utama; Dosen Koordinator MK mewarisi (generalisas
 | KF-PESERTA-02 | Form Tambah Peserta: satu textbox berisi daftar NIM dan satu isian `semester`. NIM dipisah baris baru atau koma (keduanya diterima); spasi di sekitar NIM diabaikan. Tidak ada batas jumlah NIM per simpan | [Log Revisi - 6 #1, #3, #8] [default Jaymin: pemisah] [Jaymin: tanpa batas] | Input "A, B" dan "A⏎B" menghasilkan dua NIM |
 | KF-PESERTA-03 | `semester` diketik dosen dengan format baku `TTTT/TTTT Ganjil` atau `TTTT/TTTT Genap` (mis. `2026/2027 Ganjil`, 16 karakter). Aturan (disetujui Jaymin; (d) diubah oleh Jaymin): (a) huruf besar-kecil diterima dan disimpan dalam bentuk baku; (b) tahun akhir = tahun awal + 1; (c) hanya Ganjil dan Genap; (d) **tahun awal harus berada dalam rentang tahun berjalan ± 1** (tahun berjalan diambil dari tanggal server; pada 2026, tahun awal 2025 sampai 2027 diterima); (e) isian langsung berisi semester terakhir yang diketik dosen dan boleh diubah. Satu nilai semester berlaku untuk semua NIM pada satu simpan. Kolom `kuliah.semester` diperlebar menjadi VARCHAR(20) | [Log Revisi - 7] [ERD V8 direvisi: kuliah] | Pada tahun berjalan 2026: `2026/2027 Ganjil` dan `2025/2026 Genap` diterima dan tersimpan utuh; `2026/2028 Ganjil`, `2026/2027 Pendek`, `2062/2063 Ganjil`, `2023/2024 Ganjil`, dan kosong ditolak |
 | KF-PESERTA-04 | Simpan membuat satu baris `kuliah` per NIM: `id_kelas`, `id_mhs`, `semester`, `status_krs` = `submitted`. Mahasiswa langsung terdaftar, tanpa konfirmasi | [Log Revisi - 6 #1, #3] [ERD: kuliah] | N NIM valid menghasilkan N baris `submitted` |
-| KF-PESERTA-05 | **Simpan atomik** (pola KN-17). Bila satu NIM bermasalah, seluruh simpan ditolak, tidak ada baris tersimpan, dan pesan menyebut NIM yang bermasalah. NIM bermasalah: (a) tidak ditemukan di `mahasiswa.nim`; (b) sudah menjadi peserta aktif (`submitted`) di kelas itu; (c) akun `pengguna.is_active` = false; (d) ganda di dalam input yang sama (disetujui Jaymin) | [Log Revisi - 6 #4] [KN-17] | Satu NIM salah di antara 10 NIM valid: 0 baris tersimpan |
+| KF-PESERTA-05 | **Simpan atomik** (pola KN-17). Bila satu NIM bermasalah, seluruh simpan ditolak, tidak ada baris tersimpan, dan pesan menyebut NIM yang bermasalah. NIM bermasalah: (a) tidak ditemukan di `mahasiswa.nim`; (b) sudah menjadi peserta aktif (`submitted`) di kelas itu; (c) akun `pengguna.is_active` = false; (d) ganda di dalam input yang sama (disetujui Jaymin); (e) sudah terdaftar aktif (`submitted`) di kelas lain pada mata kuliah yang sama | [Log Revisi - 6 #4] [KN-17] | Satu NIM salah di antara 10 NIM valid: 0 baris tersimpan |
 | KF-PESERTA-06 | Cek duplikat dilakukan di aplikasi, karena ERD V8 tidak punya UNIQUE (`id_kelas`, `id_mhs`) | [ERD V8] [Log Revisi - 6] | Tidak ada dua baris `kuliah` aktif untuk (`id_kelas`, `id_mhs`) yang sama |
 | KF-PESERTA-07 | **Daftar ulang:** NIM yang baris `kuliah`-nya berstatus `dibatalkan` pada kelas yang sama tidak membuat baris baru; baris lama diaktifkan kembali (`status_krs` = `submitted`) dan `semester` diperbarui sesuai input | [Log Revisi - 6 #6; disetujui Jaymin] | Tidak ada baris ganda setelah daftar ulang |
 | KF-PESERTA-08 | **Hapus peserta** (konfirmasi Ya/Tidak): bila mahasiswa belum punya `nilai_asesmen` pada baris `kuliah` itu → hapus permanen; bila sudah punya → `status_krs` diubah menjadi `dibatalkan` (nilai tetap tersimpan, tidak ada `deleted_at`) | [Log Revisi - 6 #5] [KC-08, KC-18 sebagai pola] | Tanpa nilai: baris hilang. Bernilai: baris ada, status `dibatalkan` |
@@ -45,6 +41,7 @@ Rujukan Class Diagram (tertunda): `Kelas.tambahMahasiswa(id_mhs)`, `Kelas.hapusM
 | Tahun semester di luar tahun berjalan ± 1 | 'Tahun semester harus dalam rentang tahun berjalan ± 1' |
 | NIM tidak ditemukan | 'NIM tidak ditemukan: [daftar NIM]' |
 | NIM sudah terdaftar di kelas | 'NIM sudah terdaftar di kelas ini: [daftar NIM]' |
+| NIM sudah terdaftar di kelas lain pada MK yang sama | 'NIM sudah terdaftar pada kelas lain di mata kuliah ini: [daftar NIM]' |
 | NIM akun nonaktif | 'Akun mahasiswa nonaktif: [daftar NIM]' |
 | NIM ganda dalam input | 'NIM ganda dalam daftar: [daftar NIM]' |
 | Tambah berhasil | 'Data berhasil disimpan' |

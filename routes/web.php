@@ -24,6 +24,8 @@ use App\Livewire\MataKuliah\Index as MataKuliahIndex;
 use App\Livewire\Pengguna\Create as PenggunaCreate;
 use App\Livewire\Pengguna\Edit as PenggunaEdit;
 use App\Livewire\Pengguna\Index as PenggunaIndex;
+use App\Livewire\PesertaKelas\Create as PesertaKelasCreate;
+use App\Livewire\PesertaKelas\Index as PesertaKelasIndex;
 use App\Livewire\SubCpmk\Create as SubCpmkCreate;
 use App\Livewire\SubCpmk\Edit as SubCpmkEdit;
 use App\Livewire\SubCpmk\Index as SubCpmkIndex;
@@ -88,6 +90,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/', SubCpmkIndex::class)->name('index');
         Route::get('/tambah', SubCpmkCreate::class)->name('create');
         Route::get('/{subcpmk}/edit', SubCpmkEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:dosen')->prefix('peserta-kelas')->name('peserta-kelas.')->group(function () {
+        Route::get('/', PesertaKelasIndex::class)->name('index');
+        Route::get('/tambah', PesertaKelasCreate::class)->name('create');
     });
 
     Route::post('/logout', function (Request $request) {
