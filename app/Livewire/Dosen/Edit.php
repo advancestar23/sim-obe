@@ -38,7 +38,7 @@ class Edit extends Component
     {
         return [
             'nama_dosen' => ['required', 'string', 'max:100'],
-            'nip' => ['required', 'string', 'max:20', 'unique:dosen,nip,'.$this->dosenId.',id_dosen'],
+            'nip' => ['required', 'string', 'regex:/^[0-9]+$/', 'min:15', 'max:20', 'unique:dosen,nip,'.$this->dosenId.',id_dosen'],
             'email' => ['required', 'string', 'email', 'max:50', 'unique:pengguna,username,'.$this->penggunaId.',id_pengguna'],
         ];
     }
@@ -49,6 +49,8 @@ class Edit extends Component
             'nama_dosen.required' => 'Nama dosen wajib diisi.',
             'nama_dosen.max' => 'Nama dosen maksimal 100 karakter.',
             'nip.required' => 'NIP wajib diisi.',
+            'nip.regex' => 'NIP hanya boleh berisi angka.',
+            'nip.min' => 'NIP minimal 15 digit angka.',
             'nip.max' => 'NIP maksimal 20 karakter.',
             'nip.unique' => 'NIP sudah digunakan.',
             'email.required' => 'Email wajib diisi.',

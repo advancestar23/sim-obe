@@ -27,7 +27,7 @@ class Create extends Component
     {
         return [
             'nama_dosen' => ['required', 'string', 'max:100'],
-            'nip' => ['required', 'string', 'max:20', 'unique:dosen,nip'],
+            'nip' => ['required', 'string', 'regex:/^[0-9]+$/', 'min:15', 'max:20', 'unique:dosen,nip'],
             'email' => ['required', 'string', 'email', 'max:50', 'unique:pengguna,username'],
         ];
     }
@@ -38,6 +38,8 @@ class Create extends Component
             'nama_dosen.required' => 'Nama dosen wajib diisi.',
             'nama_dosen.max' => 'Nama dosen maksimal 100 karakter.',
             'nip.required' => 'NIP wajib diisi.',
+            'nip.regex' => 'NIP hanya boleh berisi angka.',
+            'nip.min' => 'NIP minimal 15 digit angka.',
             'nip.max' => 'NIP maksimal 20 karakter.',
             'nip.unique' => 'NIP sudah digunakan.',
             'email.required' => 'Email wajib diisi.',

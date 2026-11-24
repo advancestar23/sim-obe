@@ -38,7 +38,7 @@ class Edit extends Component
     {
         return [
             'nama_mhs' => ['required', 'string', 'max:100'],
-            'nim' => ['required', 'string', 'max:50', 'unique:mahasiswa,nim,'.$this->mahasiswaId.',id_mhs'],
+            'nim' => ['required', 'string', 'regex:/^[0-9]+$/', 'min:12', 'max:50', 'unique:mahasiswa,nim,'.$this->mahasiswaId.',id_mhs'],
             'email' => ['required', 'string', 'email', 'max:50', 'unique:pengguna,username,'.$this->penggunaId.',id_pengguna'],
         ];
     }
@@ -49,6 +49,8 @@ class Edit extends Component
             'nama_mhs.required' => 'Nama lengkap wajib diisi.',
             'nama_mhs.max' => 'Nama lengkap maksimal 100 karakter.',
             'nim.required' => 'NIM wajib diisi.',
+            'nim.regex' => 'NIM hanya boleh berisi angka.',
+            'nim.min' => 'NIM minimal 12 digit angka.',
             'nim.max' => 'NIM maksimal 50 karakter.',
             'nim.unique' => 'NIM sudah digunakan.',
             'email.required' => 'Email wajib diisi.',

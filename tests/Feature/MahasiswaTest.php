@@ -159,7 +159,7 @@ test('create validation fails when fields are empty (KF-MHS-03, K-5)', function 
 
 test('create validation fails when NIM or email already exists (KF-MHS-03, K-5)', function () {
     $existing = Mahasiswa::factory()->create([
-        'nim' => '2024010055',
+        'nim' => '202401000055',
     ]);
     $existingEmail = $existing->pengguna->username;
 
@@ -167,7 +167,7 @@ test('create validation fails when NIM or email already exists (KF-MHS-03, K-5)'
 
     Livewire::test(Create::class)
         ->set('nama_mhs', 'Siswa Baru')
-        ->set('nim', '2024010055')
+        ->set('nim', '202401000055')
         ->set('email', $existingEmail)
         ->call('save')
         ->assertHasErrors(['nim', 'email'])
@@ -176,12 +176,36 @@ test('create validation fails when NIM or email already exists (KF-MHS-03, K-5)'
     expect(Mahasiswa::count())->toBe(1);
 });
 
+test('create validation fails when NIM is less than 12 digits or contains non-numeric characters', function () {
+    $this->actingAs($this->admin);
+
+    // Kurang dari 12 digit
+    Livewire::test(Create::class)
+        ->set('nama_mhs', 'Mahasiswa Pendek')
+        ->set('nim', '12345678901')
+        ->set('email', 'pendek@sim-obe.ac.id')
+        ->call('save')
+        ->assertHasErrors(['nim' => 'min'])
+        ->assertSee('NIM minimal 12 digit angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIM sudah digunakan');
+
+    // Bukan angka
+    Livewire::test(Create::class)
+        ->set('nama_mhs', 'Mahasiswa Huruf')
+        ->set('nim', '20240100000A')
+        ->set('email', 'huruf@sim-obe.ac.id')
+        ->call('save')
+        ->assertHasErrors(['nim' => 'regex'])
+        ->assertSee('NIM hanya boleh berisi angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIM sudah digunakan');
+});
+
 test('student is created atomically with user account (KF-MHS-04, KF-MHS-05, KF-MHS-06)', function () {
     $this->actingAs($this->admin);
 
     Livewire::test(Create::class)
         ->set('nama_mhs', 'Doni Pratama')
-        ->set('nim', '2024010088')
+        ->set('nim', '202401000088')
         ->set('email', 'doni@sim-obe.ac.id')
         ->call('save')
         ->assertRedirect(route('mahasiswa.index'));
@@ -190,9 +214,9 @@ test('student is created atomically with user account (KF-MHS-04, KF-MHS-05, KF-
     expect($pengguna)->not->toBeNull()
         ->and($pengguna->role)->toBe('mahasiswa')
         ->and($pengguna->is_active)->toBeTrue()
-        ->and(Hash::check('2024010088', $pengguna->password))->toBeTrue();
+        ->and(Hash::check('202401000088', $pengguna->password))->toBeTrue();
 
-    $mahasiswa = Mahasiswa::where('nim', '2024010088')->first();
+    $mahasiswa = Mahasiswa::where('nim', '202401000088')->first();
     expect($mahasiswa)->not->toBeNull()
         ->and($mahasiswa->nama_mhs)->toBe('Doni Pratama')
         ->and($mahasiswa->id_pengguna)->toBe($pengguna->id_pengguna);
@@ -217,7 +241,7 @@ test('admin can view edit form with current data (KF-MHS-07, KF-MHS-15)', functi
 test('edit student updates data and changes username if email is changed without modifying password (KF-MHS-08, KF-MHS-09)', function () {
     $mhs = Mahasiswa::factory()->create([
         'nama_mhs' => 'Fajar Sidik',
-        'nim' => '2024010077',
+        'nim' => '202401000077',
     ]);
     $originalPassword = $mhs->pengguna->password;
 
@@ -233,6 +257,30 @@ test('edit student updates data and changes username if email is changed without
     expect($mhs->nama_mhs)->toBe('Fajar Sidik S.Kom')
         ->and($mhs->pengguna->username)->toBe('fajar.baru@sim-obe.ac.id')
         ->and($mhs->pengguna->password)->toBe($originalPassword);
+});
+
+test('edit validation fails when NIM is less than 12 digits or contains non-numeric characters', function () {
+    $mhs = Mahasiswa::factory()->create([
+        'nim' => '202401000001',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    // Kurang dari 12 digit
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->set('nim', '12345678901')
+        ->call('update')
+        ->assertHasErrors(['nim' => 'min'])
+        ->assertSee('NIM minimal 12 digit angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIM sudah digunakan');
+
+    // Bukan angka
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->set('nim', '20240100000B')
+        ->call('update')
+        ->assertHasErrors(['nim' => 'regex'])
+        ->assertSee('NIM hanya boleh berisi angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIM sudah digunakan');
 });
 
 test('delete student without related history permanently deletes student and user account (KF-MHS-10, KF-MHS-12, KF-MHS-16)', function () {

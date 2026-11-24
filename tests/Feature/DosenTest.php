@@ -233,6 +233,54 @@ test('edit lecturer updates data and changes username if email is changed withou
         ->and($dsn->pengguna->password)->toBe($originalPassword);
 });
 
+test('create validation fails when NIP is less than 15 digits or contains non-numeric characters', function () {
+    $this->actingAs($this->admin);
+
+    // Kurang dari 15 digit
+    Livewire::test(Create::class)
+        ->set('nama_dosen', 'Dosen Pendek')
+        ->set('nip', '12345678901234') // 14 digits
+        ->set('email', 'dosen.pendek@sim-obe.ac.id')
+        ->call('save')
+        ->assertHasErrors(['nip' => 'min'])
+        ->assertSee('NIP minimal 15 digit angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIP sudah digunakan');
+
+    // Bukan angka
+    Livewire::test(Create::class)
+        ->set('nama_dosen', 'Dosen Huruf')
+        ->set('nip', '19800101200501100A')
+        ->set('email', 'dosen.huruf@sim-obe.ac.id')
+        ->call('save')
+        ->assertHasErrors(['nip' => 'regex'])
+        ->assertSee('NIP hanya boleh berisi angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIP sudah digunakan');
+});
+
+test('edit validation fails when NIP is less than 15 digits or contains non-numeric characters', function () {
+    $dsn = Dosen::factory()->create([
+        'nip' => '198001012005011001',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    // Kurang dari 15 digit
+    Livewire::test(Edit::class, ['id' => $dsn->id_dosen])
+        ->set('nip', '12345678901234')
+        ->call('update')
+        ->assertHasErrors(['nip' => 'min'])
+        ->assertSee('NIP minimal 15 digit angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIP sudah digunakan');
+
+    // Bukan angka
+    Livewire::test(Edit::class, ['id' => $dsn->id_dosen])
+        ->set('nip', '19800101200501100A')
+        ->call('update')
+        ->assertHasErrors(['nip' => 'regex'])
+        ->assertSee('NIP hanya boleh berisi angka.')
+        ->assertDontSee('Data tidak boleh kosong / email atau NIP sudah digunakan');
+});
+
 test('delete lecturer without related assignment permanently deletes lecturer and user account (KF-DSN-10, KF-DSN-12, KF-DSN-16)', function () {
     $dsn = Dosen::factory()->create();
     $userId = $dsn->id_pengguna;

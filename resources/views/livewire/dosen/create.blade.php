@@ -8,11 +8,19 @@
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
-            {{-- Alert Pesan Validasi Gabungan (K-5, A9, KF-DSN-03) --}}
+            {{-- Alert Pesan Validasi (K-5, A9, KF-DSN-03) --}}
             @if ($errors->any())
                 <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
                     <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
-                    <div>Data tidak boleh kosong / email atau NIP sudah digunakan</div>
+                    <div>
+                        @if ($errors->has('nip') && in_array($errors->first('nip'), ['NIP minimal 15 digit angka.', 'NIP hanya boleh berisi angka.']))
+                            {{ $errors->first('nip') }}
+                        @elseif ($errors->has('email') && in_array($errors->first('email'), ['Format email tidak valid.', 'Email maksimal 50 karakter.']))
+                            {{ $errors->first('email') }}
+                        @else
+                            Data tidak boleh kosong / email atau NIP sudah digunakan
+                        @endif
+                    </div>
                 </div>
             @endif
 

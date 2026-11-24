@@ -1163,13 +1163,6 @@ Arsitektur: **BCE (Boundary-Control-Entity)**
 3. **Format Kode (Code Style):**
    - Menjalankan `vendor/bin/pint --dirty --format agent` dengan hasil seluruh file lolos pemformatan standar Laravel Pint.
 
----
-
-*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
-
-
----
-
 ## 3. Penyesuaian Tampilan (UI) Fitur 11 Berdasarkan Feedback
 
 Tanggal: 24 November 2026
@@ -1198,3 +1191,7 @@ Tanggal: 24 November 2026
    - Hasil pengujian spesifik `RaporObeTest`: **13 passed, 49 assertions** (100% passed).
    - Hasil pengujian seluruh suite (`php artisan test`): **227 passed, 1018 assertions** (100% passed).
    - Format kode lolos pemformatan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
