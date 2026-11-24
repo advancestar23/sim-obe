@@ -880,3 +880,31 @@ test('negative weight input like -1 is cleared automatically on input (live vali
         ->set('asesmens.0.bobot_persentase', '-5')
         ->assertSet('asesmens.0.bobot_persentase', '');
 });
+
+test('admin can access create cpmk form with selected mk query parameter and see that mk', function () {
+    $dosen = Dosen::factory()->create();
+    $mk1 = Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'Mata Kuliah Pertama',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Mata Kuliah Kedua',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+
+    $cpl2 = Cpl::create(['kode_cpl' => 'CPL02', 'deskripsi_cpl' => 'CPL untuk MK 2']);
+    MkCpl::create(['kode_mk' => 'MK02', 'kode_cpl' => 'CPL02']);
+
+    $this->actingAs($this->admin);
+
+    // Buka URL dengan query ?mk=MK02
+    $this->get(route('cpmk.create', ['mk' => 'MK02']))
+        ->assertOk()
+        ->assertSee('MK02 - Mata Kuliah Kedua')
+        ->assertDontSee('MK01 - Mata Kuliah Pertama')
+        ->assertSee('CPL02 - CPL untuk MK 2');
+});

@@ -1,6 +1,6 @@
 <div>
     <div class="d-flex justify-content-end mb-3">
-        <a href="{{ route('cpmk.create', ['kode_mk' => $selectedMk]) }}" class="btn btn-primary">
+        <a href="{{ route('cpmk.create', ['mk' => $selectedMk]) }}" class="btn btn-primary">
             Tambah CPMK
         </a>
     </div>

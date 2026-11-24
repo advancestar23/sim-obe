@@ -622,6 +622,22 @@ Sesuai permintaan arahan pengguna:
 
 ---
 
+## 6. Perbaikan Bug Pemilihan Mata Kuliah pada Form Tambah CPMK
+
+### Kendala: Form Tambah CPMK Selalu Kembali ke Mata Kuliah Pertama
+- **Masalah & Gejala:**
+  Ketika pengguna memilih mata kuliah selain mata kuliah pertama pada dropdown halaman daftar CPMK (misal memilih MK ke-2 atau ke-3) lalu mengklik tombol "Tambah CPMK", formulir tambah CPMK tidak memuat mata kuliah yang dipilih tersebut, melainkan selalu kembali ke mata kuliah pertama di database.
+- **Penyebab (Root Cause):**
+  1. Tombol "Tambah CPMK" pada `resources/views/livewire/cpmk/index.blade.php` mengirim parameter `kode_mk` (`['kode_mk' => $selectedMk]`), berbeda dengan standar parameter query `mk` (`#[Url(as: 'mk')]`) yang digunakan di halaman daftar CPMK maupun modul Kelola Kelas.
+  2. Komponen `App\Livewire\Cpmk\Create` tidak memiliki atribut `#[Url(as: 'mk')]` pada properti `$kode_mk` dan method `mount(?string $kode_mk = null)` tidak membaca query string HTTP (`request()->query()`). Pada rute tanpa parameter path, Livewire tidak mengikat query URL ke argumen `mount()`, sehingga `$this->kode_mk` bernilai `null` dan memicu logika *fallback* `$firstMk = Matakuliah::orderBy('kode_mk')->first()`.
+- **Solusi & Implementasi:**
+  1. Pada `app/Livewire/Cpmk/Create.php`, menambahkan atribut `#[Url(as: 'mk')]` pada properti `public ?string $kode_mk = null;` serta memperbarui method `mount(?string $mk = null, ?string $kode_mk = null)` agar menangkap parameter URL `mk` atau `kode_mk` secara fleksibel (`$mk ?? $kode_mk ?? (string) request()->query('mk', request()->query('kode_mk', ''))`), persis pola yang diterapkan pada `App\Livewire\Kelas\Create`.
+  2. Pada `resources/views/livewire/cpmk/index.blade.php`, menyelaraskan tautan tombol menjadi `route('cpmk.create', ['mk' => $selectedMk])`.
+  3. Menambahkan automated feature test di `tests/Feature/CpmkTest.php` untuk memvalidasi bahwa membuka form create dengan query `?mk=MK02` menampilkan data dan CPL mata kuliah kedua, bukan mata kuliah pertama.
+- **Hasil Verifikasi:** Seluruh 47 pengujian pada `CpmkTest` lulus (199 assertions) dan seluruh 235 tes aplikasi lulus 100% (1075 assertions).
+
+---
+
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
 
 

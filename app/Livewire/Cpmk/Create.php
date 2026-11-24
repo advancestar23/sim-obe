@@ -8,10 +8,12 @@ use App\Models\Matakuliah;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Create extends Component
 {
+    #[Url(as: 'mk')]
     public ?string $kode_mk = null;
 
     public string $kode_cpl = '';
@@ -23,13 +25,13 @@ class Create extends Component
      */
     public array $asesmens = [];
 
-    public function mount(?string $kode_mk = null): void
+    public function mount(?string $mk = null, ?string $kode_mk = null): void
     {
         if (! auth()->user()?->isAdmin()) {
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        $this->kode_mk = $kode_mk;
+        $this->kode_mk = $mk ?? $kode_mk ?? (string) request()->query('mk', request()->query('kode_mk', ''));
 
         if (! $this->kode_mk) {
             $firstMk = Matakuliah::orderBy('kode_mk')->first();
