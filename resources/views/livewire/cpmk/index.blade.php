@@ -41,7 +41,7 @@
                 @if ($selectedMkModel)
                     <div class="flex-shrink-0 text-md-end">
                         <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
-                            Dosen Koordinator: {{ $selectedMkModel->dosenKoordinator?->nama_dosen ?? '-' }}
+                            Dosen Koordinator MK: {{ $selectedMkModel->dosenKoordinator?->nama_dosen ?? '-' }}
                         </span>
                     </div>
                 @endif

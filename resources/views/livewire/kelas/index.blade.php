@@ -32,8 +32,8 @@
     {{-- Kartu Pilih Mata Kuliah (KF-KLS-01, KF-KLS-12) --}}
     <div class="card shadow-sm border-0 mb-3">
         <div class="card-body">
-            <div class="row g-3 align-items-center">
-                <div class="col-12 col-md-6">
+            <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3">
+                <div class="flex-grow-1">
                     <label for="select_mk" class="form-label fw-semibold mb-1">Pilih Mata Kuliah</label>
                     <select id="select_mk" wire:model.live="selectedMk" class="form-select">
                         <option value="">-- Pilih Mata Kuliah --</option>
@@ -45,9 +45,9 @@
                     </select>
                 </div>
                 @if ($matakuliahAktif)
-                    <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end gap-2 pt-md-3">
+                    <div class="flex-shrink-0 text-md-end">
                         <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
-                            Koordinator: {{ $matakuliahAktif->dosenKoordinator?->nama_dosen ?? '-' }}
+                            Dosen Koordinator MK: {{ $matakuliahAktif->dosenKoordinator?->nama_dosen ?? '-' }}
                         </span>
                     </div>
                 @endif

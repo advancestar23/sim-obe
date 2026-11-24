@@ -84,7 +84,7 @@ test('admin can access index page and first MK is auto-selected like in CPMK (KF
 
     Livewire::test(Index::class)
         ->assertSet('selectedMk', 'MK01')
-        ->assertSee('Koordinator: Dr. Koordinator, M.Kom')
+        ->assertSee('Dosen Koordinator MK: Dr. Koordinator, M.Kom')
         ->assertDontSee('Algoritma & Pemrograman (3 SKS)'); // Dropdown tidak menampilkan SKS
 });
 
@@ -131,7 +131,7 @@ test('selecting MK displays its classes and shows koordinator badge (KF-KLS-01, 
 
     Livewire::test(Index::class, ['selectedMk' => 'MK01'])
         ->assertSet('selectedMk', 'MK01')
-        ->assertSee('Koordinator: Dr. Koordinator, M.Kom')
+        ->assertSee('Dosen Koordinator MK: Dr. Koordinator, M.Kom')
         ->assertSee('Kelas A')
         ->assertSee('Lab Kom A')
         ->assertSee('08:00 - 10:30 WIB')

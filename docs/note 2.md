@@ -411,3 +411,69 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Tampilan Kartu Filter Kelola Kelas
+
+Tanggal: 24 November 2026  
+Topik: Memperlebar Dropdown Mata Kuliah dan Melengkapi Label Badge Menjadi "Dosen Koordinator MK" pada Halaman Daftar Kelola Kelas  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Memperlebar Dropdown Mata Kuliah Melebar Penuh (*Full Width*):**
+   - Pada kartu filter mata kuliah [resources/views/livewire/kelas/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/kelas/index.blade.php), struktur tata letak baris/kolom `row g-3 align-items-center` dengan `col-12 col-md-6` diubah menjadi *flexbox* dinamis Bootstrap: `d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3`.
+   - Dropdown pilihan mata kuliah kini dibungkus dengan kelas `flex-grow-1`, sehingga otomatis memanjang dan mengisi seluruh ruang kosong secara dinamis dari sisi kiri hingga menyentuh batas badge di sisi kanan.
+
+2. **Melengkapi Label Badge Menjadi "Dosen Koordinator MK":**
+   - Pada kartu filter mata kuliah [resources/views/livewire/kelas/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/kelas/index.blade.php), teks label badge koordinator diubah dari:
+     `Koordinator: {{ $matakuliahAktif->dosenKoordinator?->nama_dosen ?? '-' }}`
+     menjadi:
+     `Dosen Koordinator MK: {{ $matakuliahAktif->dosenKoordinator?->nama_dosen ?? '-' }}`.
+   - Posisi badge diletakkan rapi di sebelah kanan dengan pembungkus `flex-shrink-0 text-md-end`.
+
+3. **Pembaruan Pengujian Fitur:**
+   - Menyesuaikan pengujian pada [tests/Feature/KelasTest.php](file:///d:/coding/sim-obe/tests/Feature/KelasTest.php) pada baris 87 dan 134 dari `assertSee('Koordinator: ...')` menjadi `assertSee('Dosen Koordinator MK: ...')`.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Dropdown MK Terbagi Dua Kolom Kaku & Label Kurang Deskriptif
+- **Masalah & Gejala:**
+  - Sebelumnya, kartu filter menggunakan grid `col-md-6` untuk dropdown dan `col-md-6` untuk badge koordinator, sehingga dropdown terasa sempit meskipun nama mata kuliah cukup panjang.
+  - Label badge hanya bertuliskan `Koordinator: ...` yang kurang spesifik dibandingkan modul CPMK.
+- **Penyebab (Root Cause):**
+  - Grid statis 6-kolom membagi area 50:50 secara kaku terlepas dari panjang teks nama mata kuliah dan nama koordinator.
+- **Solusi & Implementasi:**
+  - Mengubah layout menjadi flexbox dengan `flex-grow-1` pada dropdown dan `flex-shrink-0` pada badge di sisi kanan.
+  - Mengubah label badge menjadi `Dosen Koordinator MK: ...` agar seragam, jelas, dan informatif.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Spesifik Kelola Kelas (`KelasTest`):** **48 passed, 199 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **234 passed, 1071 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/kelas/index.blade.php` — Tata letak flexbox dropdown MK dan teks badge "Dosen Koordinator MK".
+- `tests/Feature/KelasTest.php` — Penyesuaian asersi pengujian terhadap teks badge baru.
+- `docs/note 2.md` — Dokumentasi serah terima penyesuaian Kelola Kelas.
+
+### File yang Tidak Diubah:
+- `resources/views/livewire/kelas/create.blade.php` & `resources/views/livewire/kelas/edit.blade.php`.
+- `app/Livewire/Kelas/Index.php`.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
