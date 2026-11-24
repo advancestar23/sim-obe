@@ -53,6 +53,7 @@ Nama file: `nomor fitur-nama fitur-layar.png` (nomor dan nama fitur sama dengan 
 | Input Nilai (state sebagian sudah ada nilai, tombol "Input Nilai" tersembunyi) | 10-input-nilai-daftar-sebagian.png | KF-NILAI-15 |
 | Form Input Nilai | 10-input-nilai-tambah.png | KF-NILAI-16 |
 | Edit Nilai Mahasiswa | 10-input-nilai-edit.png | KF-NILAI-17 |
+| Rapor OBE (Capaian CPL Mahasiswa) | 11-rapor-obe.png | KF-RPR-09, KF-RPR-10 |
 
 Layout bersama (sidebar, header, Log Out) terlihat di semua layar selain Login (KF-AUTH-15).
 
@@ -65,8 +66,19 @@ Layout bersama (sidebar, header, Log Out) terlihat di semua layar selain Login (
 | "Super Admin", foto, nama admin di header | Email + role, avatar inisial | F-3 |
 | Placeholder "(11 digit)", "(10 digit)" | Hanya contoh, bukan aturan validasi | F-5 |
 | Teks Status Riwayat dan catatan sistem pada dialog hapus | Sesuai PRD | F-6 |
+| Input Nilai: dropdown "Pilih Sub-CPMK", satu kolom nilai, judul "Input Nilai Sub-CPMK" | "Pilih CPMK", satu kolom per asesmen, judul "Input Nilai" | F-8 |
+| Input Nilai: tombol "Edit Nilai" juga pada baris kosong | Tetap ada; Edit boleh mengisi sel kosong | F-16 |
+| Form Input Nilai: sel terisi tampak dapat diedit | Ditampilkan nonaktif | KN-12 |
+| Form Tambah/Edit MK tanpa field CPL | Field CPL (multi-pilih, opsional) ditambahkan dengan pola default | FM-1 |
+| Form Tambah MK: SKS terisi 3 | Kosong saat awal | FM-3 |
+| Dialog hapus MK: "Beban SKS", "Koordinator Pengampu" | "SKS", "Dosen Koordinator" | FM-8 |
+| Daftar Kelas: titik status berwarna di samping nama kelas | Dihapus | KF-KLS-12 |
+| Form Tambah Kelas: Jam Mulai dan Jam Selesai terisi, memakai "WIB" | Kosong saat awal, format 24 jam, "WIB" tidak disimpan | KF-KLS-13 |
+| Form Kelas: contoh isian melebihi 15 karakter | Diganti contoh yang muat 15 karakter | KF-KLS-13 |
+| Rapor OBE: kode CPL contoh "CPL-1" | `kode_cpl` apa adanya, mis. CPL01 | KF-RPR-09 |
+| Rapor OBE: label baris total pada matriks | "Capaian CPL Gabungan" (bukan rata-rata) | FR-2 |
 
-Penyesuaian khusus CPL, CPMK, dan Sub-CPMK (kode "CPL-01" jadi `CPL01`, CPL terkunci saat Edit CPMK, bobot dan bentuk evaluasi Sub-CPMK dihapus, teks dialog hapus, dan lainnya) ada di bagian "Penyesuaian terhadap desain Figma" pada PRD fitur 04, 06, dan 07.
+Penyesuaian khusus CPL, CPMK, dan Sub-CPMK (kode "CPL-01" jadi `CPL01`, CPL terkunci saat Edit CPMK, bobot dan bentuk evaluasi Sub-CPMK dihapus, teks dialog hapus, dan lainnya) ada di bagian "Penyesuaian terhadap desain Figma" pada PRD fitur 04, 06, dan 07. Penyesuaian fitur 10 (judul, dropdown CPMK, kolom per asesmen, dan lainnya) ada di bagian 9a PRD fitur 10. Penyesuaian fitur 05 tercantum pada butir KF-MK-01 s.d. KF-MK-17 dan bagian 7 PRD fitur 05. Penyesuaian fitur 08 ada pada KF-KLS-12 s.d. KF-KLS-14 PRD fitur 08. Penyesuaian fitur 11 ada pada KF-RPR-09, KF-RPR-10, dan KF-RPR-14 PRD fitur 11.
 
 ## Fitur yang belum punya desain
 File desain di atas hanya mencakup fitur 00-04, 06, dan 07. Fitur berikut belum punya layar Figma.

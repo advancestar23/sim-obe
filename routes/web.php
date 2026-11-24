@@ -29,6 +29,7 @@ use App\Livewire\Pengguna\Edit as PenggunaEdit;
 use App\Livewire\Pengguna\Index as PenggunaIndex;
 use App\Livewire\PesertaKelas\Create as PesertaKelasCreate;
 use App\Livewire\PesertaKelas\Index as PesertaKelasIndex;
+use App\Livewire\RaporObe\Index as RaporObeIndex;
 use App\Livewire\SubCpmk\Create as SubCpmkCreate;
 use App\Livewire\SubCpmk\Edit as SubCpmkEdit;
 use App\Livewire\SubCpmk\Index as SubCpmkIndex;
@@ -104,6 +105,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/', NilaiIndex::class)->name('index');
         Route::get('/input/{kelas}/{cpmk}', NilaiInput::class)->name('input');
         Route::get('/edit/{kuliah}/{cpmk}', NilaiEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:mahasiswa')->prefix('rapor-obe')->name('rapor-obe.')->group(function () {
+        Route::get('/', RaporObeIndex::class)->name('index');
     });
 
     Route::post('/logout', function (Request $request) {
