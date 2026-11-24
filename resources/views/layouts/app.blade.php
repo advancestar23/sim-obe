@@ -182,7 +182,7 @@
                             @if ($currentUser->isMahasiswa())
                                 <li class="nav-header text-uppercase text-muted px-3 mt-2" style="font-size: 11px;">Menu Mahasiswa</li>
                                 <li class="nav-item">
-                                    <a href="#" class="nav-link">
+                                    <a href="{{ route('rapor-obe.index') }}" class="nav-link {{ request()->routeIs('rapor-obe.*') ? 'active' : '' }}">
                                         <i class="nav-icon bi bi-file-earmark-bar-graph"></i>
                                         <p>Rapor OBE</p>
                                     </a>

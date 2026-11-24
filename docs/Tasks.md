@@ -24,8 +24,8 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 | 07 | Kelola Sub-CPMK (indikator saja) | ✅ | Selesai; migrasi sub_cpmk, Livewire index/create/edit, dialog hapus permanen & soft delete, dan 22 tes |
 | 08 | Kelola Kelas (buka kelas & tugaskan dosen) | ✅ | Selesai; migrasi tabel kelas, Livewire index/create/edit, validasi nama unik per MK, bentrok jadwal dosen, dialog hapus, dan 25 tes |
 | 09 | Kelola Peserta Kelas (pengganti KRS) | ✅ | Selesai; migrasi tabel kuliah, Livewire index/create, validasi semester & atomik NIM, daftar ulang, dialog hapus, dan 21 tes |
-| 10 | Input Nilai Evaluasi | ⬜ | PRD fitur sudah ada (v0.4); desain Figma tersedia; bergantung 06 dan 09; ERD V8 tersedia |
-| 11 | Laporan OBE / Rapor | ⬜ | Ditahan: ditunda (rumus capaian belum diputuskan) |
+| 10 | Input Nilai Evaluasi | ✅ | Selesai; migrasi nilai_asesmen, grid nilai, form massal & edit, validasi atomik, dan 16 tes |
+| 11 | Laporan OBE / Rapor | ✅ | Selesai; komponen BCE Livewire & SVG radar, matriks MK × CPL, rumus APTIKOM Tabel L, penanda sementara, dan 13 tes |
 
 ## Rincian fitur aktif
 
@@ -151,7 +151,23 @@ Status: ⬜ belum · 🟨 sedang · ✅ selesai
 - [x] Hak akses (RBAC): Dosen Pengampu pada kelas miliknya; Dosen lain, Admin, Mahasiswa, Guest ditolak
 - [x] Sidebar: menu "Input Nilai Evaluasi Mahasiswa" terhubung ke `route('nilai.index')`
 - [x] Integrasi data terkait (K-9): relasi `nilaiAsesmens` di `Kuliah` dan `Asesmen`, integrasi `hasNilai()` aktif di CPMK, Sub-CPMK, dan Peserta Kelas
-- [x] Tes (15 passed, 72 assertions; suite total 213 passed, 964 assertions)
+- [x] Tes (16 passed, 77 assertions; suite total 214 passed, 969 assertions)
+- [x] Spec dan use case sudah sesuai hasil akhir
+
+### 11 Rapor OBE
+- [x] Komponen Control (`App\Livewire\RaporObe\Index`) & Boundary (`resources/views/livewire/rapor-obe/index.blade.php`) berbasis arsitektur BCE
+- [x] Otorisasi ketat (RBAC): hanya Mahasiswa login yang dapat mengakses; data spesifik miliknya (`pengguna` -> `mahasiswa`); Admin/Dosen/Guest ditolak (KF-RPR-01, KF-RPR-02)
+- [x] Kondisi data kosong: pesan 'Data nilai belum tersedia' jika belum ada riwayat nilai (KF-RPR-04)
+- [x] Penanganan MK mengulang: hanya kuliah terbaru dengan `id_kuliah` terbesar yang punya nilai asesmen yang dihitung (KF-RPR-12)
+- [x] Dukungan Soft Delete: CPMK dan Asesmen soft-deleted (`deleted_at` terisi) tetap dihitung dalam riwayat nilai (KF-RPR-13)
+- [x] Rumus skor asesmen: nilai_angka × bobot ÷ 100; skor maksimal = bobot (KF-RPR-05)
+- [x] Rumus capaian CPL per MK: pembagian skor asesmen dinilai dengan bobot dinilai; asesmen belum dinilai dilewati dari pembilang & penyebut (KF-RPR-06, KF-RPR-07)
+- [x] Rumus capaian CPL gabungan lintas MK: total skor diperoleh dari seluruh MK dibagi total bobot maksimal dari seluruh MK, bukan rata-rata persentase per MK (KF-RPR-08)
+- [x] Matriks MK × CPL: kartu "Capaian CPL per Mata Kuliah", kolom hanya CPL dengan minimal 1 capaian, sel format 1 desimal berkoma (contoh: "84,0%"), sel tanpa CPMK "-", baris terakhir "Capaian CPL Gabungan" (KF-RPR-09)
+- [x] Penanda capaian sementara: tanda '*' pada sel matriks dan baris gabungan jika masih ada asesmen belum dinilai, serta teks keterangan di bawah tabel (KF-RPR-15)
+- [x] Grafik Radar Capaian CPL: kartu "Grafik Capaian CPL", grafik radar Native SVG (skala 0-100, garis bantu 20, 40, 60, 80, 100, legenda "Capaian CPL (%)"), fallback teks keterangan jika CPL < 3 (KF-RPR-10)
+- [x] Navigasi: rute `rapor-obe.index` dan menu sidebar Mahasiswa "Rapor OBE" terhubung otomatis (KF-RPR-14)
+- [x] Tes (13 passed, 49 assertions; suite total 227 passed, 1018 assertions)
 - [x] Spec dan use case sudah sesuai hasil akhir
 
 (Tambahkan rincian fitur berikutnya saat fitur itu mulai dikerjakan.)
