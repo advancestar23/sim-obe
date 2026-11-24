@@ -72,9 +72,7 @@
                                        wire:model="selected_cpl"
                                        id="cpl_{{ $cpl->kode_cpl }}">
                                 <label class="form-check-label small" for="cpl_{{ $cpl->kode_cpl }}">
-                                    <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle me-1">
-                                        {{ $cpl->kode_cpl }}
-                                    </span>
+                                    <span class="fw-semibold me-1">[{{ $cpl->kode_cpl }}]</span>
                                     <span>{{ $cpl->deskripsi_cpl }}</span>
                                 </label>
                             </div>

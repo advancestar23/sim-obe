@@ -279,3 +279,135 @@ Status: Selesai (✅)
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
 
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Tampilan Kode CPL & Kode MK (Teks Biasa Tanpa Badge & Tooltip)
+
+Tanggal: 24 November 2026  
+Topik: Penghapusan Badge Kotak Biru pada Kode CPL dan Kode MK Menjadi Teks Biasa, Serta Penghapusan Tooltip Keterangan CPL pada Tabel Mata Kuliah  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Kelola CPL (Tabel & Form Edit):**
+   - Mengubah kolom `KODE CPL` pada tabel daftar CPL ([resources/views/livewire/cpl/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpl/index.blade.php)) dari lencana kotak biru (`badge text-bg-primary-subtle ...`) menjadi teks biasa semibold (`<td class="fw-semibold">{{ $cpl->kode_cpl }}</td>`), selaras dengan format kolom NIM pada Mahasiswa dan NIP pada Dosen.
+   - Mengubah tampilan kode CPL terkunci pada form edit ([resources/views/livewire/cpl/edit.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpl/edit.blade.php)) dari badge biru menjadi teks tebal biasa (`<span class="fw-bold fs-6 text-dark">{{ $kode_cpl }}</span>`).
+
+2. **Kelola Mata Kuliah (Tabel, Form Edit, & Form Tambah):**
+   - Mengubah kolom `KODE MK` pada tabel daftar Mata Kuliah ([resources/views/livewire/mata-kuliah/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mata-kuliah/index.blade.php)) dari lencana kotak biru menjadi teks biasa semibold (`<td class="fw-semibold">{{ $mk->kode_mk }}</td>`).
+   - Mengubah kolom relasi `CPL Terkait` pada tabel Mata Kuliah dari rentetan badge biru ber-tooltip menjadi teks biasa bersih yang dipisahkan koma (`{{ $mk->cpls->pluck('kode_cpl')->join(', ') }}`) serta menghapus atribut `title="..."` sehingga tidak lagi memicu tooltip bawaan browser saat kursor diarahkan.
+   - Mengubah tampilan kode MK terkunci pada form edit ([resources/views/livewire/mata-kuliah/edit.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mata-kuliah/edit.blade.php)) dari badge biru menjadi teks tebal biasa (`<span class="fw-bold fs-6 text-dark">{{ $kode_mk }}</span>`).
+   - Merapikan label daftar checkbox pilihan CPL pada form tambah ([create.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mata-kuliah/create.blade.php)) dan form edit ([edit.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mata-kuliah/edit.blade.php)) dari badge biru menjadi format teks penanda yang rapi: `[{{ $cpl->kode_cpl }}]`.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Kotak Berwarna Biru dan Munculnya Keterangan Tooltip Mengganggu Kerapian Visual
+- **Masalah & Gejala:**
+  Kode CPL dan Kode MK sebelumnya dibungkus dalam elemen `<span>` dengan kelas Bootstrap `badge text-bg-primary-subtle text-primary border border-primary-subtle` yang memunculkan kotak berwarna biru terang. Selain itu, pada daftar CPL di tabel Mata Kuliah, saat kursor diarahkan ke kode CPL, browser menampilkan tooltip pop-up dari atribut `title="{{ $cpl->deskripsi_cpl }}"`.
+- **Penyebab (Root Cause):**
+  Spesifikasi awal desain Figma meniru gaya tag/lencana untuk penanda kode unik sehingga diimplementasikan menggunakan komponen Badge Bootstrap dengan atribut `title`.
+- **Solusi & Implementasi:**
+  1. Menghilangkan kelas `badge text-bg-primary-subtle ...` pada seluruh tampilan Kode CPL dan Kode MK, menggantikannya dengan teks biasa `fw-semibold` (pada tabel) dan `fw-bold fs-6` (pada form edit).
+  2. Mengganti render badge multi-CPL di tabel Mata Kuliah dengan pemanggilan `$mk->cpls->pluck('kode_cpl')->join(', ')` tanpa atribut `title`.
+  3. Mengganti badge pilihan CPL pada form tambah/edit Mata Kuliah menjadi penanda teks kurung siku `[{{ $cpl->kode_cpl }}]`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Spesifik CPL (`CplTest`):** **18 passed, 79 assertions** (100% passed).
+- **Pengujian Spesifik Mata Kuliah (`MatakuliahTest`):** **23 passed, 106 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **234 passed, 1073 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/cpl/index.blade.php`
+- `resources/views/livewire/cpl/edit.blade.php`
+- `resources/views/livewire/mata-kuliah/index.blade.php`
+- `resources/views/livewire/mata-kuliah/edit.blade.php`
+- `resources/views/livewire/mata-kuliah/create.blade.php`
+- `docs/note 2.md`
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Tampilan Kelola CPMK
+
+Tanggal: 24 November 2026  
+Topik: Mengubah Kode CPMK & CPL Terkait menjadi Teks Biasa, Menghapus Badge Bobot SKS, dan Memperlebar Dropdown Mata Kuliah  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Kode CPMK Diubah Menjadi Teks Biasa (Bukan Link):**
+   - Pada tabel Kelola CPMK Admin ([resources/views/livewire/cpmk/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpmk/index.blade.php)), tag hyperlink `<a>` pada kolom Kode CPMK dihapus dan diganti menjadi teks biasa `<td class="fw-semibold">{{ $cpmk->kode_cpmk }}</td>`. Navigasi ubah/edit tetap tersedia melalui tombol aksi berikon pensil.
+   - Pada tabel CPMK Dosen Koordinator ([resources/views/livewire/cpmk/dosen-index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpmk/dosen-index.blade.php)), badge biru `badge text-bg-primary-subtle` pada kolom Kode CPMK dihapus dan diselaraskan menjadi teks biasa `<td class="fw-semibold">{{ $cpmk->kode_cpmk }}</td>`.
+
+2. **CPL Terkait Diubah Menjadi Teks Biasa:**
+   - Pada kolom `CPL TERKAIT` di tabel CPMK Admin ([resources/views/livewire/cpmk/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpmk/index.blade.php)), lencana biru `badge text-bg-primary-subtle` diganti menjadi teks biasa semibold yang rapi `<td class="text-center fw-semibold">{{ $cpmk->kode_cpl }}</td>`.
+
+3. **Penghapusan Badge "Bobot: X SKS" & Penataan Ulang Kartu Filter:**
+   - Menghapus badge `Bobot: {{ $selectedMkModel->sks }} SKS` pada kartu filter pilihan Mata Kuliah di [index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpmk/index.blade.php) dan [dosen-index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/cpmk/dosen-index.blade.php). Hal ini menghilangkan redundansi karena informasi SKS telah tertera di dropdown `(X SKS)` sekaligus menghindari kerancuan istilah "Bobot" antara SKS dan Bobot Asesmen (%).
+   - Menata ulang layout kartu filter Admin menggunakan kontainer *flexbox* Bootstrap (`d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3`), di mana dropdown pilihan mata kuliah menggunakan `flex-grow-1` sehingga melebar penuh (*full width*) dari sisi kiri hingga batas badge **Dosen Koordinator** di sisi paling kanan (`flex-shrink-0 text-md-end`).
+   - Pada tampilan Dosen Koordinator, kartu filter disederhanakan sehingga dropdown mata kuliah mengisi penuh lebar kartu.
+
+4. **Pembaruan Pengujian Fitur:**
+   - Menyesuaikan pengujian pada [tests/Feature/CpmkTest.php](file:///d:/coding/sim-obe/tests/Feature/CpmkTest.php) dengan menghapus asersi `->assertSee('Bobot: 3 SKS')` dan `->assertSee('Bobot: 4 SKS')` yang sebelumnya memeriksa keberadaan badge tersebut.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Tautan pada Kode CPMK Redundan & Badge Bobot SKS Membatasi Lebar Dropdown
+- **Masalah & Gejala:**
+  - Kode CPMK pada tabel Admin berupa tautan biru bergaris bawah ke halaman edit, padahal kolom Aksi sudah memiliki tombol edit khusus.
+  - Terdapat dua badge berjejer di kartu filter: "Dosen Koordinator: ..." dan "Bobot: X SKS", yang membuat dropdown mata kuliah berukuran sempit (`col-md-6`) dan informasi SKS menjadi redundan dengan opsi dropdown.
+  - Kode CPMK dan Kode CPL di tabel menggunakan kotak badge biru yang kontras dengan konsistensi modul CPL dan Mata Kuliah yang sudah disederhanakan ke teks biasa.
+- **Penyebab (Root Cause):**
+  - Implementasi awal mengikuti rincian prototipe terdahulu tanpa mempertimbangkan redundansi teks opsi dropdown dan ketersediaan tombol aksi terpisah.
+- **Solusi & Implementasi:**
+  - Menghapus tag tautan `<a>` dan seluruh badge biru pada Kode CPMK dan CPL Terkait, menggantikannya dengan teks semibold standar Bootstrap.
+  - Menghapus badge SKS dan menata ulang layout kartu dengan `flex-grow-1` sehingga dropdown mata kuliah memanjang penuh secara dinamis sampai batas badge Dosen Koordinator di sisi kanan.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Spesifik CPMK (`CpmkTest`):** **46 passed, 195 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **234 passed, 1071 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/cpmk/index.blade.php` — Mengubah Kode CPMK & CPL ke teks biasa, menghapus badge Bobot SKS, menata layout dropdown fleksibel penuh ke badge Dosen Koordinator.
+- `resources/views/livewire/cpmk/dosen-index.blade.php` — Menghapus badge Bobot SKS dan mengubah Kode CPMK ke teks biasa.
+- `tests/Feature/CpmkTest.php` — Menyesuaikan asersi pengujian tampilan filter CPMK dosen.
+- `docs/note 2.md` — Dokumentasi serah terima penyesuaian Kelola CPMK.
+
+### File yang Tidak Diubah:
+- `resources/views/livewire/cpmk/create.blade.php` & `resources/views/livewire/cpmk/edit.blade.php`.
+- `app/Livewire/Cpmk/Index.php` & `app/Livewire/Cpmk/DosenIndex.php`.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

@@ -25,7 +25,7 @@
                     <label class="form-label fw-semibold">Kode CPL</label>
                     <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded border flex-wrap gap-2">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-bold fs-6">
+                            <span class="fw-bold fs-6 text-dark">
                                 {{ $kode_cpl }}
                             </span>
                             <span class="text-muted small">

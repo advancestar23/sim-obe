@@ -25,7 +25,7 @@
                     <label class="form-label fw-semibold">Kode Mata Kuliah</label>
                     <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded border flex-wrap gap-2">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-bold fs-6">
+                            <span class="fw-bold fs-6 text-dark">
                                 {{ $kode_mk }}
                             </span>
                             <span class="text-muted small">
@@ -88,9 +88,7 @@
                                        wire:model="selected_cpl"
                                        id="cpl_{{ $cpl->kode_cpl }}">
                                 <label class="form-check-label small" for="cpl_{{ $cpl->kode_cpl }}">
-                                    <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle me-1">
-                                        {{ $cpl->kode_cpl }}
-                                    </span>
+                                    <span class="fw-semibold me-1">[{{ $cpl->kode_cpl }}]</span>
                                     <span>{{ $cpl->deskripsi_cpl }}</span>
                                 </label>
                             </div>

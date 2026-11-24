@@ -86,10 +86,8 @@
                     <tbody>
                         @forelse ($cpls as $cpl)
                             <tr>
-                                <td>
-                                    <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fs-7">
-                                        {{ $cpl->kode_cpl }}
-                                    </span>
+                                <td class="fw-semibold">
+                                    {{ $cpl->kode_cpl }}
                                 </td>
                                 <td>{{ $cpl->deskripsi_cpl }}</td>
                                 <td class="text-center">

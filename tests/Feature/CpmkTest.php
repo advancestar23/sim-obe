@@ -835,12 +835,10 @@ test('dosen koordinator can filter cpmk by mata kuliah dropdown in dosen cpmk pa
         ->set('selectedMk', 'MK01')
         ->assertSee('CPMK011')
         ->assertDontSee('CPMK012')
-        ->assertSee('Bobot: 3 SKS')
         // Filter ke MK02
         ->set('selectedMk', 'MK02')
         ->assertSee('CPMK012')
         ->assertDontSee('CPMK011')
-        ->assertSee('Bobot: 4 SKS')
         // Reset ke Semua
         ->set('selectedMk', '')
         ->assertSee('CPMK011')

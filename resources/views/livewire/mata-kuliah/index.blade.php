@@ -119,23 +119,14 @@
                                 }
                             @endphp
                             <tr>
-                                <td>
-                                    <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                                        {{ $mk->kode_mk }}
-                                    </span>
+                                <td class="fw-semibold">
+                                    {{ $mk->kode_mk }}
                                 </td>
                                 <td class="fw-medium">{{ $mk->nama_mk }}</td>
                                 <td>{{ $mk->sks }} SKS</td>
                                 <td>
                                     @if ($mk->cpls->isNotEmpty())
-                                        <div class="d-flex flex-wrap gap-1">
-                                            @foreach ($mk->cpls as $cpl)
-                                                <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"
-                                                      title="{{ $cpl->deskripsi_cpl }}">
-                                                    {{ $cpl->kode_cpl }}
-                                                </span>
-                                            @endforeach
-                                        </div>
+                                        <span>{{ $mk->cpls->pluck('kode_cpl')->join(', ') }}</span>
                                     @else
                                         <span class="text-muted small">Belum ada</span>
                                     @endif
