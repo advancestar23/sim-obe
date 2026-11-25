@@ -172,11 +172,13 @@
                 </div>
 
                 {{-- Pagination (KF-PESERTA-11) --}}
-                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
-                    <div class="text-muted small">
-                        Showing {{ $pesertaList->firstItem() ?? 0 }} to {{ $pesertaList->lastItem() ?? 0 }} of {{ $pesertaList->total() }} entries
+                <div class="row align-items-center g-2 mt-3 pt-2 border-top">
+                    <div class="col-12 col-md-6 text-center text-md-start">
+                        <p class="text-muted small mb-0">
+                            Showing {{ $pesertaList->firstItem() ?? 0 }} to {{ $pesertaList->lastItem() ?? 0 }} of {{ $pesertaList->total() }} entries
+                        </p>
                     </div>
-                    <div>
+                    <div class="col-12 col-md-6 d-flex justify-content-center justify-content-md-end">
                         {{ $pesertaList->links() }}
                     </div>
                 </div>

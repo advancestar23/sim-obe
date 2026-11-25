@@ -81,13 +81,14 @@
                     </label>
                     <div class="card p-3 bg-light border mb-1" style="max-height: 220px; overflow-y: auto;">
                         @forelse ($cpls as $cpl)
-                            <div class="form-check mb-2">
-                                <input class="form-check-input"
+                            <div class="d-flex align-items-start gap-2 mb-2">
+                                <input class="form-check-input flex-shrink-0 mt-1"
                                        type="checkbox"
                                        value="{{ $cpl->kode_cpl }}"
                                        wire:model="selected_cpl"
-                                       id="cpl_{{ $cpl->kode_cpl }}">
-                                <label class="form-check-label small" for="cpl_{{ $cpl->kode_cpl }}">
+                                       id="cpl_{{ $cpl->kode_cpl }}"
+                                       style="cursor: pointer; float: none; margin: 0.25rem 0 0 0;">
+                                <label class="small text-dark mb-0 lh-base text-break flex-grow-1" for="cpl_{{ $cpl->kode_cpl }}" style="cursor: pointer;">
                                     <span class="fw-semibold me-1">[{{ $cpl->kode_cpl }}]</span>
                                     <span>{{ $cpl->deskripsi_cpl }}</span>
                                 </label>

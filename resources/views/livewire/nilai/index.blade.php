@@ -205,11 +205,13 @@
 
                 {{-- Paging --}}
                 @if ($pesertaList && $pesertaList->hasPages())
-                    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
-                        <div class="text-muted small">
-                            Showing {{ $pesertaList->firstItem() }} to {{ $pesertaList->lastItem() }} of {{ $pesertaList->total() }} entries
+                    <div class="row align-items-center g-2 mt-3 pt-2 border-top">
+                        <div class="col-12 col-md-6 text-center text-md-start">
+                            <p class="text-muted small mb-0">
+                                Showing {{ $pesertaList->firstItem() }} to {{ $pesertaList->lastItem() }} of {{ $pesertaList->total() }} entries
+                            </p>
                         </div>
-                        <div>
+                        <div class="col-12 col-md-6 d-flex justify-content-center justify-content-md-end">
                             {{ $pesertaList->links() }}
                         </div>
                     </div>

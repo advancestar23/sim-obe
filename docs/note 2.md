@@ -602,3 +602,109 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Perapihan Page Navigation & Penataan Checkbox CPL Terkait Mata Kuliah
+
+Tanggal: 25 November 2026  
+Topik: Standardisasi Template Pagination Livewire Bootstrap & Perapihan Pembungkus Kanan Semua Tabel, Serta Penataan Flexbox Checkbox CPL Terkait pada Form Mata Kuliah  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Pembuatan Template Pagination Livewire Kustom (`resources/views/vendor/livewire/bootstrap.blade.php`):**
+   - Meng-override view default pagination Livewire 4 (`vendor/livewire/livewire/src/Features/SupportPagination/views/bootstrap.blade.php`) yang menyertakan container `justify-content-sm-between` dan teks `Showing X to Y of Z results` ganda.
+   - Template baru hanya merender daftar tombol pagination Bootstrap murni (`<nav><ul class="pagination pagination-sm mb-0 justify-content-center justify-content-md-end">...</ul></nav>`), sehingga bersih, kompak, dan menghilangkan teks ganda di sisi kanan.
+
+2. **Perapihan & Penyelarasan Wadah Pagination di Seluruh 11 Tabel Index Modul:**
+   - Memperbaiki typo kelas Bootstrap `justify-md-end` menjadi `justify-content-md-end` pada kolom pembungkus pagination kanan di modul CPL, Mata Kuliah, CPMK (Admin & Dosen), Mahasiswa, Dosen, dan Pengguna sehingga tombol pagination benar-benar merapat ke kanan pada layar medium ke atas (`>= 768px`) dan di tengah pada layar ponsel.
+   - Menyelaraskan struktur footer tabel pada modul Kelas, Peserta Kelas, dan Input Nilai agar seragam menggunakan grid Bootstrap 2-kolom:
+     - Kiri (`col-12 col-md-6 text-center text-md-start`): Teks informasi `Showing X to Y of Z entries`.
+     - Kanan (`col-12 col-md-6 d-flex justify-content-center justify-content-md-end`): Tombol pagination `$list->links()`.
+     - Pembungkus: `row align-items-center g-2 mt-3 pt-2 border-top`.
+
+3. **Perbaikan Tampilan Checkbox CPL Terkait pada Form Tambah & Edit Mata Kuliah:**
+   - Memperbaiki item checkbox CPL Terkait pada [resources/views/livewire/mata-kuliah/create.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mata-kuliah/create.blade.php) dan [resources/views/livewire/mata-kuliah/edit.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/mata-kuliah/edit.blade.php) dengan menghapus sepenuhnya kelas `.form-check` pada kontainer agar terbebas dari aturan bawaan Bootstrap/AdminLTE (`float: left` dan `margin-left: -1.5em`).
+   - Menerapkan struktur flexbox terisolasi:
+     - Kontainer: `div.d-flex.align-items-start.gap-2.mb-2`.
+     - Kotak Checkbox: `input.form-check-input.flex-shrink-0.mt-1` dengan `float: none; margin: 0.25rem 0 0 0; cursor: pointer;`.
+     - Label: `label.small.text-dark.mb-0.lh-base.text-break.flex-grow-1` dengan `cursor: pointer;`.
+   - Menjalankan `php artisan view:clear` untuk membersihkan cache tampilan view terkompilasi Blade di `storage/framework/views`.
+   - Mengatasi masalah teks rumusan CPL yang panjang turun ke bawah lalu menimpa/tumpang tindih dengan checkbox atau item lain. Seluruh baris teks kini berada rapi di kolom kanan checkbox dengan jarak antar-item yang konsisten.
+
+4. **Pengujian Menyeluruh & Pemformatan Kode:**
+   - Menjalankan `php artisan test`: seluruh 238 tests lulus (1091 assertions, 0 failed).
+   - Menjalankan Laravel Pint (`vendor/bin/pint --format agent`): lolos pemformatan standar.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Tombol Navigasi Halaman (Page Navigation) di Sisi Kanan Bawah Tabel Tidak Rapi di Semua Modul
+- **Masalah & Gejala:**
+  - Di sebelah kanan bawah tabel, tombol nomor halaman dan panah *Previous/Next* bertumpukan dengan teks *"Showing X to Y of Z results"*.
+  - Di beberapa modul, tombol pagination tetap berada di posisi tengah (*center*) meskipun dibuka pada layar lebar (desktop), tidak merapat ke sisi kanan.
+- **Penyebab (Root Cause):**
+  1. Template pagination bawaan Livewire (`Features/SupportPagination/views/bootstrap.blade.php`) menyertakan elemen teks keterangan *showing* di dalam kontainernya sendiri. Karena view tabel kita sudah memiliki keterangan *showing* di kolom kiri, keterangan tersebut muncul dua kali dan bertabrakan dengan tombol-tombol halaman.
+  2. Terdapat kekeliruan penamaan kelas CSS pada pembungkus kolom kanan: ditulis `justify-md-end` (tidak valid di Bootstrap 5) alih-alih `justify-content-md-end`. Akibatnya aturan `justify-content-center` aktif secara permanen di seluruh ukuran layar.
+  3. Beberapa modul (Kelas, Peserta Kelas, Nilai) menggunakan flexbox sederhana tanpa grid bootstrap terstruktur sehingga tata letak tidak simetris.
+- **Solusi & Implementasi:**
+  1. Membuat view kustom [resources/views/vendor/livewire/bootstrap.blade.php](file:///d:/coding/sim-obe/resources/views/vendor/livewire/bootstrap.blade.php) yang memangkas teks bawaan Livewire dan hanya menghasilkan komponen `<nav><ul class="pagination pagination-sm mb-0 ...">...</ul></nav>`.
+  2. Mengoreksi kelas flex pembungkus menjadi `justify-content-center justify-content-md-end` di seluruh 11 view index tabel.
+  3. Menstandarkan struktur wadah bawah tabel menjadi `row align-items-center g-2 mt-3 pt-2 border-top` dengan `col-12 col-md-6` simetris kiri dan kanan.
+
+---
+
+### Kendala 2: Checkbox CPL Terkait pada Form Tambah/Edit Mata Kuliah Saling Tumpang Tindih Saat Rumusan Panjang
+- **Masalah & Gejala:**
+  - Ketika deskripsi rumusan CPL cukup panjang (terdiri dari 2 baris kalimat atau lebih), baris kalimat berikutnya turun ke bawah dan saling menimpa atau menabrak kotak checkbox dan elemen di bawahnya di dalam kartu scroll CPL Terkait.
+- **Penyebab (Root Cause):**
+  - Implementasi sebelumnya menggunakan `.form-check` bawaan Bootstrap yang mengandalkan `float: left` dan margin negatif pada checkbox (`margin-left: -1.5em`). Di dalam kontainer scroll (`overflow-y: auto`), float ini menyebabkan *layout collapse* ketika teks mengalir lebih dari satu baris, sehingga teks masuk ke bawah checkbox dan batas tinggi antar item menjadi kacau.
+- **Solusi & Implementasi:**
+  - Menghapus kelas `.form-check` sepenuhnya dari pembungkus agar tidak mewarisi perilaku `float` dan margin negatif.
+  - Mengubah kontainer pilihan CPL menjadi flexbox murni: `d-flex align-items-start gap-2 mb-2`.
+  - Memberi checkbox sifat `flex-shrink-0 mt-1` serta `style="cursor: pointer; float: none; margin: 0.25rem 0 0 0;"` agar kotak checkbox selalu berada di baris pertama, tidak mengecil, dan tidak bergeser ke kiri.
+  - Memberi label kelas `small text-dark mb-0 lh-base text-break flex-grow-1` dengan gaya kursor pointer, sehingga teks deskripsi mengalir rapi di kolom teks tersendiri dengan jarak baris (`line-height`) yang proporsional tanpa saling tumpang tindih.
+  - Membersihkan cache tampilan view terkompilasi Blade melalui `php artisan view:clear`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **238 passed, 1091 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint (`{"tool":"pint","result":"passed"}`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `resources/views/vendor/livewire/bootstrap.blade.php` (Template pagination kustom Bootstrap 5 untuk Livewire)
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/cpl/index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/mata-kuliah/index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/cpmk/index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/cpmk/dosen-index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/sub-cpmk/index.blade.php` (Penyelarasan border dan padding container pagination)
+- `resources/views/livewire/kelas/index.blade.php` (Standardisasi struktur 2-kolom footer pagination)
+- `resources/views/livewire/peserta-kelas/index.blade.php` (Standardisasi struktur 2-kolom footer pagination)
+- `resources/views/livewire/nilai/index.blade.php` (Standardisasi struktur 2-kolom footer pagination)
+- `resources/views/livewire/mahasiswa/index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/dosen/index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/pengguna/index.blade.php` (Perbaikan pembungkus pagination kanan `justify-content-md-end`)
+- `resources/views/livewire/mata-kuliah/create.blade.php` (Tata letak flexbox checkbox CPL Terkait)
+- `resources/views/livewire/mata-kuliah/edit.blade.php` (Tata letak flexbox checkbox CPL Terkait)
+- `docs/note 2.md` (Catatan serah terima sesi pengerjaan)
+
+### File yang Tidak Diubah:
+- Komponen backend PHP Livewire (`app/Livewire/*`) dan model Eloquent tetap utuh.
+- Seluruh file migrasi dan database tidak disentuh.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

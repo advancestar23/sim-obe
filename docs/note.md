@@ -1208,6 +1208,46 @@ Tanggal: 24 November 2026
    - Hasil pengujian seluruh suite (`php artisan test`): **227 passed, 1018 assertions** (100% passed).
    - Format kode lolos pemformatan Laravel Pint (`vendor/bin/pint --dirty --format agent`).
 
+---
+
+## 4. Perbaikan Penanda Capaian Sementara (KF-RPR-06, KF-RPR-07, KF-RPR-15)
+
+Tanggal: 25 November 2026
+
+### A. Masalah & Penyebab (Root Cause)
+- **Masalah:**
+  Sel atau baris Capaian CPL Gabungan yang dihitung dengan melewati asesmen belum dinilai tidak diberi penanda "sementara" (`*`), dan keterangan di bawah matriks tidak tampil.
+- **Penyebab:**
+  Ketika suatu sel (MK × CPL) memiliki asesmen tetapi belum ada satu pun yang dinilai oleh dosen (`$bobotDinilai == 0`), sel tersebut masuk ke blok `else`. Di blok tersebut, status asesmen yang belum dinilai tidak diakumulasikan ke akumulator kolom CPL (`$cplAccumulator[$kodeCpl]`), sehingga baris Capaian CPL Gabungan menganggap seluruh asesmen pada kolom CPL tersebut telah lengkap (tidak bertanda `*`). Selain itu, sel yang skor maksimalnya 0 (`'-'`) sempat mendapatkan flag sementara, bertentangan dengan aturan bahwa sel `'-'` tidak boleh bertanda.
+
+### B. Solusi & Implementasi
+1. **Pencatatan Jumlah Asesmen Belum Dinilai per Sel & Kolom CPL:**
+   - Menambahkan field `unassessed_count` pada akumulator CPL (`$cplAccumulator[$kodeCpl]`).
+   - Setiap asesmen milik MK pada kuliah yang dihitung (termasuk asesmen & CPMK soft delete) yang tidak memiliki pasangan nilai (outer join ke `nilai_asesmen`) dicatat sebagai belum dinilai (`$unassessedCount++`).
+   - Jumlah asesmen belum dinilai selalu diakumulasikan ke `$cplAccumulator[$kodeCpl]['unassessed_count']`.
+2. **Aturan Penanda Sementara per Sel Matriks:**
+   - Sel diberi penanda `*` jika `bobotDinilai > 0` DAN `$unassessedCount > 0` (sel memiliki angka capaian).
+   - Sel dengan `bobotDinilai == 0` tetap menampilkan `'-'` tanpa penanda (`is_provisional = false`).
+3. **Aturan Penanda Sementara Capaian CPL Gabungan:**
+   - Sel Capaian CPL Gabungan diberi penanda `*` jika `total_bobot > 0` DAN `unassessed_count > 0`.
+4. **Keterangan di Bawah Matriks:**
+   - Keterangan `* Capaian sementara: masih ada asesmen yang belum dinilai` tampil hanya bila ada minimal satu penanda pada matriks atau baris gabungan (`$hasGlobalProvisional = true`).
+5. **Penyaringan Kolom CPL (FR-3 a):**
+   - CPL yang semua asesmennya belum dinilai pada semua MK (`total_bobot == 0`) tidak muncul sebagai kolom matriks.
+
+### C. Pengujian & Verifikasi Kriteria Penerimaan
+- **Kasus 1:** MK-A punya asesmen CPL03 bobot 40 (belum dinilai), MK-B punya asesmen CPL03 bobot 60 nilai 80 (skor 48).
+  Hasil: sel MK-A × CPL03 = `"-"`, sel MK-B × CPL03 = `"80,0%"`, Capaian CPL Gabungan CPL03 = `"80,0%"` DENGAN penanda `*`, keterangan sementara tampil.
+- **Kasus 2:** Lanjutan kasus 1, asesmen MK-A dinilai 50 (skor 20).
+  Hasil: sel MK-A × CPL03 = `"50,0%"`, Capaian CPL Gabungan = `"68,0%"`, penanda `*` dan keterangan sementara hilang.
+- **Kasus 3:** CPL yang semua asesmennya belum dinilai pada semua MK tidak muncul sebagai kolom.
+- **Hasil Pengujian:**
+  - `RaporObeTest`: **16 passed, 65 assertions** (100% passed).
+  - Seluruh test suite (`php artisan test`): **238 passed, 1091 assertions** (100% passed).
+  - Format kode: Lolos linter Laravel Pint.
+
+---
+
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
 
 ---

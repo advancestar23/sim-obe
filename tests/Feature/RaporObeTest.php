@@ -613,3 +613,271 @@ test('jika cpl yang memiliki capaian minimal 3 maka grafik radar svg ditampilkan
         ->assertSee('Capaian CPL (%)')
         ->assertSee('<svg', false);
 });
+
+test('kasus 1: sel mk tanpa nilai asesmen tampil strip dan capaian cpl gabungan diberi penanda sementara bila ada asesmen belum dinilai', function () {
+    $mkA = Matakuliah::create([
+        'kode_mk' => 'SI201',
+        'nama_mk' => 'MK-A Pemrograman',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelasA = Kelas::create([
+        'kode_mk' => $mkA->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'A',
+        'hari' => 'Senin',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+    $cpmkA = Cpmk::create([
+        'kode_cpmk' => 'CPMK201',
+        'kode_mk' => $mkA->kode_mk,
+        'kode_cpl' => $this->cpl3->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK MK-A',
+    ]);
+    $asA = Asesmen::create([
+        'kode_cpmk' => $cpmkA->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 40,
+    ]);
+
+    $mkB = Matakuliah::create([
+        'kode_mk' => 'SI202',
+        'nama_mk' => 'MK-B Algoritma',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelasB = Kelas::create([
+        'kode_mk' => $mkB->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'B',
+        'hari' => 'Selasa',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+    $cpmkB = Cpmk::create([
+        'kode_cpmk' => 'CPMK202',
+        'kode_mk' => $mkB->kode_mk,
+        'kode_cpl' => $this->cpl3->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK MK-B',
+    ]);
+    $asB = Asesmen::create([
+        'kode_cpmk' => $cpmkB->kode_cpmk,
+        'teknik_penilaian' => 'uts',
+        'bobot_persentase' => 60,
+    ]);
+
+    // Kuliah mahasiswa di MK-A dan MK-B
+    // Berikan nilai pada asesmen CPL lain di MK-A agar kuliah MK-A terhitung sebagai kuliah bernilai
+    $cpmkA_lain = Cpmk::create([
+        'kode_cpmk' => 'CPMK201_lain',
+        'kode_mk' => $mkA->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK MK-A Lain',
+    ]);
+    $asA_lain = Asesmen::create([
+        'kode_cpmk' => $cpmkA_lain->kode_cpmk,
+        'teknik_penilaian' => 'uas',
+        'bobot_persentase' => 60,
+    ]);
+
+    $kuliahA = Kuliah::create([
+        'id_kelas' => $kelasA->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create([
+        'id_asesmen' => $asA_lain->id_asesmen,
+        'id_kuliah' => $kuliahA->id_kuliah,
+        'nilai_angka' => 90,
+    ]);
+
+    $kuliahB = Kuliah::create([
+        'id_kelas' => $kelasB->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create([
+        'id_asesmen' => $asB->id_asesmen,
+        'id_kuliah' => $kuliahB->id_kuliah,
+        'nilai_angka' => 80,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    // Kasus 1:
+    // sel MK-A x CPL03 = "-"
+    // sel MK-B x CPL03 = 80,0%
+    // Capaian CPL Gabungan CPL03 = 80,0% DENGAN penanda sementara (*)
+    // Keterangan sementara muncul
+    $test = Livewire::test(Index::class);
+    $rapor = $test->viewData('matrixRows');
+    $gabungan = $test->viewData('gabunganRows');
+
+    $rowMka = collect($rapor)->firstWhere('kode_mk', $mkA->kode_mk);
+    $rowMkb = collect($rapor)->firstWhere('kode_mk', $mkB->kode_mk);
+
+    expect($rowMka['cpls'][$this->cpl3->kode_cpl]['value'])->toBe('-');
+    expect($rowMka['cpls'][$this->cpl3->kode_cpl]['is_provisional'])->toBeFalse();
+
+    expect($rowMkb['cpls'][$this->cpl3->kode_cpl]['value'])->toBe('80,0%');
+    expect($rowMkb['cpls'][$this->cpl3->kode_cpl]['is_provisional'])->toBeFalse();
+
+    expect($gabungan[$this->cpl3->kode_cpl]['value'])->toBe('80,0%');
+    expect($gabungan[$this->cpl3->kode_cpl]['is_provisional'])->toBeTrue();
+
+    $test->assertSee('Capaian sementara: masih ada asesmen yang belum dinilai');
+});
+
+test('kasus 2: lanjutan kasus 1 saat asesmen mk-a dinilai 50 maka capaian gabungan 68,0% dan penanda sementara hilang', function () {
+    $mkA = Matakuliah::create([
+        'kode_mk' => 'SI203',
+        'nama_mk' => 'MK-A Pemrograman 2',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelasA = Kelas::create([
+        'kode_mk' => $mkA->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'A',
+        'hari' => 'Senin',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+    $cpmkA = Cpmk::create([
+        'kode_cpmk' => 'CPMK203',
+        'kode_mk' => $mkA->kode_mk,
+        'kode_cpl' => $this->cpl3->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK MK-A',
+    ]);
+    $asA = Asesmen::create([
+        'kode_cpmk' => $cpmkA->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 40,
+    ]);
+
+    $mkB = Matakuliah::create([
+        'kode_mk' => 'SI204',
+        'nama_mk' => 'MK-B Algoritma 2',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelasB = Kelas::create([
+        'kode_mk' => $mkB->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'B',
+        'hari' => 'Selasa',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+    $cpmkB = Cpmk::create([
+        'kode_cpmk' => 'CPMK204',
+        'kode_mk' => $mkB->kode_mk,
+        'kode_cpl' => $this->cpl3->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK MK-B',
+    ]);
+    $asB = Asesmen::create([
+        'kode_cpmk' => $cpmkB->kode_cpmk,
+        'teknik_penilaian' => 'uts',
+        'bobot_persentase' => 60,
+    ]);
+
+    $kuliahA = Kuliah::create([
+        'id_kelas' => $kelasA->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    $kuliahB = Kuliah::create([
+        'id_kelas' => $kelasB->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    // Asesmen MK-A dinilai 50 (skor 20 dari 40)
+    NilaiAsesmen::create([
+        'id_asesmen' => $asA->id_asesmen,
+        'id_kuliah' => $kuliahA->id_kuliah,
+        'nilai_angka' => 50,
+    ]);
+
+    // Asesmen MK-B dinilai 80 (skor 48 dari 60)
+    NilaiAsesmen::create([
+        'id_asesmen' => $asB->id_asesmen,
+        'id_kuliah' => $kuliahB->id_kuliah,
+        'nilai_angka' => 80,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    // Hasil: sel MK-A x CPL03 = 50,0%; gabungan = 68,0%; penanda hilang
+    $test = Livewire::test(Index::class);
+    $rapor = $test->viewData('matrixRows');
+    $gabungan = $test->viewData('gabunganRows');
+
+    $rowMka = collect($rapor)->firstWhere('kode_mk', $mkA->kode_mk);
+    $rowMkb = collect($rapor)->firstWhere('kode_mk', $mkB->kode_mk);
+
+    expect($rowMka['cpls'][$this->cpl3->kode_cpl]['value'])->toBe('50,0%');
+    expect($rowMka['cpls'][$this->cpl3->kode_cpl]['is_provisional'])->toBeFalse();
+
+    expect($rowMkb['cpls'][$this->cpl3->kode_cpl]['value'])->toBe('80,0%');
+    expect($rowMkb['cpls'][$this->cpl3->kode_cpl]['is_provisional'])->toBeFalse();
+
+    expect($gabungan[$this->cpl3->kode_cpl]['value'])->toBe('68,0%');
+    expect($gabungan[$this->cpl3->kode_cpl]['is_provisional'])->toBeFalse();
+
+    $test->assertDontSee('Capaian sementara: masih ada asesmen yang belum dinilai');
+});
+
+test('kasus 3: cpl yang semua asesmennya belum dinilai pada semua mk tidak muncul sebagai kolom', function () {
+    $cpmk1 = Cpmk::create([
+        'kode_cpmk' => 'CPMK301',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 1 Dinilai',
+    ]);
+    $as1 = Asesmen::create([
+        'kode_cpmk' => $cpmk1->kode_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 50,
+    ]);
+
+    $cpmk2 = Cpmk::create([
+        'kode_cpmk' => 'CPMK302',
+        'kode_mk' => $this->mk1->kode_mk,
+        'kode_cpl' => $this->cpl2->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK 2 Belum Dinilai',
+    ]);
+    $as2 = Asesmen::create([
+        'kode_cpmk' => $cpmk2->kode_cpmk,
+        'teknik_penilaian' => 'uts',
+        'bobot_persentase' => 50,
+    ]);
+
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+
+    // Hanya asesmen 1 yang dinilai
+    NilaiAsesmen::create([
+        'id_asesmen' => $as1->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 80,
+    ]);
+
+    $this->actingAs($this->userMhs1);
+
+    // CPL01 harus muncul, CPL02 yang belum dinilai sama sekali tidak boleh muncul sebagai kolom
+    $test = Livewire::test(Index::class);
+    $activeCpls = $test->viewData('activeCpls');
+
+    expect($activeCpls->pluck('kode_cpl')->all())->toContain('CPL01');
+    expect($activeCpls->pluck('kode_cpl')->all())->not->toContain('CPL02');
+});

@@ -151,14 +151,13 @@ class Index extends Component
                         'cpl' => $cplModel,
                         'total_skor' => 0.0,
                         'total_bobot' => 0.0,
-                        'is_provisional' => false,
-                        'has_any_capaian' => false,
+                        'unassessed_count' => 0,
                     ];
                 }
 
                 $skorObtained = 0.0;
                 $bobotDinilai = 0.0;
-                $cellProvisional = false;
+                $unassessedCount = 0;
 
                 foreach ($cpmkList as $cpmk) {
                     foreach ($cpmk->asesmens as $asesmen) {
@@ -171,37 +170,41 @@ class Index extends Component
                             $skorObtained += $skor;
                             $bobotDinilai += $bobot;
                         } else {
-                            // Asesmen belum dinilai: dilewati dari pembilang & penyebut, picu penanda sementara (KF-RPR-06, KF-RPR-15)
-                            $cellProvisional = true;
+                            // Asesmen belum dinilai: jangan dihitung ke skor dan skor maksimal (KF-RPR-06)
+                            // Hitung jumlahnya per sel (MK x CPL) (Arahan 3)
+                            $unassessedCount++;
                         }
                     }
                 }
 
+                // Akumulasikan ke kolom CPL (Arahan 5)
+                $cplAccumulator[$kodeCpl]['total_skor'] += $skorObtained;
+                $cplAccumulator[$kodeCpl]['total_bobot'] += $bobotDinilai;
+                $cplAccumulator[$kodeCpl]['unassessed_count'] += $unassessedCount;
+
+                // Arahan 4 & 6:
+                // Sel diberi penanda "sementara" bila jumlah asesmen belum dinilai > 0 DAN skor maksimal sel > 0 (sel punya angka).
+                // Sel yang skor maksimalnya 0 tetap tampil "-" tanpa penanda.
                 if ($bobotDinilai > 0) {
                     $capaian = ($skorObtained / $bobotDinilai) * 100.0;
+                    $isProvisional = ($unassessedCount > 0);
 
                     $rowCells[$kodeCpl] = [
                         'has_cpmk' => true,
                         'value' => number_format($capaian, 1, ',', '').'%',
                         'numeric_value' => $capaian,
-                        'is_provisional' => $cellProvisional,
+                        'is_provisional' => $isProvisional,
                     ];
 
-                    $cplAccumulator[$kodeCpl]['total_skor'] += $skorObtained;
-                    $cplAccumulator[$kodeCpl]['total_bobot'] += $bobotDinilai;
-                    $cplAccumulator[$kodeCpl]['has_any_capaian'] = true;
-
-                    if ($cellProvisional) {
-                        $cplAccumulator[$kodeCpl]['is_provisional'] = true;
+                    if ($isProvisional) {
                         $hasGlobalProvisional = true;
                     }
                 } else {
-                    // CPMK ada tapi belum ada satu pun asesmen yang dinilai
                     $rowCells[$kodeCpl] = [
                         'has_cpmk' => true,
                         'value' => '-',
                         'numeric_value' => null,
-                        'is_provisional' => $cellProvisional,
+                        'is_provisional' => false,
                     ];
                 }
             }
@@ -213,9 +216,10 @@ class Index extends Component
             ];
         }
 
-        // 6. Filter hanya CPL yang memiliki minimal satu capaian pada mahasiswa itu (KF-RPR-09)
+        // 6. Filter hanya CPL yang memiliki minimal satu capaian pada mahasiswa itu (KF-RPR-09, FR-3 a)
+        // CPL yang semua asesmennya belum dinilai pada semua MK (total_bobot == 0) tidak muncul sebagai kolom
         $activeCpls = collect($cplAccumulator)
-            ->filter(fn ($item) => $item['has_any_capaian'] && $item['total_bobot'] > 0)
+            ->filter(fn ($item) => $item['total_bobot'] > 0)
             ->map(fn ($item) => $item['cpl'])
             ->sortBy(function ($cpl) {
                 $kode = $cpl->kode_cpl;
@@ -264,7 +268,13 @@ class Index extends Component
             if ($data['total_bobot'] > 0) {
                 $capaianGabungan = ($data['total_skor'] / $data['total_bobot']) * 100.0;
                 $formatted = number_format($capaianGabungan, 1, ',', '').'%';
-                $isProvisional = $data['is_provisional'];
+
+                // Arahan 5: Sel Capaian CPL Gabungan diberi penanda bila jumlah asesmen belum dinilai pada kolom CPL itu > 0 DAN skor maksimal kolom > 0.
+                $isProvisional = ($data['unassessed_count'] > 0);
+
+                if ($isProvisional) {
+                    $hasGlobalProvisional = true;
+                }
 
                 $gabunganRows[$kodeCpl] = [
                     'value' => $formatted,

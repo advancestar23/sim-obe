@@ -163,7 +163,7 @@
                 </div>
 
                 {{-- Footer Tabel: n Indikator (KF-SUB-12) & Pagination --}}
-                <div class="row align-items-center mt-3 g-2">
+                <div class="row align-items-center g-2 mt-3 pt-2 border-top">
                     <div class="col-12 col-md-6 text-center text-md-start">
                         <p class="text-muted small mb-0">
                             <strong>{{ $subCpmks->total() }} Indikator</strong>

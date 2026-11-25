@@ -135,7 +135,7 @@
                         @endif
                     </p>
                 </div>
-                <div class="col-12 col-md-6 d-flex justify-content-center justify-md-end">
+                <div class="col-12 col-md-6 d-flex justify-content-center justify-content-md-end">
                     {{ $dosens->links() }}
                 </div>
             </div>

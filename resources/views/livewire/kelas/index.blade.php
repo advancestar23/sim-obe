@@ -188,11 +188,13 @@
                 </div>
 
                 {{-- Pagination (KF-KLS-12) --}}
-                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
-                    <div class="text-muted small">
-                        Showing {{ $kelasList->firstItem() ?? 0 }} to {{ $kelasList->lastItem() ?? 0 }} of {{ $kelasList->total() }} entries
+                <div class="row align-items-center g-2 mt-3 pt-2 border-top">
+                    <div class="col-12 col-md-6 text-center text-md-start">
+                        <p class="text-muted small mb-0">
+                            Showing {{ $kelasList->firstItem() ?? 0 }} to {{ $kelasList->lastItem() ?? 0 }} of {{ $kelasList->total() }} entries
+                        </p>
                     </div>
-                    <div>
+                    <div class="col-12 col-md-6 d-flex justify-content-center justify-content-md-end">
                         {{ $kelasList->links() }}
                     </div>
                 </div>
