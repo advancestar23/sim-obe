@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan Alur Hapus, Edit, dan Aturan Soft Delete — SIM OBE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            mermaid.initialize({
+                startOnLoad: true,
+                theme: 'neutral',
+                flowchart: {
+                    useMaxWidth: true,
+                    htmlLabels: true,
+                    curve: 'basis'
+                }
+            });
+        });
+    </script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --primary-dark: #0a58ca;
+            --primary-subtle: #cfe2ff;
+            --success: #198754;
+            --success-subtle: #d1e7dd;
+            --warning: #ffc107;
+            --warning-subtle: #fff3cd;
+            --danger: #dc3545;
+            --danger-subtle: #f8d7da;
+            --dark: #212529;
+            --secondary: #6c757d;
+            --light-bg: #f8fafc;
+            --border-color: #e2e8f0;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #1e293b;
+            background-color: #f1f5f9;
+            line-height: 1.6;
+            padding: 30px 20px;
+        }
+
+        .document-container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            padding: 50px 60px;
+            position: relative;
+        }
+
+        /* Header Document */
+        .doc-header {
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 25px;
+            margin-bottom: 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .doc-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            border: 1px solid #bae6fd;
+        }
+
+        .doc-title {
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.3;
+            margin-bottom: 8px;
+        }
+
+        .doc-subtitle {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .doc-meta {
+            text-align: right;
+            font-size: 13px;
+            color: #64748b;
+            background: #f8fafc;
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Floating / Print Button */
+        .btn-print-floating {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #0d6efd;
+            color: #ffffff;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(13, 110, 253, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            z-index: 1000;
+        }
+
+        .btn-print-floating:hover {
+            background: #0b5ed7;
+            transform: translateY(-2px);
+            box-shadow: 0 14px 26px rgba(13, 110, 253, 0.45);
+        }
+
+        /* Section Styling */
+        section {
+            margin-bottom: 45px;
+            page-break-inside: avoid;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .section-number {
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 14px;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        p, li {
+            font-size: 14px;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        ul, ol {
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        /* Cards & Callouts */
+        .alert-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0d6efd;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 18px 0;
+            font-size: 13.5px;
+        }
+
+        .alert-card.warning {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .alert-card.danger {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .alert-card.success {
+            border-left-color: #10b981;
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .alert-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Diagram Box */
+        .diagram-container {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+            overflow-x: auto;
+        }
+
+        .diagram-caption {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Decision Tree Box (Pure CSS/HTML) */
+        .tree-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .tree-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .tree-card.has-data {
+            border-top: 4px solid #f59e0b;
+        }
+
+        .tree-card.no-data {
+            border-top: 4px solid #10b981;
+        }
+
+        .tree-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        .tree-badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .tree-badge.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .tree-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .tree-rule-list {
+            list-style: none;
+            padding-left: 0;
+            font-size: 12.5px;
+            margin-bottom: 0;
+        }
+
+        .tree-rule-list li {
+            margin-bottom: 6px;
+            padding-left: 18px;
+            position: relative;
+            color: #475569;
+        }
+
+        .tree-rule-list li::before {
+            content: "•";
+            color: #64748b;
+            position: absolute;
+            left: 4px;
+            font-weight: bold;
+        }
+
+        /* Table Styling */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: 700;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 10px 14px;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .tag-danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .tag-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .tag-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .tag-info {
+            background: #e0f2fe;
+            color: #075985;
+            border: 1px solid #bae6fd;
+        }
+
+        /* Footer */
+        .doc-footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 12px;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* SOP Step Box */
+        .sop-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--card-shadow);
+            page-break-inside: avoid;
+        }
+
+        .sop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .sop-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sop-steps {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 15px;
+            counter-reset: sop-counter;
+        }
+
+        .sop-steps li {
+            counter-increment: sop-counter;
+            position: relative;
+            padding-left: 36px;
+            margin-bottom: 12px;
+            font-size: 13.5px;
+            color: #334155;
+            line-height: 1.5;
+        }
+
+        .sop-steps li::before {
+            content: counter(sop-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 24px;
+            height: 24px;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #bae6fd;
+        }
+
+        /* Print Specific Styling */
+        @media print {
+            body {
+                background-color: #ffffff;
+                padding: 0;
+            }
+
+            .document-container {
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            @page {
+                size: A4;
+                margin: 1.6cm 1.4cm;
+            }
+
+            section {
+                page-break-inside: avoid;
+            }
+
+            .diagram-container {
+                border: 1px solid #cbd5e1;
+            }
+
+            th {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button onclick="window.print()" class="no-print btn-print-floating" title="Cetak atau Simpan Dokumen Ini ke Format PDF">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        Cetak / Simpan PDF
+    </button>
+
+    <div class="document-container">
+        
+        <!-- Header -->
+        <header class="doc-header">
+            <div>
+                <span class="doc-badge">Dokumen Referensi Sistem</span>
+                <h1 class="doc-title">Panduan Alur Hapus, Edit, dan Aturan Data Terhapus</h1>
+                <p class="doc-subtitle">Sistem Informasi Manajemen Evaluasi Capaian Pembelajaran Berbasis OBE (SIM OBE)</p>
+            </div>
+            <div class="doc-meta">
+                <div><strong>Standar Basis:</strong> PRD v0.21 & ERD V8</div>
+                <div><strong>Stack:</strong> Laravel 13, Livewire 4, MySQL 8</div>
+                <div><strong>Status:</strong> Terverifikasi & Final</div>
+            </div>
+        </header>
+
+        <!-- Bagian 1: Konsep Arsitektur Data -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">1</span>
+                <h2 class="section-title">Prinsip Arsitektur Penghapusan Data di SIM OBE</h2>
+            </div>
+            <p>
+                Sistem SIM OBE menerapkan <strong>tiga tingkatan siklus penghapusan data</strong> untuk menjamin keseimbangan antara kebersihan basis data dan integritas rekam jejak akademik (nilai mahasiswa).
+            </p>
+
+            <div class="tree-grid">
+                <div class="tree-card has-data">
+                    <span class="tree-badge warning">Kondisi 1: Memiliki Riwayat Nilai / Relasi Transaksional</span>
+                    <h3 class="tree-title">Soft Delete / Penonaktifan Akun</h3>
+                    <ul class="tree-rule-list">
+                        <li><strong>CPMK & Sub-CPMK:</strong> Di-<em>soft delete</em> (kolom <code>deleted_at</code> terisi timestamp). Nilai mahasiswa di <code>nilai_asesmen</code> tetap tersimpan utuh.</li>
+                        <li><strong>Mahasiswa & Dosen:</strong> Akun dinonaktifkan (<code>pengguna.is_active = false</code>) agar data historis kelas dan riwayat tugas tidak rusak.</li>
+                        <li><strong>Mata Kuliah & CPL:</strong> Ditolak hapus keras (<em>restricted</em>) jika masih dirujuk.</li>
+                    </ul>
+                </div>
+                <div class="tree-card no-data">
+                    <span class="tree-badge success">Kondisi 2: Murni Draf / Belum Memiliki Nilai</span>
+                    <h3 class="tree-title">Hard Delete (Force Delete Permanen)</h3>
+                    <ul class="tree-rule-list">
+                        <li><strong>CPMK & Asesmen:</strong> Dihapus permanen dari tabel fisik (<code>forceDelete()</code>).</li>
+                        <li><strong>Slot Nomor Urut Bebas:</strong> Kode CPMK (misal <code>CPMK011</code>) langsung bebas dan dapat dipakai ulang untuk entri baru.</li>
+                        <li><strong>CPL MK Langsung Bebas:</strong> Relasi CPL pada MK terkait langsung dapat dicabut (*uncheck*) tanpa halangan.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian 2: Modul CPMK -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">2</span>
+                <h2 class="section-title">Alur Edit & Hapus Modul Kelola CPMK (Aktor: Admin)</h2>
+            </div>
+            <p>
+                Modul CPMK merupakan inti dari evaluasi OBE di mana asesmen dan bobot persentase berada. Aturan edit dan hapusnya memiliki percabangan paling terperinci.
+            </p>
+
+            <!-- Diagram Alur Hapus CPMK -->
+            <div class="diagram-container">
+                <div class="mermaid">
+flowchart TD
+    Start(["Klik Hapus CPMK"]) --> CheckNilai{"Apakah CPMK punya riwayat nilai di nilai_asesmen?"}
+    
+    CheckNilai -->|"TIDAK (Belum Bernilai)"| ModalHard["Dialog: Konfirmasi Hapus Permanen"]
+    ModalHard --> KlikHapusHard["Klik Tombol Hapus"]
+    KlikHapusHard --> ExecHard["DB Transaction: ForceDelete CPMK, Asesmen, dan Sub-CPMK"]
+    ExecHard --> CleanDB[("Baris bersih total dari DB<br/>Kode CPMK bebas dipakai ulang")]
+    
+    CheckNilai -->|"YA (Sudah Bernilai)"| ModalSoft["Dialog: Konfirmasi Soft Delete<br/>Peringatan nilai tetap tersimpan"]
+    ModalSoft --> KlikHapusSoft["Klik Tombol Hapus"]
+    KlikHapusSoft --> ExecSoft["DB Transaction: Soft Delete Satu Waktu<br/>waktu = now()"]
+    ExecSoft --> UpdateSoft[("cpmk.deleted_at = waktu<br/>asesmen.deleted_at = waktu<br/>sub_cpmk.deleted_at = waktu")]
+    UpdateSoft --> HideActive["CPMK keluar dari rapor & total bobot MK<br/>Pindah ke Tab Terhapus"]
+                </div>
+                <div class="diagram-caption">Diagram 2.1: Pohon Keputusan Logika Hapus CPMK (KF-CPMK-12 & KF-TRH-01)</div>
+            </div>
+
+            <div class="alert-card warning">
+                <div class="alert-title">
+                    <span>⚠️</span> Aturan Wajib Soft Delete Kaskade Satu Waktu (KF-TRH-01)
+                </div>
+                Saat CPMK bernilai di-soft delete, nilai waktu dibuat <strong>hanya satu kali di awal transaksi</strong> (<code>$waktu = now();</code>), lalu disematkan secara seragam ke baris <code>cpmk</code>, <code>asesmen</code> aktif, dan <code>sub_cpmk</code> aktif. Anak yang sudah terhapus lebih dulu <strong>tidak disentuh</strong> agar nilai timestamp aslinya tidak berubah.
+            </div>
+
+            <!-- Aturan Edit CPMK -->
+            <h3 style="font-size: 15px; font-weight: 700; margin: 20px 0 10px 0;">Aturan Edit Data CPMK (KF-CPMK-09, 10, 11)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Komponen / Aksi</th>
+                        <th style="width: 35%;">Kondisi Asesmen Bernilai</th>
+                        <th style="width: 40%;">Kondisi Asesmen Belum Bernilai</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Kode CPMK & Kode CPL</strong></td>
+                        <td colspan="2"><span class="tag tag-danger">Terkunci Permanen (Read-only)</span> Tidak dapat diubah karena merupakan identitas primary key dan relasi kurikulum.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Teknik Penilaian</strong> (Tugas/Quiz/UTS/UAS)</td>
+                        <td><span class="tag tag-danger">Terkunci</span> Dropdown dinonaktifkan di UI dan divalidasi ketat di sisi server.</td>
+                        <td><span class="tag tag-success">Bebas Diubah</span> Pengguna dapat memilih teknik penilaian yang valid.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Bobot Persentase (%)</strong></td>
+                        <td><span class="tag tag-warning">Wajib Konfirmasi Ya/Tidak</span> Memunculkan modal: <em>"Asesmen ini sudah memiliki nilai. Mengubah bobot akan mengubah capaian CPMK mahasiswa. Lanjutkan?"</em></td>
+                        <td><span class="tag tag-success">Bebas Diubah</span> Langsung tersimpan selama total akumulasi bobot MK &le; 100%.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Hapus Baris Asesmen</strong></td>
+                        <td><span class="tag tag-danger">Dilarang Keras</span> Tombol hapus baris dinonaktifkan / ditolak server.</td>
+                        <td><span class="tag tag-info">ForceDelete</span> Baris yang dibuang dari form langsung dihapus permanen dari tabel <code>asesmen</code>.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Bagian 3: Tab Terhapus CPMK -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">3</span>
+                <h2 class="section-title">Alur Tab Terhapus: Pulihkan & Hapus Permanen CPMK</h2>
+            </div>
+            <p>
+                Sesuai <strong>KF-TRH-02 s.d. KF-TRH-04</strong>, data CPMK yang telah berstatus <em>soft delete</em> hanya dapat dikelola oleh aktor <strong>Admin</strong> melalui tab "Terhapus".
+            </p>
+
+            <!-- Diagram Pulihkan & Hapus Permanen -->
+            <div class="diagram-container">
+                <div class="mermaid">
+flowchart TD
+    subgraph Tab_Terhapus ["Tab Terhapus Kelola CPMK"]
+        RowCPMK["Baris CPMK Terhapus"]
+    end
+
+    RowCPMK -->|"Klik Pulihkan"| DialogRestore["Dialog Konfirmasi Pulihkan"]
+    DialogRestore --> CheckCPL{"Apakah kode_cpl CPMK<br/>terdaftar di mk_cpl?"}
+    CheckCPL -->|"TIDAK"| TolakRestore["Ditolak: CPL belum terdaftar pada MK ini.<br/>Tambahkan CPL pada Kelola Mata Kuliah."]
+    CheckCPL -->|"YA"| ExecRestore["DB Transaction:<br/>Set deleted_at = null pada CPMK,<br/>dan anak asesmen + sub_cpmk yang<br/>deleted_at-nya sama persis"]
+    ExecRestore --> RestoreSuccess["CPMK Aktif Kembali di Tab Aktif & Rapor"]
+
+    RowCPMK -->|"Klik Hapus Permanen"| ModalForce["Modal Peringatan Hapus Permanen<br/>Menampilkan jumlah nilai terdampak N"]
+    ModalForce --> InputCode{"Admin mengetik kode_cpmk persis?"}
+    InputCode -->|"TIDAK COCOK"| BtnDisabled["Tombol Hapus Permanen Nonaktif"]
+    InputCode -->|"COCOK"| ExecForce["DB Transaction ForceDelete:<br/>1. nilai_asesmen pada CPMK ini<br/>2. seluruh asesmen CPMK<br/>3. seluruh sub_cpmk CPMK<br/>4. baris cpmk"]
+    ExecForce --> ForceSuccess["Data Bersih Total dari Seluruh Tabel DB"]
+                </div>
+                <div class="diagram-caption">Diagram 3.1: Logika Pemulihan (Restore) dan Hapus Permanen CPMK (KF-TRH-03 & 04)</div>
+            </div>
+        </section>
+
+        <!-- Bagian 4: Modul Sub-CPMK -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">4</span>
+                <h2 class="section-title">Alur Edit & Hapus Modul Kelola Sub-CPMK (Aktor: Dosen Koordinator MK)</h2>
+            </div>
+            <p>
+                Kelola Sub-CPMK dioperasikan oleh <strong>Dosen Koordinator MK</strong> (hanya untuk MK yang dikoordinirnya). Sub-CPMK tidak memiliki bobot dan nilai tersimpan, sehingga perilakunya mengikuti induk CPMK-nya.
+            </p>
+
+            <div class="tree-grid">
+                <div class="tree-card has-data">
+                    <span class="tree-badge warning">Aturan Hapus Sub-CPMK (KF-SUB-08 & KF-TRH-07)</span>
+                    <h3 class="tree-title">Hapus di Tab Aktif vs Tab Terhapus</h3>
+                    <ul class="tree-rule-list">
+                        <li><strong>CPMK Induk Ada Nilai:</strong> Hapus di tab Aktif menjadi <em>soft delete</em> (masuk tab Terhapus).</li>
+                        <li><strong>CPMK Induk Tanpa Nilai:</strong> Hapus di tab Aktif langsung menjadi <em>hard delete</em> permanen.</li>
+                        <li><strong>Tab Terhapus:</strong> Hapus Permanen melalui konfirmasi Ya/Tidak: <em>"Hapus permanen Sub-CPMK [kode]? Data tidak dapat dipulihkan."</em> &rarr; menghapus baris <code>sub_cpmk</code> permanen.</li>
+                    </ul>
+                </div>
+                <div class="tree-card no-data">
+                    <span class="tree-badge success">Aturan Edit & Pulihkan (KF-TRH-06 & KF-TRH-09)</span>
+                    <h3 class="tree-title">Kunci Server & Restorasi Mandiri</h3>
+                    <ul class="tree-rule-list">
+                        <li><strong>Form Edit Sub-CPMK:</strong> <code>kode_sub_cpmk</code> terkunci read-only di UI dan ditegakkan di server; hanya rumusan <code>indikator</code> yang dapat diperbarui.</li>
+                        <li><strong>Aksi Pulihkan:</strong> Dilakukan tanpa dialog konfirmasi.</li>
+                        <li><strong>Syarat Pulihkan:</strong> Jika CPMK induknya masih terhapus, pemulihan <strong>ditolak</strong>: <em>"Sub-CPMK tidak dapat dipulihkan karena CPMK induknya masih terhapus. Pulihkan CPMK terlebih dahulu."</em></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian 5: Keterikatan Mata Kuliah & CPL -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">5</span>
+                <h2 class="section-title">Keterikatan Relasi CPL pada Modul Mata Kuliah & CPL</h2>
+            </div>
+            <p>
+                Banyak pertanyaan muncul mengenai alasan mengapa CPL tidak dapat dicabut pada form Edit Mata Kuliah saat CPMK berstatus <em>soft delete</em>. Diagram berikut mengilustrasikan mekanisme pengaman integritas tersebut:
+            </p>
+
+            <div class="diagram-container">
+                <div class="mermaid">
+flowchart TD
+    EditMK["Admin Masuk Form Edit Mata Kuliah"] --> UncheckCPL["Admin Mencabut / Uncheck Salah Satu CPL Terkait"]
+    UncheckCPL --> TriggerSimpan["Klik Tombol Simpan MK"]
+    TriggerSimpan --> CheckUsage{"Apakah CPL masih dirujuk CPMK pada MK ini?<br/>query includes withTrashed"}
+    
+    CheckUsage -->|"YA (CPMK Aktif ATAU Soft Delete)"| RejectUncheck["Ditolak: CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini.<br/>Data MK TIDAK berubah"]
+    RejectUncheck --> SolusiUncheck["Solusi: Admin harus melakukan Hapus Permanen<br/>pada CPMK tersebut di Tab Terhapus terlebih dahulu"]
+    
+    CheckUsage -->|"TIDAK (CPMK Tidak Ada / Sudah Hard Delete)"| AllowUncheck["CPL Berhasil Dicabut dari mk_cpl"]
+                </div>
+                <div class="diagram-caption">Diagram 5.1: Pengaman Pencabutan CPL Terkait pada Form Edit Mata Kuliah (KF-MK-08)</div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Modul & Entitas</th>
+                        <th style="width: 35%;">Aksi Penghapusan / Pencabutan</th>
+                        <th style="width: 40%;">Aturan Validasi Integritas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Kelola CPL</strong> (Aktor: Admin)</td>
+                        <td>Hapus Data CPL (<code>cpl</code>)</td>
+                        <td><strong>DITOLAK</strong> jika kode CPL masih dirujuk oleh tabel <code>mk_cpl</code> atau dirujuk oleh <code>cpmk</code> (termasuk baris CPMK yang berstatus <em>soft delete</em>).</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Kelola Mata Kuliah</strong> (Aktor: Admin)</td>
+                        <td>Hapus Mata Kuliah (<code>matakuliah</code>)</td>
+                        <td><strong>DITOLAK</strong> jika MK masih memiliki relasi ke <code>kelas</code> atau masih memiliki baris <code>cpmk</code> (termasuk baris <em>soft delete</em>). MK tidak menggunakan soft delete.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Kelola Mata Kuliah</strong> (Aktor: Admin)</td>
+                        <td>Pencabutan CPL (<em>Uncheck</em> di Edit MK)</td>
+                        <td><strong>DITOLAK</strong> jika CPL tersebut masih dirujuk oleh CPMK MK tersebut (baik aktif maupun soft delete).</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Bagian 6: Mahasiswa & Dosen -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">6</span>
+                <h2 class="section-title">Aturan Data Modul Mahasiswa & Dosen (Aktor: Admin)</h2>
+            </div>
+            
+            <div class="tree-grid">
+                <div class="tree-card has-data">
+                    <span class="tree-badge warning">Aturan Hapus Akun Sivitas Akademika</span>
+                    <h3 class="tree-title">Soft Deactivation vs Hard Delete</h3>
+                    <ul class="tree-rule-list">
+                        <li><strong>Ada Riwayat:</strong> Mahasiswa yang terdaftar di kelas (<code>kuliah</code>) atau Dosen yang pernah mengampu kelas / mengoordinir MK <strong>tidak boleh dihapus permanen</strong>. Status akun diubah menjadi nonaktif (<code>pengguna.is_active = false</code>).</li>
+                        <li><strong>Tanpa Riwayat:</strong> Dihapus permanen beserta akun pengguna terkait.</li>
+                    </ul>
+                </div>
+                <div class="tree-card no-data">
+                    <span class="tree-badge success">Aturan Edit & Penggunaan Dosen Nonaktif</span>
+                    <h3 class="tree-title">Integritas Username & Hak Penugasan</h3>
+                    <ul class="tree-rule-list">
+                        <li><strong>Sinkronisasi Username:</strong> Email bertindak sebagai username login. Mengubah email di form Mahasiswa/Dosen otomatis memperbarui <code>pengguna.username</code>.</li>
+                        <li><strong>Dosen Nonaktif Tetap Sah Dipilih:</strong> Dosen yang dinonaktifkan akunnya <strong>tetap diizinkan</strong> untuk dipilih sebagai dosen koordinator MK atau pengampu kelas baru.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian 7: Cheatsheet Matriks -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">7</span>
+                <h2 class="section-title">Matriks Komprehensif Seluruh Aksi & Dampak Database</h2>
+            </div>
+            <p>
+                Tabel referensi cepat (*cheatsheet*) bagi pengembang dan penguji perangkat lunak untuk memastikan setiap aturan divalidasi dengan tepat:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Modul</th>
+                            <th>Aksi</th>
+                            <th>Kondisi Prasyarat</th>
+                            <th>Status Database</th>
+                            <th>Dampak ke Relasi Terkait</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="4"><strong>CPMK</strong></td>
+                            <td>Hapus di Tab Aktif</td>
+                            <td>Belum ada nilai mahasiswa</td>
+                            <td><span class="tag tag-danger">ForceDelete</span></td>
+                            <td>Menghapus permanen CPMK, asesmen, dan sub-CPMK. Kode bebas dipakai ulang.</td>
+                        </tr>
+                        <tr>
+                            <td>Hapus di Tab Aktif</td>
+                            <td>Sudah ada nilai mahasiswa</td>
+                            <td><span class="tag tag-warning">Soft Delete</span></td>
+                            <td>Mengisi <code>deleted_at</code> (satu nilai waktu) pada CPMK, asesmen aktif, dan sub-CPMK aktif. Nilai tetap aman.</td>
+                        </tr>
+                        <tr>
+                            <td>Pulihkan (Restore)</td>
+                            <td>CPL terdaftar di <code>mk_cpl</code></td>
+                            <td><span class="tag tag-success">Restore (null)</span></td>
+                            <td>Memulihkan CPMK dan anak dengan <code>deleted_at</code> sama persis. Nilai kembali aktif ke rapor.</td>
+                        </tr>
+                        <tr>
+                            <td>Hapus Permanen</td>
+                            <td>Ketik kode CPMK cocok</td>
+                            <td><span class="tag tag-danger">ForceDelete Total</span></td>
+                            <td>Menghapus permanen <code>nilai_asesmen</code>, <code>asesmen</code>, <code>sub_cpmk</code>, dan <code>cpmk</code>.</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="3"><strong>Sub-CPMK</strong></td>
+                            <td>Edit</td>
+                            <td>Aktor Koordinator MK</td>
+                            <td><span class="tag tag-info">Update</span></td>
+                            <td>Kode Sub-CPMK terkunci server; hanya kolom <code>indikator</code> yang diperbarui.</td>
+                        </tr>
+                        <tr>
+                            <td>Pulihkan (Restore)</td>
+                            <td>CPMK induk aktif</td>
+                            <td><span class="tag tag-success">Restore (null)</span></td>
+                            <td>Memulihkan Sub-CPMK itu saja tanpa modal dialog.</td>
+                        </tr>
+                        <tr>
+                            <td>Hapus Permanen</td>
+                            <td>Konfirmasi Ya/Tidak</td>
+                            <td><span class="tag tag-danger">ForceDelete</span></td>
+                            <td>Menghapus baris <code>sub_cpmk</code> secara permanen.</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2"><strong>Mata Kuliah</strong></td>
+                            <td>Cabut CPL Terkait</td>
+                            <td>Tidak dirujuk CPMK</td>
+                            <td><span class="tag tag-info">Delete mk_cpl</span></td>
+                            <td>Baris relasi di <code>mk_cpl</code> dihapus. Ditolak jika masih dirujuk CPMK aktif/soft delete.</td>
+                        </tr>
+                        <tr>
+                            <td>Hapus MK</td>
+                            <td>Tanpa kelas & CPMK</td>
+                            <td><span class="tag tag-danger">ForceDelete</span></td>
+                            <td>Menghapus MK. Ditolak jika masih memiliki kelas atau CPMK.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Mahasiswa / Dosen</strong></td>
+                            <td>Hapus</td>
+                            <td>Pernah punya riwayat</td>
+                            <td><span class="tag tag-warning">is_active = false</span></td>
+                            <td>Akun dinonaktifkan dari hak login; riwayat akademik dan penugasan kelas tetap utuh.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Bagian 8: Standar Prosedur Operasional (SOP Pengguna) -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">8</span>
+                <h2 class="section-title">Standar Prosedur Operasional (SOP Pengguna)</h2>
+            </div>
+            <p>
+                Panduan praktis langkah demi langkah (SOP) bagi aktor <strong>Admin</strong> dan <strong>Dosen Koordinator MK</strong> dalam mengoperasikan alur edit, hapus, pemulihan, dan penanganan integritas data di sistem:
+            </p>
+
+            <!-- SOP 1 -->
+            <div class="sop-card">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <span>📋</span> SOP 1: Menghapus CPMK pada Tab Aktif
+                    </div>
+                    <span class="tag tag-info">Aktor: Admin</span>
+                </div>
+                <ol class="sop-steps">
+                    <li>Masuk ke sistem SIM OBE sebagai <strong>Admin</strong>, lalu pilih menu <strong>Kelola CPMK</strong>.</li>
+                    <li>Pilih <strong>Mata Kuliah</strong> pada filter dropdown di bagian atas tabel.</li>
+                    <li>Pastikan Anda berada pada tab <strong>Aktif</strong>, cari baris CPMK yang ingin dihapus, lalu klik tombol merah berikon tempat sampah (<strong>Hapus</strong>).</li>
+                    <li>
+                        <strong>Perhatikan dialog konfirmasi yang muncul di layar:</strong>
+                        <ul style="margin-top: 8px; font-size: 13px;">
+                            <li><span class="tag tag-success">Kondisi Belum Bernilai:</span> Muncul dialog standar konfirmasi hapus. Saat Anda mengonfirmasi <strong>Hapus</strong>, sistem mengeksekusi <em>hard delete</em> (CPMK, asesmen, dan sub-CPMK terhapus permanen dari basis data; kode CPMK langsung bebas digunakan kembali).</li>
+                            <li><span class="tag tag-warning">Kondisi Sudah Bernilai:</span> Muncul dialog peringatan khusus: <em>"CPMK ini sudah memiliki nilai mahasiswa. Menghapus CPMK akan menyembunyikannya dari rapor dan perhitungan capaian. Nilai mahasiswa tetap tersimpan di sistem. Lanjutkan?"</em>.</li>
+                        </ul>
+                    </li>
+                    <li>Jika disetujui, klik tombol <strong>Hapus</strong>. Baris CPMK akan dipindahkan dari tab Aktif ke tab <strong>Terhapus</strong>, dan bobot asesmennya dikeluarkan dari total perhitungan MK.</li>
+                </ol>
+            </div>
+
+            <!-- SOP 2 -->
+            <div class="sop-card">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <span>✏️</span> SOP 2: Mengubah (Edit) CPMK dan Komponen Asesmen
+                    </div>
+                    <span class="tag tag-info">Aktor: Admin</span>
+                </div>
+                <ol class="sop-steps">
+                    <li>Pada halaman <strong>Kelola CPMK</strong> (tab Aktif), klik tombol biru berikon pensil (<strong>Ubah</strong>) pada CPMK yang diinginkan.</li>
+                    <li>
+                        <strong>Perhatikan status kolom pada formulir:</strong>
+                        <ul style="margin-top: 8px; font-size: 13px;">
+                            <li>Kolom <strong>Kode CPMK</strong> dan <strong>Kode CPL</strong> terkunci permanen (<em>read-only</em>).</li>
+                            <li>Jika asesmen <em>sudah memiliki nilai mahasiswa</em>: Dropdown <strong>Teknik Penilaian</strong> terkunci otomatis, dan tombol hapus baris asesmen dinonaktifkan.</li>
+                            <li>Jika asesmen <em>belum memiliki nilai</em>: Teknik penilaian bebas diganti, dan baris asesmen bebas dihapus.</li>
+                        </ul>
+                    </li>
+                    <li>Ubah rumusan teks CPMK atau sesuaikan nilai <strong>Bobot Persentase (%)</strong> (pastikan akumulasi bobot per MK tidak melebihi 100%).</li>
+                    <li>Klik tombol <strong>Simpan</strong>.</li>
+                    <li>
+                        <strong>Konfirmasi Perubahan Bobot (Khusus Asesmen Bernilai):</strong>
+                        Jika Anda mengubah bobot pada asesmen yang sudah memiliki nilai mahasiswa, sistem akan memunculkan modal peringatan:
+                        <br/><em>"Asesmen ini sudah memiliki nilai. Mengubah bobot akan mengubah capaian CPMK mahasiswa. Lanjutkan?"</em>
+                        <br/>Pilih <strong>Ya, Simpan</strong> untuk memperbarui data, atau <strong>Batal</strong> untuk meninjau kembali.
+                    </li>
+                </ol>
+            </div>
+
+            <!-- SOP 3 -->
+            <div class="sop-card">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <span>🔄</span> SOP 3: Memulihkan (Restore) Data CPMK dari Tab Terhapus
+                    </div>
+                    <span class="tag tag-info">Aktor: Admin</span>
+                </div>
+                <ol class="sop-steps">
+                    <li>Buka menu <strong>Kelola CPMK</strong> dan pilih mata kuliah yang bersangkutan.</li>
+                    <li>Klik tab <strong>Terhapus</strong> di atas tabel. Sistem akan menampilkan seluruh baris CPMK yang pernah di-<em>soft delete</em>.</li>
+                    <li>Cari CPMK yang ingin diaktifkan kembali, lalu klik tombol hijau berikon panah putar (<strong>Pulihkan</strong>).</li>
+                    <li>Pada dialog konfirmasi, klik tombol <strong>Pulihkan</strong>.</li>
+                    <li>
+                        <strong>Penanganan Jika Terjadi Penolakan (CPL Tidak Terdaftar):</strong>
+                        <ul style="margin-top: 8px; font-size: 13px;">
+                            <li>Jika CPL terkait sudah tidak ada pada mata kuliah tersebut, sistem menolak dengan pesan: <em>"CPL belum terdaftar pada mata kuliah ini. Tambahkan CPL pada Kelola Mata Kuliah terlebih dahulu."</em></li>
+                            <li><strong>Solusi:</strong> Buka menu <strong>Kelola Mata Kuliah</strong> &rarr; klik <strong>Edit</strong> pada MK tersebut &rarr; centang kembali CPL yang bersangkutan pada daftar CPL Terkait &rarr; klik <strong>Simpan</strong>. Setelah itu, kembali ke Kelola CPMK dan ulangi klik <strong>Pulihkan</strong>.</li>
+                        </ul>
+                    </li>
+                    <li>Setelah berhasil, CPMK beserta asesmen dan sub-CPMK yang terhapus serentak akan kembali tampil pada tab <strong>Aktif</strong> dan riwayat nilai kembali masuk ke perhitungan capaian.</li>
+                </ol>
+            </div>
+
+            <!-- SOP 4 -->
+            <div class="sop-card">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <span>💥</span> SOP 4: Menghapus Permanen (Force Delete) CPMK
+                    </div>
+                    <span class="tag tag-danger">Aktor: Admin (Tindakan Kritis)</span>
+                </div>
+                <ol class="sop-steps">
+                    <li>Masuk ke menu <strong>Kelola CPMK</strong> &rarr; klik tab <strong>Terhapus</strong>.</li>
+                    <li>Cari CPMK yang ingin dibersihkan total dari sistem, lalu klik tombol merah <strong>Hapus Permanen</strong>.</li>
+                    <li>
+                        <strong>Perhatikan Modal Konfirmasi Keamanan:</strong>
+                        <ul style="margin-top: 8px; font-size: 13px;">
+                            <li>Sistem menghitung dan menampilkan jumlah nilai mahasiswa terdampak (<em>N</em> nilai): <em>"Tindakan ini akan menghapus permanen CPMK ini beserta seluruh asesmen, Sub-CPMK, dan N data nilai mahasiswa terkait. Data yang dihapus tidak dapat dipulihkan."</em></li>
+                        </ul>
+                    </li>
+                    <li>Ketikkan persis <strong>Kode CPMK</strong> (contoh: <code>CPMK011</code>) pada kotak input verifikasi. Tombol merah <em>Hapus Permanen</em> hanya akan aktif menyala jika teks yang Anda ketikkan cocok sempurna.</li>
+                    <li>Klik tombol <strong>Hapus Permanen</strong>. Seluruh riwayat nilai, asesmen, sub-CPMK, dan data CPMK tersebut akan dihapus bersih total dari basis data secara atomik.</li>
+                </ol>
+            </div>
+
+            <!-- SOP 5 -->
+            <div class="sop-card">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <span>📝</span> SOP 5: Pengelolaan Sub-CPMK (Ubah, Hapus, Pulihkan)
+                    </div>
+                    <span class="tag tag-info">Aktor: Dosen Koordinator MK</span>
+                </div>
+                <ol class="sop-steps">
+                    <li>Masuk ke SIM OBE sebagai <strong>Dosen Koordinator MK</strong> (hanya memiliki akses pada MK yang dikoordinirnya), lalu pilih menu <strong>Kelola Sub-CPMK</strong>.</li>
+                    <li><strong>Mengubah (Edit):</strong> Klik tombol Edit pada baris Sub-CPMK. Kolom <code>kode_sub_cpmk</code> terkunci permanen di layar dan divalidasi ketat di server; perbarui teks rumusan <strong>Indikator</strong>, lalu klik <strong>Simpan</strong>.</li>
+                    <li><strong>Menghapus di Tab Aktif:</strong> Klik tombol Hapus. Jika CPMK induknya bernilai, Sub-CPMK masuk ke tab <em>Terhapus</em>. Jika CPMK induknya belum bernilai, Sub-CPMK langsung terhapus permanen.</li>
+                    <li>
+                        <strong>Memulihkan di Tab Terhapus:</strong>
+                        Buka tab <strong>Terhapus</strong> &rarr; klik tombol <strong>Pulihkan</strong> pada Sub-CPMK yang terhapus mandiri.
+                        <ul style="margin-top: 8px; font-size: 13px;">
+                            <li>Jika CPMK induknya masih berstatus terhapus, sistem akan <strong>menolak pemulihan</strong> dengan peringatan: <em>"Sub-CPMK tidak dapat dipulihkan karena CPMK induknya masih terhapus. Pulihkan CPMK terlebih dahulu."</em></li>
+                            <li><strong>Solusi:</strong> Hubungi Admin untuk memulihkan CPMK induknya di menu Kelola CPMK terlebih dahulu.</li>
+                        </ul>
+                    </li>
+                    <li><strong>Hapus Permanen di Tab Terhapus:</strong> Klik tombol <strong>Hapus Permanen</strong> &rarr; konfirmasi dialog Ya/Tidak untuk menghapus baris Sub-CPMK tersebut dari basis data.</li>
+                </ol>
+            </div>
+
+            <!-- SOP 6 -->
+            <div class="sop-card" style="border: 2px solid #0d6efd;">
+                <div class="sop-header">
+                    <div class="sop-title" style="color: #0d6efd;">
+                        <span>⚙️</span> SOP 6: Pencabutan Relasi CPL Terkait pada Form Edit Mata Kuliah
+                    </div>
+                    <span class="tag tag-info">Aktor: Admin</span>
+                </div>
+                <p style="font-size: 13.5px; margin-bottom: 14px;">
+                    Prosedur ini menjelaskan langkah Admin ketika ingin mencabut (menghilangkan centang / <em>uncheck</em>) salah satu CPL terkait pada formulir <strong>Edit Mata Kuliah</strong>, beserta aturan pengecualiannya:
+                </p>
+
+                <!-- Pengecualian & Perbedaan Kondisi -->
+                <div class="tree-grid" style="margin: 14px 0 20px 0;">
+                    <div class="tree-card no-data" style="border-top-color: #10b981; background: #f0fdf4;">
+                        <span class="tree-badge success">🟢 Kondisi Bebas / Pengecualian</span>
+                        <h4 style="font-size: 13.5px; font-weight: 700; color: #166534; margin-bottom: 6px;">CPMK Belum Bernilai (Atau Tidak Ada)</h4>
+                        <p style="font-size: 12.5px; color: #14532d; line-height: 1.5; margin-bottom: 0;">
+                            Jika CPMK yang menggunakan CPL tersebut <strong>belum pernah memiliki nilai mahasiswa</strong> lalu telah dihapus (atau memang belum pernah dibuat), baris CPMK tersebut sudah <strong>terhapus permanen (*hard delete*)</strong> dari basis data.
+                            <br/><br/>
+                            👉 <strong>Keterangan Khusus:</strong> CPL yang bersangkutan <strong>DAPAT LANGSUNG DICABUT (*uncheck*)</strong> dan perubahan mata kuliah <strong>langsung berhasil disimpan</strong> tanpa ada halangan atau penolakan sistem.
+                        </p>
+                    </div>
+
+                    <div class="tree-card has-data" style="border-top-color: #ef4444; background: #fef2f2;">
+                        <span class="tree-badge danger">🔴 Kondisi Terkunci / Butuh Tindakan</span>
+                        <h4 style="font-size: 13.5px; font-weight: 700; color: #991b1b; margin-bottom: 6px;">CPMK Sudah Bernilai (Status Soft Delete)</h4>
+                        <p style="font-size: 12.5px; color: #7f1d1d; line-height: 1.5; margin-bottom: 0;">
+                            Jika CPMK yang menggunakan CPL tersebut <strong>sudah pernah bernilai</strong> lalu dihapus, baris CPMK masih tersimpan di tabel dengan kolom <code>deleted_at</code> terisi.
+                            <br/><br/>
+                            👉 <strong>Keterangan Khusus:</strong> Sistem <strong>MENOLAK</strong> pencabutan CPL dengan pesan peringatan: <em>"CPL tidak dapat dicabut karena masih digunakan oleh CPMK pada mata kuliah ini."</em> Hal ini bertujuan mencegah putusnya rantai capaian nilai historis.
+                        </p>
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px 20px; margin-top: 10px;">
+                    <strong style="font-size: 13.5px; color: #0f172a; display: block; margin-bottom: 8px;">
+                        📌 Langkah Penyelesaian Jika Mengalami Penolakan pada Kondisi 2 (CPMK Bernilai):
+                    </strong>
+                    <ol class="sop-steps" style="margin-bottom: 0;">
+                        <li>Buka menu <strong>Kelola CPMK</strong> melalui navigasi sidebar.</li>
+                        <li>Pilih <strong>Mata Kuliah</strong> yang bersangkutan dari dropdown.</li>
+                        <li>Klik tab <strong>Terhapus</strong> di atas tabel CPMK.</li>
+                        <li>Cari baris CPMK yang berelasi dengan CPL yang ingin dicabut tersebut.</li>
+                        <li>Lakukan <strong>Hapus Permanen</strong> sesuai <em>SOP 4</em> (klik Hapus Permanen &rarr; verifikasi jumlah nilai terdampak &rarr; ketikkan kode CPMK persis &rarr; klik konfirmasi).</li>
+                        <li>Setelah baris CPMK tersebut terhapus bersih dari basis data, kembali ke menu <strong>Kelola Mata Kuliah</strong>.</li>
+                        <li>Klik tombol <strong>Edit</strong> pada mata kuliah tersebut, hilangkan centang (<em>uncheck</em>) pada CPL yang bersangkutan, lalu klik tombol <strong>Simpan</strong>.</li>
+                        <li>Sistem kini berhasil menyimpan perubahan mata kuliah tanpa penolakan.</li>
+                    </ol>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Footer -->
+        <footer class="doc-footer">
+            <div>Dokumentasi Spesifikasi & Logika Sistem Informasi Manajemen OBE (SIM OBE) — UTM</div>
+            <div>Generated for Developer & Academic Quality Assurance</div>
+        </footer>
+
+    </div>
+
+</body>
+</html>
