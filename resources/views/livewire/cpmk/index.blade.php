@@ -60,6 +60,20 @@
             </div>
         @endif
 
+        {{-- Tab Aktif | Terhapus (KF-TRH-02) --}}
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <button type="button" class="nav-link {{ $tab === 'aktif' ? 'active fw-bold' : '' }}" wire:click="setTab('aktif')">
+                    Aktif
+                </button>
+            </li>
+            <li class="nav-item">
+                <button type="button" class="nav-link {{ $tab === 'terhapus' ? 'active fw-bold' : '' }}" wire:click="setTab('terhapus')">
+                    Terhapus
+                </button>
+            </li>
+        </ul>
+
         {{-- Tabel CPMK --}}
         <div class="card shadow-sm border-0">
             <div class="card-body">
@@ -93,75 +107,148 @@
                     </div>
                 </div>
 
-                {{-- Tabel Data CPMK --}}
-                <div class="table-responsive">
-                    <table class="table table-hover table-striped align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th scope="col" style="cursor: pointer; width: 150px;" wire:click="sortBy('kode_cpmk')">
-                                    <div class="d-inline-flex align-items-center gap-1">
-                                        <span>KODE CPMK</span>
-                                        @if ($sortField === 'kode_cpmk')
-                                            <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                                        @else
-                                            <i class="bi bi-arrow-down-up text-muted small"></i>
-                                        @endif
-                                    </div>
-                                </th>
-                                <th scope="col" style="cursor: pointer;" wire:click="sortBy('deskripsi_cpmk')">
-                                    <div class="d-inline-flex align-items-center gap-1">
-                                        <span>RUMUSAN CPMK</span>
-                                        @if ($sortField === 'deskripsi_cpmk')
-                                            <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                                        @else
-                                            <i class="bi bi-arrow-down-up text-muted small"></i>
-                                        @endif
-                                    </div>
-                                </th>
-                                <th scope="col" class="text-center" style="width: 130px;">CPL TERKAIT</th>
-                                <th scope="col" class="text-center" style="width: 100px;">BOBOT</th>
-                                <th scope="col" class="text-center" style="width: 120px;">AKSI</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($cpmks as $cpmk)
+                @if ($tab === 'aktif')
+                    {{-- Tabel Data CPMK Aktif --}}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td class="fw-semibold">
-                                        {{ $cpmk->kode_cpmk }}
-                                    </td>
-                                    <td>{{ $cpmk->deskripsi_cpmk }}</td>
-                                    <td class="text-center fw-semibold">
-                                        {{ $cpmk->kode_cpl }}
-                                    </td>
-                                    <td class="text-center fw-semibold">
-                                        {{ $cpmk->totalBobot() }}%
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="d-inline-flex gap-1">
-                                            <a href="{{ route('cpmk.edit', $cpmk->kode_cpmk) }}"
-                                               class="btn btn-sm btn-outline-primary"
-                                               title="Ubah CPMK">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <button type="button"
-                                                    wire:click="confirmDelete('{{ $cpmk->kode_cpmk }}')"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    title="Hapus CPMK">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
+                                    <th scope="col" style="cursor: pointer; width: 150px;" wire:click="sortBy('kode_cpmk')">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <span>KODE CPMK</span>
+                                            @if ($sortField === 'kode_cpmk')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted small"></i>
+                                            @endif
                                         </div>
-                                    </td>
+                                    </th>
+                                    <th scope="col" style="cursor: pointer;" wire:click="sortBy('deskripsi_cpmk')">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <span>RUMUSAN CPMK</span>
+                                            @if ($sortField === 'deskripsi_cpmk')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted small"></i>
+                                            @endif
+                                        </div>
+                                    </th>
+                                    <th scope="col" class="text-center" style="width: 130px;">CPL TERKAIT</th>
+                                    <th scope="col" class="text-center" style="width: 100px;">BOBOT</th>
+                                    <th scope="col" class="text-center" style="width: 120px;">AKSI</th>
                                 </tr>
-                            @empty
+                            </thead>
+                            <tbody>
+                                @forelse ($cpmks as $cpmk)
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            {{ $cpmk->kode_cpmk }}
+                                        </td>
+                                        <td>{{ $cpmk->deskripsi_cpmk }}</td>
+                                        <td class="text-center fw-semibold">
+                                            {{ $cpmk->kode_cpl }}
+                                        </td>
+                                        <td class="text-center fw-semibold">
+                                            {{ $cpmk->totalBobot() }}%
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="{{ route('cpmk.edit', $cpmk->kode_cpmk) }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Ubah CPMK">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <button type="button"
+                                                        wire:click="confirmDelete('{{ $cpmk->kode_cpmk }}')"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        title="Hapus CPMK">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <em>Tidak ada data</em>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    {{-- Tabel Data CPMK Terhapus (KF-TRH-02) --}}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle mb-0">
+                            <thead class="table-light">
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">
-                                        <em>Tidak ada data</em>
-                                    </td>
+                                    <th scope="col" style="cursor: pointer; width: 150px;" wire:click="sortBy('kode_cpmk')">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <span>KODE CPMK</span>
+                                            @if ($sortField === 'kode_cpmk')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted small"></i>
+                                            @endif
+                                        </div>
+                                    </th>
+                                    <th scope="col" style="cursor: pointer;" wire:click="sortBy('deskripsi_cpmk')">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <span>RUMUSAN CPMK</span>
+                                            @if ($sortField === 'deskripsi_cpmk')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted small"></i>
+                                            @endif
+                                        </div>
+                                    </th>
+                                    <th scope="col" class="text-center" style="width: 130px;">CPL TERKAIT</th>
+                                    <th scope="col" class="text-center" style="width: 160px;">WAKTU DIHAPUS</th>
+                                    <th scope="col" class="text-center" style="width: 220px;">AKSI</th>
                                 </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                @forelse ($cpmks as $cpmk)
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            {{ $cpmk->kode_cpmk }}
+                                        </td>
+                                        <td>{{ $cpmk->deskripsi_cpmk }}</td>
+                                        <td class="text-center fw-semibold">
+                                            {{ $cpmk->kode_cpl }}
+                                        </td>
+                                        <td class="text-center text-muted small">
+                                            {{ $cpmk->deleted_at ? $cpmk->deleted_at->format('d/m/Y H:i') : '-' }}
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button"
+                                                        wire:click="confirmRestore('{{ $cpmk->kode_cpmk }}')"
+                                                        class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+                                                        title="Pulihkan CPMK">
+                                                    <i class="bi bi-arrow-counterclockwise"></i> Pulihkan
+                                                </button>
+                                                <button type="button"
+                                                        wire:click="confirmForceDelete('{{ $cpmk->kode_cpmk }}')"
+                                                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                                                        title="Hapus Permanen CPMK">
+                                                    <i class="bi bi-trash-fill"></i> Hapus Permanen
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            Tidak ada data terhapus.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
 
                 {{-- Footer: Info & Pagination --}}
                 <div class="row align-items-center g-2 mt-3 pt-2 border-top">
@@ -237,6 +324,84 @@
                             </button>
                             <button type="button" class="btn btn-danger px-4" wire:click="delete">
                                 Hapus
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Modal Konfirmasi Pulihkan CPMK (KF-TRH-03) --}}
+    @if ($confirmingRestore)
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success p-3 mb-3" style="width: 64px; height: 64px;">
+                            <i class="bi bi-arrow-counterclockwise fs-2"></i>
+                        </div>
+
+                        <h5 class="modal-title fw-bold text-dark mb-2">Konfirmasi Pulihkan CPMK</h5>
+
+                        <p class="text-muted small mb-4">
+                            Pulihkan CPMK {{ $restoreKodeCpmk }}? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK.
+                        </p>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light border px-4" wire:click="cancelRestore">
+                                Batal
+                            </button>
+                            <button type="button" class="btn btn-success px-4" wire:click="restore">
+                                Pulihkan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Modal Konfirmasi Hapus Permanen CPMK (KF-TRH-04) --}}
+    @if ($confirmingForceDeletion)
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger p-3 mb-3" style="width: 64px; height: 64px;">
+                            <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+                        </div>
+
+                        <h5 class="modal-title fw-bold text-dark mb-2">Konfirmasi Hapus Permanen CPMK</h5>
+
+                        <p class="text-muted small mb-3">
+                            Hapus permanen CPMK {{ $forceDeleteKodeCpmk }}? Seluruh asesmen, Sub-CPMK, dan {{ $forceDeleteNilaiCount }} nilai mahasiswa pada CPMK ini akan dihapus permanen dan tidak dapat dipulihkan. Ketik kode CPMK untuk melanjutkan.
+                        </p>
+
+                        <div class="mb-3 text-start">
+                            <label for="confirm_force_code" class="form-label small text-muted mb-1">
+                                Ketik <strong>{{ $forceDeleteKodeCpmk }}</strong> untuk konfirmasi:
+                            </label>
+                            <input type="text"
+                                   id="confirm_force_code"
+                                   wire:model.live="forceDeleteConfirmationCode"
+                                   class="form-control form-control-sm text-center fw-bold"
+                                   placeholder="{{ $forceDeleteKodeCpmk }}"
+                                   autocomplete="off">
+                            @error('forceDeleteCode')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light border px-4" wire:click="cancelForceDelete">
+                                Batal
+                            </button>
+                            <button type="button"
+                                    class="btn btn-danger px-4"
+                                    wire:click="forceDelete"
+                                    {{ $forceDeleteConfirmationCode === $forceDeleteKodeCpmk ? '' : 'disabled' }}>
+                                Hapus Permanen
                             </button>
                         </div>
                     </div>

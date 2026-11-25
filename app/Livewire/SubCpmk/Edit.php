@@ -54,6 +54,9 @@ class Edit extends Component
 
         $this->validate();
 
+        // KF-TRH-09: Kunci kode_sub_cpmk saat Edit (penegakan di server)
+        $this->kode_sub_cpmk = $this->subcpmk->kode_sub_cpmk;
+
         $this->subcpmk->update([
             'indikator' => $this->indikator,
         ]);

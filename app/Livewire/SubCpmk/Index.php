@@ -29,6 +29,8 @@ class Index extends Component
 
     public string $sortDirection = 'asc';
 
+    public string $tab = 'aktif';
+
     public bool $confirmingDeletion = false;
 
     public ?string $deleteKodeSubCpmk = null;
@@ -40,6 +42,10 @@ class Index extends Component
     public ?string $deleteKodeCpl = null;
 
     public bool $deleteHasNilai = false;
+
+    public bool $confirmingForceDeletion = false;
+
+    public ?string $forceDeleteKodeSubCpmk = null;
 
     /**
      * @var array<string, mixed>
@@ -103,22 +109,29 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function setTab(string $tab): void
+    {
+        $this->tab = in_array($tab, ['aktif', 'terhapus'], true) ? $tab : 'aktif';
+        $this->resetPage();
+    }
+
     public function confirmDelete(string $kodeSubCpmk): void
     {
         $this->ensureAuthorizedKoordinator();
 
-        $subCpmk = SubCpmk::with(['cpmk.matakuliah'])->findOrFail($kodeSubCpmk);
+        $subCpmk = SubCpmk::findOrFail($kodeSubCpmk);
+        $cpmk = Cpmk::withTrashed()->with('matakuliah')->find($subCpmk->kode_cpmk);
 
         // Pastikan dosen login adalah koordinator MK dari Sub-CPMK ini
         $dosen = auth()->user()?->dosen;
-        if (! $dosen || $subCpmk->cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
+        if (! $dosen || $cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
             abort(403, 'Akses tidak diizinkan.');
         }
 
         $this->deleteKodeSubCpmk = $subCpmk->kode_sub_cpmk;
-        $this->deleteKodeMk = $subCpmk->cpmk?->kode_mk ?? '-';
-        $this->deleteNamaMk = $subCpmk->cpmk?->matakuliah?->nama_mk ?? '-';
-        $this->deleteKodeCpl = $subCpmk->cpmk?->kode_cpl ?? '-';
+        $this->deleteKodeMk = $cpmk?->kode_mk ?? '-';
+        $this->deleteNamaMk = $cpmk?->matakuliah?->nama_mk ?? '-';
+        $this->deleteKodeCpl = $cpmk?->kode_cpl ?? '-';
         $this->deleteHasNilai = $subCpmk->hasNilai();
         $this->confirmingDeletion = true;
     }
@@ -136,15 +149,16 @@ class Index extends Component
             return;
         }
 
-        $subCpmk = SubCpmk::with('cpmk.matakuliah')->find($this->deleteKodeSubCpmk);
+        $subCpmk = SubCpmk::find($this->deleteKodeSubCpmk);
         if (! $subCpmk) {
             $this->resetDeleteState();
 
             return;
         }
 
+        $cpmk = Cpmk::withTrashed()->with('matakuliah')->find($subCpmk->kode_cpmk);
         $dosen = auth()->user()?->dosen;
-        if (! $dosen || $subCpmk->cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
+        if (! $dosen || $cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
             abort(403, 'Akses tidak diizinkan.');
         }
 
@@ -172,6 +186,86 @@ class Index extends Component
         $this->deleteNamaMk = null;
         $this->deleteKodeCpl = null;
         $this->deleteHasNilai = false;
+    }
+
+    public function restore(string $kodeSubCpmk): void
+    {
+        $this->ensureAuthorizedKoordinator();
+
+        $subCpmk = SubCpmk::onlyTrashed()->findOrFail($kodeSubCpmk);
+        $cpmk = Cpmk::withTrashed()->with('matakuliah')->find($subCpmk->kode_cpmk);
+
+        $dosen = auth()->user()?->dosen;
+        if (! $dosen || $cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        // KF-TRH-06: Jika CPMK induk masih terhapus, tolak
+        if (! $cpmk || $cpmk->trashed()) {
+            session()->flash('error', 'Sub-CPMK tidak dapat dipulihkan karena CPMK induknya masih terhapus. Pulihkan CPMK terlebih dahulu.');
+
+            return;
+        }
+
+        try {
+            $subCpmk->restore();
+            session()->flash('status', 'Data berhasil dipulihkan.');
+        } catch (\Throwable $e) {
+            session()->flash('error', 'Terjadi kesalahan. Tidak ada data yang diubah. Silakan coba lagi.');
+        }
+    }
+
+    public function confirmForceDelete(string $kodeSubCpmk): void
+    {
+        $this->ensureAuthorizedKoordinator();
+
+        $subCpmk = SubCpmk::onlyTrashed()->findOrFail($kodeSubCpmk);
+        $cpmk = Cpmk::withTrashed()->with('matakuliah')->find($subCpmk->kode_cpmk);
+
+        $dosen = auth()->user()?->dosen;
+        if (! $dosen || $cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        $this->forceDeleteKodeSubCpmk = $subCpmk->kode_sub_cpmk;
+        $this->confirmingForceDeletion = true;
+    }
+
+    public function cancelForceDelete(): void
+    {
+        $this->confirmingForceDeletion = false;
+        $this->forceDeleteKodeSubCpmk = null;
+    }
+
+    public function forceDelete(): void
+    {
+        $this->ensureAuthorizedKoordinator();
+
+        if (! $this->forceDeleteKodeSubCpmk) {
+            return;
+        }
+
+        $subCpmk = SubCpmk::onlyTrashed()->find($this->forceDeleteKodeSubCpmk);
+        if (! $subCpmk) {
+            $this->cancelForceDelete();
+
+            return;
+        }
+
+        $cpmk = Cpmk::withTrashed()->with('matakuliah')->find($subCpmk->kode_cpmk);
+        $dosen = auth()->user()?->dosen;
+        if (! $dosen || $cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        try {
+            $subCpmk->forceDelete();
+            session()->flash('status', 'Data berhasil dihapus permanen.');
+        } catch (\Throwable $e) {
+            session()->flash('error', 'Terjadi kesalahan. Tidak ada data yang diubah. Silakan coba lagi.');
+        }
+
+        $this->cancelForceDelete();
     }
 
     protected function ensureAuthorizedKoordinator(): void
@@ -244,9 +338,14 @@ class Index extends Component
 
         $subCpmks = null;
         if ($this->selectedCpmk) {
-            $query = SubCpmk::query()
-                ->where('kode_cpmk', $this->selectedCpmk)
-                ->whereNull('deleted_at');
+            if ($this->tab === 'terhapus') {
+                $query = SubCpmk::onlyTrashed()
+                    ->where('kode_cpmk', $this->selectedCpmk);
+            } else {
+                $query = SubCpmk::query()
+                    ->where('kode_cpmk', $this->selectedCpmk)
+                    ->whereNull('deleted_at');
+            }
 
             if (trim($this->search) !== '') {
                 $term = '%'.trim($this->search).'%';
@@ -265,6 +364,7 @@ class Index extends Component
             'coordinatedMks' => $coordinatedMks,
             'activeCpmks' => $activeCpmks,
             'subCpmks' => $subCpmks,
+            'tab' => $this->tab,
         ])->layout('layouts.app');
     }
 }

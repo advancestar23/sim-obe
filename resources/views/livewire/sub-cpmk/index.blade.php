@@ -59,6 +59,20 @@
     </div>
 
     @if ($selectedCpmk && $subCpmks)
+        {{-- Tab Aktif | Terhapus (KF-TRH-05) --}}
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <button type="button" class="nav-link {{ $tab === 'aktif' ? 'active fw-bold' : '' }}" wire:click="setTab('aktif')">
+                    Aktif
+                </button>
+            </li>
+            <li class="nav-item">
+                <button type="button" class="nav-link {{ $tab === 'terhapus' ? 'active fw-bold' : '' }}" wire:click="setTab('terhapus')">
+                    Terhapus
+                </button>
+            </li>
+        </ul>
+
         {{-- Tabel Sub-CPMK (KF-SUB-12) --}}
         <div class="card shadow-sm border-0">
             <div class="card-body">
@@ -92,75 +106,148 @@
                     </div>
                 </div>
 
-                {{-- Tabel Data Sub-CPMK --}}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light text-uppercase fs-7 text-muted">
-                            <tr>
-                                <th style="width: 220px;" wire:click="sortBy('kode_sub_cpmk')" role="button" class="user-select-none">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span>Kode Sub-CPMK</span>
-                                        @if ($sortField === 'kode_sub_cpmk')
-                                            <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                                        @else
-                                            <i class="bi bi-arrow-down-up text-muted opacity-50"></i>
-                                        @endif
-                                    </div>
-                                </th>
-                                <th wire:click="sortBy('indikator')" role="button" class="user-select-none">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span>Rumusan Indikator Sub-CPMK</span>
-                                        @if ($sortField === 'indikator')
-                                            <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                                        @else
-                                            <i class="bi bi-arrow-down-up text-muted opacity-50"></i>
-                                        @endif
-                                    </div>
-                                </th>
-                                <th style="width: 120px;" class="text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($subCpmks as $item)
+                @if ($tab === 'aktif')
+                    {{-- Tabel Data Sub-CPMK Aktif --}}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-uppercase fs-7 text-muted">
                                 <tr>
-                                    <td>
-                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 rounded fw-semibold">
-                                            {{ $item->kode_sub_cpmk }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div class="text-dark">{{ $item->indikator }}</div>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="d-inline-flex gap-1">
-                                            <a href="{{ route('subcpmk.edit', $item->kode_sub_cpmk) }}"
-                                               class="btn btn-sm btn-outline-primary"
-                                               title="Ubah Sub-CPMK">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    wire:click="confirmDelete('{{ $item->kode_sub_cpmk }}')"
-                                                    title="Hapus Sub-CPMK">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
+                                    <th style="width: 220px;" wire:click="sortBy('kode_sub_cpmk')" role="button" class="user-select-none">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span>Kode Sub-CPMK</span>
+                                            @if ($sortField === 'kode_sub_cpmk')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted opacity-50"></i>
+                                            @endif
                                         </div>
-                                    </td>
+                                    </th>
+                                    <th wire:click="sortBy('indikator')" role="button" class="user-select-none">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span>Rumusan Indikator Sub-CPMK</span>
+                                            @if ($sortField === 'indikator')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted opacity-50"></i>
+                                            @endif
+                                        </div>
+                                    </th>
+                                    <th style="width: 120px;" class="text-center">Aksi</th>
                                 </tr>
-                            @empty
+                            </thead>
+                            <tbody>
+                                @forelse ($subCpmks as $item)
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 rounded fw-semibold">
+                                                {{ $item->kode_sub_cpmk }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="text-dark">{{ $item->indikator }}</div>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="{{ route('subcpmk.edit', $item->kode_sub_cpmk) }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Ubah Sub-CPMK">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        wire:click="confirmDelete('{{ $item->kode_sub_cpmk }}')"
+                                                        title="Hapus Sub-CPMK">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4 text-muted">
+                                            @if ($search !== '')
+                                                Tidak ditemukan indikator Sub-CPMK yang cocok dengan kata kunci pencarian.
+                                            @else
+                                                Belum ada data indikator Sub-CPMK untuk CPMK ini.
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    {{-- Tabel Data Sub-CPMK Terhapus (KF-TRH-05) --}}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-uppercase fs-7 text-muted">
                                 <tr>
-                                    <td colspan="3" class="text-center py-4 text-muted">
-                                        @if ($search !== '')
-                                            Tidak ditemukan indikator Sub-CPMK yang cocok dengan kata kunci pencarian.
-                                        @else
-                                            Belum ada data indikator Sub-CPMK untuk CPMK ini.
-                                        @endif
-                                    </td>
+                                    <th style="width: 220px;" wire:click="sortBy('kode_sub_cpmk')" role="button" class="user-select-none">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span>Kode Sub-CPMK</span>
+                                            @if ($sortField === 'kode_sub_cpmk')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted opacity-50"></i>
+                                            @endif
+                                        </div>
+                                    </th>
+                                    <th wire:click="sortBy('indikator')" role="button" class="user-select-none">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span>Rumusan Indikator Sub-CPMK</span>
+                                            @if ($sortField === 'indikator')
+                                                <i class="bi bi-arrow-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                                            @else
+                                                <i class="bi bi-arrow-down-up text-muted opacity-50"></i>
+                                            @endif
+                                        </div>
+                                    </th>
+                                    <th style="width: 160px;" class="text-center">Waktu Dihapus</th>
+                                    <th style="width: 220px;" class="text-center">Aksi</th>
                                 </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                @forelse ($subCpmks as $item)
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-dark border px-2 py-1 rounded fw-semibold">
+                                                {{ $item->kode_sub_cpmk }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="text-dark">{{ $item->indikator }}</div>
+                                        </td>
+                                        <td class="text-center text-muted small">
+                                            {{ $item->deleted_at ? $item->deleted_at->format('d/m/Y H:i') : '-' }}
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button"
+                                                        wire:click="restore('{{ $item->kode_sub_cpmk }}')"
+                                                        class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
+                                                        title="Pulihkan Sub-CPMK">
+                                                    <i class="bi bi-arrow-counterclockwise"></i> Pulihkan
+                                                </button>
+                                                <button type="button"
+                                                        wire:click="confirmForceDelete('{{ $item->kode_sub_cpmk }}')"
+                                                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                                                        title="Hapus Permanen Sub-CPMK">
+                                                    <i class="bi bi-trash-fill"></i> Hapus Permanen
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">
+                                            Tidak ada data terhapus.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
 
                 {{-- Footer Tabel: n Indikator (KF-SUB-12) & Pagination --}}
                 <div class="row align-items-center g-2 mt-3 pt-2 border-top">
@@ -238,6 +325,36 @@
                                 Batal
                             </button>
                             <button type="button" class="btn btn-danger px-4" wire:click="delete">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Modal Konfirmasi Hapus Permanen Sub-CPMK (KF-TRH-07) --}}
+    @if ($confirmingForceDeletion)
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger p-3 mb-3" style="width: 64px; height: 64px;">
+                            <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+                        </div>
+
+                        <h5 class="modal-title fw-bold text-dark mb-2">Konfirmasi Hapus Permanen Sub-CPMK</h5>
+
+                        <p class="text-muted small mb-4">
+                            Hapus permanen Sub-CPMK {{ $forceDeleteKodeSubCpmk }}? Data tidak dapat dipulihkan.
+                        </p>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light border px-4" wire:click="cancelForceDelete">
+                                Batal
+                            </button>
+                            <button type="button" class="btn btn-danger px-4" wire:click="forceDelete">
                                 Hapus
                             </button>
                         </div>

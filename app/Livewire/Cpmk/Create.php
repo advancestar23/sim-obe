@@ -16,6 +16,8 @@ class Create extends Component
     #[Url(as: 'mk')]
     public ?string $kode_mk = null;
 
+    public ?string $kode_cpmk = null;
+
     public string $kode_cpl = '';
 
     public string $deskripsi_cpmk = '';
@@ -186,10 +188,17 @@ class Create extends Component
             return;
         }
 
-        // KF-CPMK-15: Kode CPMK otomatis
-        $newKode = Cpmk::generateNextKode($this->kode_cpl);
+        // KF-CPMK-15: Kode CPMK otomatis (atau kode yang ditentukan)
+        $newKode = $this->kode_cpmk ?: Cpmk::generateNextKode($this->kode_cpl);
         if ($newKode === null) {
             $this->addError('general', 'Jumlah CPMK untuk CPL ini sudah mencapai batas kode (9)');
+
+            return;
+        }
+
+        // KF-TRH-08: Validasi kode bentrok dengan baris soft delete
+        if (Cpmk::onlyTrashed()->where('kode_cpmk', $newKode)->exists()) {
+            $this->addError('general', "Kode {$newKode} sudah dipakai oleh data yang terhapus. Pulihkan data tersebut atau hapus permanen terlebih dahulu.");
 
             return;
         }

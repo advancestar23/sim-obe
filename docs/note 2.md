@@ -708,3 +708,128 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Implementasi Pulihkan dan Hapus Permanen Data Terhapus (Kelola CPMK & Kelola Sub-CPMK)
+
+Tanggal: 25 November 2026  
+Topik: Implementasi Fungsionalitas Pulihkan dan Hapus Permanen untuk Data Soft Delete di Modul Kelola CPMK (Aktor Admin) dan Kelola Sub-CPMK (Aktor Dosen Koordinator MK) Sesuai PRD Parsial KF-TRH-01 s.d. KF-TRH-10  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **KF-TRH-01: Soft Delete CPMK Menggunakan Satu Nilai Waktu Identik:**
+   - Memperbarui method `delete()` pada `App\Livewire\Cpmk\Index` agar saat CPMK memiliki riwayat nilai evaluasi (`hasNilai() == true`), dibuat satu nilai waktu seragam di awal transaksi (`$waktu = now();`).
+   - Nilai waktu ini diterapkan seragam pada baris `sub_cpmk` aktif (`whereNull('deleted_at')`), baris `asesmen` aktif (`whereNull('deleted_at')`), dan baris `cpmk`.
+   - Data anak yang sebelumnya telah terhapus lebih dulu tidak disentuh sehingga nilai `deleted_at`-nya tetap utuh.
+
+2. **KF-TRH-02 & KF-TRH-05: Tab "Aktif | Terhapus" pada Kelola CPMK & Kelola Sub-CPMK:**
+   - Menambahkan navigasi Tab Bootstrap `Aktif | Terhapus` di atas tabel pada `resources/views/livewire/cpmk/index.blade.php` dan `resources/views/livewire/sub-cpmk/index.blade.php`.
+   - Menambahkan properti Livewire `$tab = 'aktif'` dan method `setTab(string $tab)` dengan reset pagination.
+   - Tab Terhapus CPMK menampilkan kolom: `KODE CPMK`, `RUMUSAN CPMK`, `CPL TERKAIT`, `WAKTU DIHAPUS`, dan `AKSI` (Pulihkan, Hapus Permanen).
+   - Tab Terhapus Sub-CPMK menampilkan kolom: `KODE SUB-CPMK`, `RUMUSAN INDIKATOR SUB-CPMK`, `WAKTU DIHAPUS`, dan `AKSI` (Pulihkan, Hapus Permanen).
+   - Menampilkan teks *"Tidak ada data terhapus."* secara tepat saat data di tab terhapus kosong.
+   - Sesuai KF-TRH-05 (Keputusan P2 opsi a), Sub-CPMK terhapus yang CPMK induknya juga terhapus otomatis tersembunyi karena dropdown pilihan CPMK hanya memuat CPMK aktif.
+
+3. **KF-TRH-03: Pulihkan CPMK (Aktor Admin):**
+   - Menambahkan modal dialog konfirmasi Ya/Tidak persis sesuai PRD: *"Pulihkan CPMK [kode]? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK."*
+   - Memvalidasi keterdaftaran `kode_cpl` milik CPMK pada tabel `mk_cpl` untuk mata kuliah terkait. Jika belum terdaftar, pemulihan ditolak dengan flash error persis: *"CPL belum terdaftar pada MK ini. Tambahkan CPL pada Kelola Mata Kuliah."* tanpa ada perubahan data.
+   - Jika lolos, dalam satu transaksi database dilakukan pemulihan kaskade: `deleted_at = null` pada CPMK, serta seluruh baris `asesmen` dan `sub_cpmk` anaknya yang memiliki `deleted_at` **sama persis** dengan CPMK. Data anak yang terhapus di waktu berbeda tetap berada dalam status terhapus.
+   - Pesan sukses persis: *"CPMK [kode] berhasil dipulihkan beserta [x] asesmen dan [y] Sub-CPMK."*
+
+4. **KF-TRH-04: Hapus Permanen CPMK (Aktor Admin):**
+   - Menambahkan modal dialog konfirmasi hapus permanen yang menghitung dan menampilkan jumlah nilai mahasiswa terdampak ($N$) dengan teks peringatan persis: *"Hapus permanen CPMK [kode]? Seluruh asesmen, Sub-CPMK, dan [N] nilai mahasiswa pada CPMK ini akan dihapus permanen dan tidak dapat dipulihkan. Ketik kode CPMK untuk melanjutkan."*
+   - Tombol konfirmasi di UI dan server menolak eksekusi bila ketikan kode CPMK tidak cocok persis.
+   - Dalam satu transaksi database (force delete kaskade): menghapus `nilai_asesmen` pada asesmen CPMK, seluruh baris `asesmen` (termasuk yang soft delete), seluruh baris `sub_cpmk` (termasuk yang soft delete lebih dulu), dan baris `cpmk`.
+   - Kode CPMK dan Sub-CPMK yang telah dihapus permanen bebas dipakai ulang. Pesan sukses persis: *"Data berhasil dihapus permanen."*
+
+5. **KF-TRH-06: Pulihkan Sub-CPMK (Aktor Dosen Koordinator MK):**
+   - Aksi pulihkan dieksekusi langsung tanpa dialog konfirmasi.
+   - Validasi server-side: Dosen yang login harus merupakan koordinator MK terkait (`matakuliah.id_dosen_kordinator = dosen login`).
+   - Jika CPMK induk masih terhapus, pemulihan ditolak dengan pesan persis: *"Sub-CPMK tidak dapat dipulihkan karena CPMK induknya masih terhapus. Pulihkan CPMK terlebih dahulu."*
+   - Jika CPMK induk aktif, memulihkan Sub-CPMK tersebut (`deleted_at = null`) dengan pesan sukses persis: *"Data berhasil dipulihkan."*
+
+6. **KF-TRH-07: Hapus Permanen Sub-CPMK (Aktor Dosen Koordinator MK):**
+   - Menambahkan modal dialog konfirmasi Ya/Tidak persis: *"Hapus permanen Sub-CPMK [kode]? Data tidak dapat dipulihkan."*
+   - Mengeksekusi `forceDelete()` pada baris `sub_cpmk` dengan validasi otorisasi Dosen Koordinator. Pesan sukses persis: *"Data berhasil dihapus permanen."*
+
+7. **KF-TRH-08: Validasi Kode Bentrok pada Tambah CPMK & Sub-CPMK:**
+   - Pada `App\Livewire\Cpmk\Create`, penambahan CPMK dengan kode yang sama dengan baris soft delete ditolak dengan pesan: *"Kode [kode] sudah dipakai oleh data yang terhapus. Pulihkan data tersebut atau hapus permanen terlebih dahulu."*
+   - Pada `App\Livewire\SubCpmk\Create`, penambahan Sub-CPMK dengan kode yang sama dengan baris soft delete ditolak dengan pesan: *"Kode [kode] sudah dipakai oleh data yang terhapus. Pulihkan data tersebut atau hapus permanen terlebih dahulu."*
+
+8. **KF-TRH-09: Kunci `kode_sub_cpmk` Saat Edit Sub-CPMK:**
+   - Memastikan form edit menampilkan kode secara read-only dan penegakan di server pada `App\Livewire\SubCpmk\Edit` hanya mengizinkan pembaruan kolom `indikator`.
+
+9. **KF-TRH-10: Atomisitas dan Penanganan Kegagalan Transaksi:**
+   - Seluruh operasi kaskade (KF-TRH-01, KF-TRH-03, KF-TRH-04) dibungkus dalam `DB::transaction`. Jika terjadi kegagalan sistem, seluruh operasi di-rollback penuh dan menampilkan pesan persis: *"Terjadi kesalahan. Tidak ada data yang diubah. Silakan coba lagi."*
+
+10. **Pembuatan Automated Feature Test Menyeluruh:**
+    - Membuat file pengujian baru `tests/Feature/PemulihanDataTerhapusTest.php` yang memverifikasi ke-10 kebutuhan fungsional (14 test cases, 55 assertions, 100% lulus).
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Relasi Eloquent `belongsTo` Mengembalikan Null Saat Model Induk Berstatus Soft Delete
+- **Masalah & Gejala:**
+  Saat Sub-CPMK terhapus hendak dipulihkan, pemanggilan `$subCpmk->cpmk?->matakuliah?->id_dosen_kordinator` menghasilkan `null`, yang menyebabkan pemeriksaan otorisasi memicu `abort(403)` secara keliru meskipun dosen yang login adalah koordinator MK yang sah.
+- **Penyebab (Root Cause):**
+  Relasi bawaan Laravel Eloquent `belongsTo(Cpmk::class, ...)` menyaring baris `whereNull('deleted_at')` secara implisit. Ketika CPMK induk sedang dalam status soft delete, pemanggilan properti relasi dinamis `$subCpmk->cpmk` mengembalikan `null`.
+- **Solusi & Implementasi:**
+  Menggunakan query eksplisit dengan `withTrashed()`:
+  `$cpmk = Cpmk::withTrashed()->with('matakuliah')->find($subCpmk->kode_cpmk);`
+  sehingga data relasi matakuliah dan dosen koordinator tetap terbaca utuh untuk otorisasi server-side, sekaligus menyediakan status `$cpmk->trashed()` untuk validasi aturan bisnis KF-TRH-06.
+
+---
+
+### Kendala 2: Mass Assignment Eloquent Mengabaikan `deleted_at` pada Operasi Soft Delete Kaskade
+- **Masalah & Gejala:**
+  Saat mengeksekusi `$cpmk->update(['deleted_at' => $waktu])`, nilai `deleted_at` tidak tersimpan ke database dan model CPMK tetap berstatus aktif (`trashed() == false`).
+- **Penyebab (Root Cause):**
+  Atribut `deleted_at` tidak termasuk dalam array `$fillable` pada `Cpmk.php`, sehingga Eloquent secara diam-diam (*silently*) membuang atribut tersebut saat dipanggil via `update()`.
+- **Solusi & Implementasi:**
+  Menetapkan nilai secara langsung pada atribut model lalu menyimpannya:
+  `$cpmk->deleted_at = $waktu; $cpmk->save();`
+  serta untuk baris relasi menggunakan `DB::table('asesmen')->where(...)->update(['deleted_at' => $waktu])` dan `DB::table('sub_cpmk')->where(...)->update(['deleted_at' => $waktu])`. Dengan demikian, seluruh entitas tersimpan dengan nilai timestamp identik sampai tingkat detik.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Fitur Pemulihan Data Terhapus (`PemulihanDataTerhapusTest`):** **14 passed, 55 assertions** (100% passed).
+- **Pengujian Fitur Terkait (`CpmkTest` & `SubCpmkTest`):**
+  - `CpmkTest`: **47 passed, 199 assertions** (100% passed).
+  - `SubCpmkTest`: **22 passed, 82 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **252 passed, 1146 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint (`{"tool":"pint","result":"passed"}`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/Cpmk/Index.php` (Soft delete satu waktu KF-TRH-01, pulihkan CPMK KF-TRH-03, hapus permanen CPMK KF-TRH-04, tab terhapus KF-TRH-02).
+- `resources/views/livewire/cpmk/index.blade.php` (Tab Aktif | Terhapus, tabel data terhapus, modal pulihkan CPMK, modal hapus permanen CPMK).
+- `app/Livewire/Cpmk/Create.php` (Validasi kode bentrok dengan soft delete KF-TRH-08).
+- `app/Livewire/SubCpmk/Index.php` (Tab terhapus KF-TRH-05, pulihkan Sub-CPMK KF-TRH-06, hapus permanen Sub-CPMK KF-TRH-07).
+- `resources/views/livewire/sub-cpmk/index.blade.php` (Tab Aktif | Terhapus, tabel Sub-CPMK terhapus, modal hapus permanen Sub-CPMK).
+- `app/Livewire/SubCpmk/Create.php` (Validasi kode bentrok dengan soft delete KF-TRH-08).
+- `app/Livewire/SubCpmk/Edit.php` (Kunci kode_sub_cpmk di server KF-TRH-09).
+- `docs/note 2.md` (Catatan serah terima sesi pengerjaan).
+
+### File Baru (*New Files*):
+- `tests/Feature/PemulihanDataTerhapusTest.php` (14 skenario uji otomatis mencakup seluruh kriteria penerimaan KF-TRH-01 sampai KF-TRH-10).
+
+### File yang Tidak Diubah:
+- Database dan skema migrasi tidak diubah (struktur kolom `deleted_at` sudah ada pada `cpmk`, `sub_cpmk`, `asesmen`).
+- Tidak ada penambahan route baru di `routes/web.php`.
+- Model Eloquent tetap utuh.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

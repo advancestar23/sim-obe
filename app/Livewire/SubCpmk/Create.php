@@ -13,6 +13,8 @@ class Create extends Component
 {
     public ?string $kode_cpmk = null;
 
+    public ?string $kode_sub_cpmk = null;
+
     public string $indikator = '';
 
     /**
@@ -77,9 +79,16 @@ class Create extends Component
 
         $this->validate();
 
-        $nextKode = SubCpmk::generateNextKode($this->kode_cpmk);
+        $nextKode = $this->kode_sub_cpmk ?? SubCpmk::generateNextKode($this->kode_cpmk);
         if (! $nextKode) {
             $this->addError('indikator', 'Jumlah Sub-CPMK untuk CPMK ini sudah mencapai batas kode (9)');
+
+            return null;
+        }
+
+        // KF-TRH-08: Validasi kode bentrok dengan baris soft delete
+        if (SubCpmk::onlyTrashed()->where('kode_sub_cpmk', $nextKode)->exists()) {
+            $this->addError('indikator', "Kode {$nextKode} sudah dipakai oleh data yang terhapus. Pulihkan data tersebut atau hapus permanen terlebih dahulu.");
 
             return null;
         }
