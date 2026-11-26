@@ -292,7 +292,7 @@ test('pemulihan CPMK sukses memulihkan asesmen dan sub_cpmk dengan deleted_at sa
         ->call('confirmRestore', 'CPMK011')
         ->assertSee('Pulihkan CPMK CPMK011? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK.')
         ->call('restore')
-        ->assertSee('CPMK CPMK011 berhasil dipulihkan beserta 1 asesmen dan 1 Sub-CPMK.');
+        ->assertSee('CPMK011 berhasil dipulihkan beserta 1 asesmen dan 1 Sub-CPMK.');
 
     expect(Cpmk::find('CPMK011'))->not->toBeNull()
         ->and(Asesmen::find($asesmen1->id_asesmen))->not->toBeNull()

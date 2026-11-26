@@ -138,10 +138,8 @@
                             <tbody>
                                 @forelse ($subCpmks as $item)
                                     <tr>
-                                        <td>
-                                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 rounded fw-semibold">
-                                                {{ $item->kode_sub_cpmk }}
-                                            </span>
+                                        <td class="fw-semibold">
+                                            {{ $item->kode_sub_cpmk }}
                                         </td>
                                         <td>
                                             <div class="text-dark">{{ $item->indikator }}</div>
@@ -209,10 +207,8 @@
                             <tbody>
                                 @forelse ($subCpmks as $item)
                                     <tr>
-                                        <td>
-                                            <span class="badge bg-secondary-subtle text-dark border px-2 py-1 rounded fw-semibold">
-                                                {{ $item->kode_sub_cpmk }}
-                                            </span>
+                                        <td class="fw-semibold">
+                                            {{ $item->kode_sub_cpmk }}
                                         </td>
                                         <td>
                                             <div class="text-dark">{{ $item->indikator }}</div>
@@ -311,7 +307,7 @@
                             </div>
                             <div class="d-flex justify-content-between mb-1">
                                 <span class="text-muted">Kode Entitas:</span>
-                                <span class="badge bg-secondary-subtle text-dark border">{{ $deleteKodeSubCpmk }}</span>
+                                <span class="fw-semibold text-dark">{{ $deleteKodeSubCpmk }}</span>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">CPL Terkait:</span>

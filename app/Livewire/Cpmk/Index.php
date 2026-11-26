@@ -270,7 +270,8 @@ class Index extends Component
 
                 $cpmk->restore();
 
-                $successMessage = "CPMK {$cpmk->kode_cpmk} berhasil dipulihkan beserta {$restoredAsesmen} asesmen dan {$restoredSubCpmk} Sub-CPMK.";
+                $prefix = str_starts_with($cpmk->kode_cpmk, 'CPMK') ? '' : 'CPMK ';
+                $successMessage = "{$prefix}{$cpmk->kode_cpmk} berhasil dipulihkan beserta {$restoredAsesmen} asesmen dan {$restoredSubCpmk} Sub-CPMK.";
             });
 
             session()->flash('status', $successMessage);

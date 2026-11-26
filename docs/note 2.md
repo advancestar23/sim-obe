@@ -833,3 +833,120 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Preservasi State Pilihan MK & CPMK saat Refresh (Kelola Sub-CPMK)
+
+Tanggal: 26 November 2026  
+Topik: Sinkronisasi URL Query String (`#[Url]`) pada Modul Kelola Sub-CPMK  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+1. **Binding Query String Menggunakan Atribut Modern Livewire 3/4 (`#[Url]`):**
+   - Menggantikan konfigurasi lama `protected $queryString` pada `app/Livewire/SubCpmk/Index.php` dengan atribut `#[Url(as: 'kode_mk')]` pada properti `$selectedMk` dan `#[Url(as: 'kode_cpmk')]` pada properti `$selectedCpmk`.
+   - Mengikat properti `$search` dan `$perPage` dengan `#[Url]`.
+2. **Penyesuaian Logika `mount()` & `syncSelectedCpmk()`:**
+   - Memprioritaskan nilai `$this->selectedMk` yang telah dibaca dari URL query string sehingga saat peramban di-refresh, pilihan mata kuliah tidak di-reset ke data nomor satu (`$coordinatedMks->first()`).
+   - Mempertahankan `$this->selectedCpmk` yang dibaca dari URL query string (`kode_cpmk`) agar CPMK yang dipilih tetap aktif setelah refresh.
+   - Mengosongkan `$this->selectedCpmk` saat dosen sengaja mengganti mata kuliah di dropdown (`updatedSelectedMk()`), sehingga otomatis memilih CPMK pertama dari MK yang baru dipilih.
+3. **Pengujian Fitur (`tests/Feature/SubCpmkTest.php`):**
+   - Menambahkan test case `selected MK and CPMK are preserved from query string on mount and refresh`.
+4. **Penyempurnaan Teks Notifikasi Pulihkan CPMK (`app/Livewire/Cpmk/Index.php`):**
+   - Menghilangkan redundansi kata "CPMK" ganda saat kode CPMK sudah berawalan "CPMK", sehingga formatnya rapi: `"CPMK011 berhasil dipulihkan beserta [x] asesmen dan [y] Sub-CPMK."`
+5. **Keputusan Integritas Sistem (Pilihan A):**
+   - Tetap mempertahankan alur yang ada saat ini untuk Hapus Permanen Sub-CPMK di tab Terhapus oleh Dosen Koordinator karena Sub-CPMK tidak memiliki bobot/nilai sehingga aman dihapus permanen tanpa mengganggu integritas database.
+
+---
+
+## 2. Hasil Pengujian & Verifikasi
+- **Pengujian SubCpmkTest:** **23 passed, 86 assertions** (100% passed).
+- **Pengujian PemulihanDataTerhapusTest:** **14 passed, 55 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **253 passed, 1150 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint.
+
+---
+
+## 3. Daftar File yang Terlibat
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/SubCpmk/Index.php` (Penggunaan `#[Url]` dan perbaikan logika `mount()` & `syncSelectedCpmk()`).
+- `app/Livewire/Cpmk/Index.php` (Penyempurnaan teks notifikasi sukses pulihkan CPMK).
+- `tests/Feature/SubCpmkTest.php` (Penambahan skenario uji preservasi state saat refresh).
+- `tests/Feature/PemulihanDataTerhapusTest.php` (Penyesuaian assertion notifikasi pulihkan CPMK).
+- `docs/note 2.md` (Catatan serah terima sesi).
+
+### File yang Tidak Diubah:
+- Seluruh view Blade, modul lainnya, database, dan file migrasi tetap utuh.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Tampilan Kode Sub-CPMK (Teks Biasa Tanpa Badge)
+
+Tanggal: 26 November 2026  
+Topik: Penghapusan Badge pada Kode Sub-CPMK Menjadi Teks Biasa Semibold di Modul Kelola Sub-CPMK  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Penghapusan Badge Kode Sub-CPMK pada Tabel Aktif:**
+   - Pada tabel Kelola Sub-CPMK ([resources/views/livewire/sub-cpmk/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/sub-cpmk/index.blade.php)), lencana kotak biru `badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 ...` pada kolom Kode Sub-CPMK dihapus dan diubah menjadi teks biasa semibold: `<td class="fw-semibold">{{ $item->kode_sub_cpmk }}</td>`.
+
+2. **Penghapusan Badge Kode Sub-CPMK pada Tabel Data Terhapus:**
+   - Pada tabel tab Terhapus ([resources/views/livewire/sub-cpmk/index.blade.php](file:///d:/coding/sim-obe/resources/views/livewire/sub-cpmk/index.blade.php)), lencana abu-abu `badge bg-secondary-subtle text-dark border ...` pada kolom Kode Sub-CPMK diselaraskan menjadi teks biasa semibold: `<td class="fw-semibold">{{ $item->kode_sub_cpmk }}</td>`.
+
+3. **Penghapusan Badge Kode Entitas pada Modal Konfirmasi Hapus Sub-CPMK:**
+   - Pada dialog konfirmasi hapus Sub-CPMK, rincian "Kode Entitas" diubah dari `badge bg-secondary-subtle text-dark border` menjadi teks tebal biasa: `<span class="fw-semibold text-dark">{{ $deleteKodeSubCpmk }}</span>`, seragam dengan tampilan rincian Mata Kuliah di sampingnya.
+
+4. **Pembersihan Cache View & Pengujian:**
+   - Menjalankan pembersihan cache tampilan terkompilasi Blade melalui `php artisan view:clear`.
+   - Menjalankan `php artisan test --filter=SubCpmkTest`: 23 passed, 86 assertions.
+   - Menjalankan `php artisan test` (seluruh suite): 253 passed, 1150 assertions (100% passed, 0 failed).
+   - Memastikan standar gaya kode Laravel Pint (`./vendor/bin/pint --format agent`): lolos (`passed`).
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Tampilan Badge pada Kode Sub-CPMK Kontras dan Tidak Konsisten dengan Modul Lainnya
+- **Masalah & Gejala:**
+  - Kode Sub-CPMK di tabel aktif dibungkus dalam lencana biru (`badge bg-primary ...`) dan di tab terhapus dibungkus lencana abu-abu (`badge bg-secondary-subtle ...`), yang membuat tampilan menyerupai label/tombol dan tidak konsisten dengan modul CPL, Mata Kuliah, dan CPMK yang sudah distandardisasi menjadi teks biasa.
+- **Penyebab (Root Cause):**
+  - Implementasi awal pada saat pembuatan modul Sub-CPMK mengikuti template badge Bootstrap.
+- **Solusi & Implementasi:**
+  - Menghilangkan seluruh elemen `<span>` berkelas `badge ...` pada kolom Kode Sub-CPMK dan menggantinya dengan teks semibold `<td class="fw-semibold">{{ $item->kode_sub_cpmk }}</td>`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian SubCpmkTest:** **23 passed, 86 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **253 passed, 1150 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint (`{"tool":"pint","result":"passed"}`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `resources/views/livewire/sub-cpmk/index.blade.php` (Pengubahan tampilan Kode Sub-CPMK pada tabel aktif, tabel terhapus, dan modal hapus menjadi teks biasa semibold).
+- `docs/note 2.md` (Pencatatan dokumentasi serah terima sesi pengerjaan).
+
+### File yang Tidak Diubah:
+- `resources/views/livewire/sub-cpmk/create.blade.php` & `resources/views/livewire/sub-cpmk/edit.blade.php`.
+- Komponen backend `app/Livewire/SubCpmk/*`.
+- Seluruh modul lain, skema database, dan migrasi tetap utuh.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*

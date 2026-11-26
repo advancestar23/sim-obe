@@ -8,6 +8,7 @@ use App\Models\SubCpmk;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -17,12 +18,16 @@ class Index extends Component
 
     protected string $paginationTheme = 'bootstrap';
 
+    #[Url(as: 'kode_mk')]
     public ?string $selectedMk = null;
 
+    #[Url(as: 'kode_cpmk')]
     public ?string $selectedCpmk = null;
 
+    #[Url]
     public string $search = '';
 
+    #[Url]
     public int $perPage = 10;
 
     public string $sortField = 'kode_sub_cpmk';
@@ -47,33 +52,26 @@ class Index extends Component
 
     public ?string $forceDeleteKodeSubCpmk = null;
 
-    /**
-     * @var array<string, mixed>
-     */
-    protected $queryString = [
-        'selectedMk' => ['except' => '', 'as' => 'kode_mk'],
-        'selectedCpmk' => ['except' => '', 'as' => 'kode_cpmk'],
-        'search' => ['except' => ''],
-        'perPage' => ['except' => 10],
-    ];
-
     public function mount(?string $kode_mk = null, ?string $kode_cpmk = null): void
     {
         $this->ensureAuthorizedKoordinator();
 
         $coordinatedMks = $this->getCoordinatedMataKuliah();
 
-        if ($kode_mk && $coordinatedMks->contains('kode_mk', $kode_mk)) {
-            $this->selectedMk = $kode_mk;
+        $targetMk = $kode_mk ?: $this->selectedMk;
+
+        if ($targetMk && $coordinatedMks->contains('kode_mk', $targetMk)) {
+            $this->selectedMk = $targetMk;
         } else {
             $this->selectedMk = $coordinatedMks->first()?->kode_mk;
         }
 
-        $this->syncSelectedCpmk($kode_cpmk);
+        $this->syncSelectedCpmk($kode_cpmk ?: $this->selectedCpmk);
     }
 
     public function updatedSelectedMk(): void
     {
+        $this->selectedCpmk = null;
         $this->syncSelectedCpmk();
         $this->resetPage();
     }
@@ -315,8 +313,10 @@ class Index extends Component
 
         $activeCpmks = $cpmkQuery->get();
 
-        if ($preferredKodeCpmk && $activeCpmks->contains('kode_cpmk', $preferredKodeCpmk)) {
-            $this->selectedCpmk = $preferredKodeCpmk;
+        $targetCpmk = $preferredKodeCpmk ?: $this->selectedCpmk;
+
+        if ($targetCpmk && $activeCpmks->contains('kode_cpmk', $targetCpmk)) {
+            $this->selectedCpmk = $targetCpmk;
         } else {
             $this->selectedCpmk = $activeCpmks->first()?->kode_cpmk;
         }

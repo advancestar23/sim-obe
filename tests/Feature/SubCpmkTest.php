@@ -474,3 +474,32 @@ test('parent CPMK deletion cascades to sub-cpmk (KF-SUB-10)', function () {
     expect(Cpmk::withTrashed()->find('CPMK011'))->toBeNull();
     expect(SubCpmk::withTrashed()->where('kode_cpmk', 'CPMK011')->count())->toBe(0);
 });
+
+test('selected MK and CPMK are preserved from query string on mount and refresh', function () {
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Struktur Data',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosenKoordinator->id_dosen,
+    ]);
+
+    $cpmk2 = Cpmk::create([
+        'kode_cpmk' => 'CPMK021',
+        'kode_mk' => 'MK02',
+        'deskripsi_cpmk' => 'Deskripsi CPMK 2',
+        'kode_cpl' => 'CPL01',
+    ]);
+
+    $this->actingAs($this->userKoordinator);
+
+    // Tanpa query parameter: default ke MK pertama (MK01)
+    Livewire::test(Index::class)
+        ->assertSet('selectedMk', 'MK01')
+        ->assertSet('selectedCpmk', 'CPMK011');
+
+    // Dengan query parameter: mempertahankan MK dan CPMK yang dipilih (saat refresh)
+    Livewire::withQueryParams(['kode_mk' => 'MK02', 'kode_cpmk' => 'CPMK021'])
+        ->test(Index::class)
+        ->assertSet('selectedMk', 'MK02')
+        ->assertSet('selectedCpmk', 'CPMK021');
+});
