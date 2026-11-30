@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan Struktur Source Code & Arsitektur — SIM OBE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            mermaid.initialize({
+                startOnLoad: true,
+                theme: 'neutral',
+                flowchart: {
+                    useMaxWidth: true,
+                    htmlLabels: true,
+                    curve: 'basis'
+                }
+            });
+        });
+    </script>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --primary-dark: #0a58ca;
+            --primary-subtle: #cfe2ff;
+            --success: #198754;
+            --success-subtle: #d1e7dd;
+            --warning: #ffc107;
+            --warning-subtle: #fff3cd;
+            --danger: #dc3545;
+            --danger-subtle: #f8d7da;
+            --dark: #212529;
+            --secondary: #6c757d;
+            --light-bg: #f8fafc;
+            --border-color: #e2e8f0;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            color: #1e293b;
+            background-color: #f1f5f9;
+            line-height: 1.6;
+            padding: 30px 20px;
+        }
+
+        .document-container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            padding: 50px 60px;
+            position: relative;
+        }
+
+        /* Header Document */
+        .doc-header {
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 25px;
+            margin-bottom: 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .doc-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            border: 1px solid #bae6fd;
+        }
+
+        .doc-title {
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.3;
+            margin-bottom: 8px;
+        }
+
+        .doc-subtitle {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .doc-meta {
+            text-align: right;
+            font-size: 13px;
+            color: #64748b;
+            background: #f8fafc;
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Floating / Print Button */
+        .btn-print-floating {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #0d6efd;
+            color: #ffffff;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(13, 110, 253, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            z-index: 1000;
+        }
+
+        .btn-print-floating:hover {
+            background: #0b5ed7;
+            transform: translateY(-2px);
+            box-shadow: 0 14px 26px rgba(13, 110, 253, 0.45);
+        }
+
+        /* Section Styling */
+        section {
+            margin-bottom: 45px;
+            page-break-inside: avoid;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .section-number {
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 14px;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        p, li {
+            font-size: 14px;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        ul, ol {
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        /* Cards & Callouts */
+        .alert-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0d6efd;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 18px 0;
+            font-size: 13.5px;
+        }
+
+        .alert-card.warning {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .alert-card.danger {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .alert-card.success {
+            border-left-color: #10b981;
+            background: #ecfdf5;
+            color: #065f46;
+        }
+
+        .alert-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Diagram Box */
+        .diagram-container {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+            overflow-x: auto;
+        }
+
+        .diagram-caption {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Grid Cards */
+        .tree-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .tree-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .tree-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+
+        .tree-badge.primary { background: #e0f2fe; color: #0369a1; }
+        .tree-badge.warning { background: #fef3c7; color: #92400e; }
+        .tree-badge.success { background: #d1fae5; color: #065f46; }
+        .tree-badge.danger { background: #fee2e2; color: #991b1b; }
+
+        .tree-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .tree-rule-list {
+            list-style: none;
+            padding-left: 0;
+            font-size: 12.5px;
+            margin-bottom: 0;
+        }
+
+        .tree-rule-list li {
+            margin-bottom: 6px;
+            padding-left: 18px;
+            position: relative;
+            color: #475569;
+        }
+
+        .tree-rule-list li::before {
+            content: "•";
+            color: #64748b;
+            position: absolute;
+            left: 4px;
+            font-weight: bold;
+        }
+
+        /* Code & Directory Tree */
+        pre.code-block, .code-block {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px 24px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            line-height: 1.65;
+            white-space: pre !important;
+            overflow-x: auto;
+            margin: 18px 0;
+            border: 1px solid #1e293b;
+            tab-size: 4;
+            display: block;
+        }
+
+        .code-block .folder { color: #38bdf8; font-weight: 600; }
+        .code-block .file { color: #f8fafc; }
+        .code-block .comment { color: #94a3b8; font-style: italic; }
+        .code-block .keyword { color: #f43f5e; font-weight: 600; }
+        .code-block .string { color: #34d399; }
+
+        /* Numbered Route Cards & List */
+        .route-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px 22px;
+            margin: 16px 0;
+            box-shadow: var(--card-shadow);
+        }
+
+        .route-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .route-num-badge {
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .route-num-badge.admin { background: #0d6efd; }
+        .route-num-badge.dosen { background: #0891b2; }
+        .route-num-badge.mhs { background: #16a34a; }
+        .route-num-badge.auth { background: #64748b; }
+
+        .route-group-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .route-list {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 0;
+        }
+
+        .route-row {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            font-size: 13px;
+        }
+
+        .route-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .route-subnum {
+            font-weight: 700;
+            color: #0f172a;
+            margin-right: 6px;
+            display: inline-block;
+            min-width: 24px;
+        }
+
+        .route-badge-method {
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-right: 8px;
+        }
+
+        .badge-method-get { background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; }
+        .badge-method-post { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+
+        .route-endpoint {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: #0f172a;
+            background: #f8fafc;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .route-desc-line {
+            display: block;
+            margin-top: 4px;
+            margin-left: 32px;
+            color: #475569;
+            font-size: 12.5px;
+        }
+
+        /* Table Styling */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: 700;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 10px 14px;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            vertical-align: top;
+        }
+
+        tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .tag-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .tag-warning { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .tag-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .tag-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+
+        /* Footer */
+        .doc-footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 12px;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Print Styling */
+        @media print {
+            body { background-color: #ffffff; padding: 0; }
+            .document-container { box-shadow: none; padding: 0; max-width: 100%; }
+            .no-print { display: none !important; }
+            @page { size: A4; margin: 1.6cm 1.4cm; }
+            section { page-break-inside: avoid; }
+            .diagram-container { border: 1px solid #cbd5e1; }
+            th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <button onclick="window.print()" class="no-print btn-print-floating" title="Cetak atau Simpan Dokumen Ini ke Format PDF">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        Cetak / Simpan PDF
+    </button>
+
+    <div class="document-container">
+        
+        <!-- Header -->
+        <header class="doc-header">
+            <div>
+                <span class="doc-badge">Arsitektur Perangkat Lunak</span>
+                <h1 class="doc-title">Panduan Struktur Source Code & Arsitektur</h1>
+                <p class="doc-subtitle">Sistem Informasi Manajemen Evaluasi Capaian Pembelajaran Berbasis OBE (SIM OBE) — UTM</p>
+            </div>
+            <div class="doc-meta">
+                <div><strong>Stack:</strong> Laravel 13, Livewire 4, PHP 8.5</div>
+                <div><strong>Frontend:</strong> Bootstrap 5.3.8 (AdminLTE 4)</div>
+                <div><strong>Database:</strong> MySQL 8.0 (ERD V8)</div>
+                <div><strong>Status Kode:</strong> 253 Tests Passed (100%)</div>
+            </div>
+        </header>
+
+        <!-- Bagian 1: Pola & Aliran Arsitektur -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">1</span>
+                <h2 class="section-title">Gambaran Umum Arsitektur Sistem</h2>
+            </div>
+            <p>
+                SIM OBE dirancang menggunakan paradigma <strong>Single Component per Feature/Page</strong> dengan memanfaatkan framework <strong>Laravel 13</strong> dan <strong>Livewire 4</strong>. Seluruh komputasi status (*state*), otorisasi (*RBAC*), dan logika bisnis kurikulum OBE dieksekusi di sisi server secara aman tanpa perantara JavaScript framework berat.
+            </p>
+
+            <!-- Diagram Arsitektur Mermaid -->
+            <div class="diagram-container">
+                <div class="mermaid">
+flowchart TD
+    Client["Browser Pengguna<br/>(Admin / Dosen / Mahasiswa)"] -->|"HTTP GET Request / Livewire AJAX"| Router["Laravel Route Dispatcher<br/>(routes/web.php)"]
+    
+    Router --> PipeMid["Middleware Pipeline<br/>1. Authenticate (Login)<br/>2. EnsureUserIsActive (is_active)<br/>3. CheckRole (admin, dosen, mhs)"]
+    
+    PipeMid -->|"Lolos Otorisasi"| LWComp["Komponen Livewire (app/Livewire/*)<br/>- State Server: #[Url], #[Validate]<br/>- Metode Aksi: save(), delete(), restore()<br/>- Hak Khusus: Dosen Koordinator vs Pengampu"]
+    
+    LWComp -->|"Query & Transaksi Atomik"| Eloquent["Lapisan Model Data (app/Models/*)<br/>12 Model ERD V8 + SoftDeletes + Invarian Integritas"]
+    
+    Eloquent -->|"SQL Engine"| DB[(MySQL 8.0 Database)]
+    
+    LWComp -->|"Render DOM Diff"| BladeView["View Blade (resources/views/livewire/*)<br/>Bootstrap 5.3.8 + Kerangka AdminLTE 4"]
+    BladeView -->|"HTML / Re-render Reaktif"| Client
+                </div>
+                <div class="diagram-caption">Diagram 1.1: Aliran Eksekusi Request & Arsitektur SIM OBE</div>
+            </div>
+
+            <div class="tree-grid">
+                <div class="tree-card">
+                    <span class="tree-badge primary">Server-Side State</span>
+                    <h3 class="tree-title">Reaktivitas Tanpa Klien Berat</h3>
+                    <ul class="tree-rule-list">
+                        <li>Semua validasi dan perubahan data diproses langsung di kelas PHP Livewire.</li>
+                        <li>Sistem menggunakan <code>wire:model.live</code> dan atribut <code>#[Url]</code> untuk mengikat state ke query URL tanpa me-reload penuh.</li>
+                        <li>Tidak menggunakan plugin tabel eksternal berbasis JavaScript di atas tabel Livewire.</li>
+                    </ul>
+                </div>
+                <div class="tree-card">
+                    <span class="tree-badge success">Integritas Transaksional</span>
+                    <h3 class="tree-title">Operasi Database Atomik</h3>
+                    <ul class="tree-rule-list">
+                        <li>Semua aksi multi-baris (misal: Soft Delete CPMK, Hapus Permanen, dan Hapus MK) diikat dalam <code>DB::transaction()</code>.</li>
+                        <li>Jika terjadi satu kegagalan, transaksi otomatis di-rollback penuh tanpa ada data yang menggantung.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian 2: Pohon Struktur Direktori Proyek -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">2</span>
+                <h2 class="section-title">Peta Pohon Struktur Direktori (*Directory Tree*)</h2>
+            </div>
+            <p>
+                Struktur proyek mengikuti standar baku Laravel 13 dengan pemisahan direktori Livewire dan view yang konsisten per modul fungsional:
+            </p>
+
+            <pre class="code-block"><span class="folder">sim-obe/</span>
+├── <span class="folder">app/</span>
+│   ├── <span class="folder">Enums/</span>
+│   │   └── <span class="file">Role.php</span>                  <span class="comment"># Enum RBAC: admin, dosen, mahasiswa</span>
+│   ├── <span class="folder">Http/</span>
+│   │   ├── <span class="folder">Controllers/</span>              <span class="comment"># Controller standar bawaan Laravel (opsional)</span>
+│   │   └── <span class="folder">Middleware/</span>               <span class="comment"># Pipeline otorisasi & verifikasi akses</span>
+│   │       ├── <span class="file">CheckRole.php</span>          <span class="comment"># Validasi hak akses role (admin/dosen/mhs)</span>
+│   │       └── <span class="file">EnsureUserIsActive.php</span> <span class="comment"># Blokir akses jika pengguna dinonaktifkan (is_active = 0)</span>
+│   ├── <span class="folder">Livewire/</span>                     <span class="comment"># 12 Modul Komponen Livewire 4</span>
+│   │   ├── <span class="folder">Auth/</span>
+│   │   │   └── <span class="file">Login.php</span>              <span class="comment"># Otentikasi & pembentukan sesi pengguna</span>
+│   │   ├── <span class="file">Dashboard.php</span>             <span class="comment"># Beranda utama terpersonalisasi per role</span>
+│   │   ├── <span class="folder">Cpl/</span>                      <span class="comment"># Kelola Capaian Pembelajaran Lulusan</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">MataKuliah/</span>               <span class="comment"># Kelola Mata Kuliah & Penetapan Koordinator MK</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">Cpmk/</span>                     <span class="comment"># Kelola CPMK & Asesmen (Total bobot &le; 100%)</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   │   └── <span class="file">DosenIndex.php</span>         <span class="comment"># Tampilan hanya-baca untuk Dosen Koordinator</span>
+│   │   ├── <span class="folder">SubCpmk/</span>                  <span class="comment"># Kelola Sub-CPMK & Indikator Penilaian</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">Kelas/</span>                    <span class="comment"># Penjadwalan Kelas Kuliah & Dosen Pengampu</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">PesertaKelas/</span>             <span class="comment"># Pendaftaran Mahasiswa ke Kelas (KRS Sederhana)</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>
+│   │   ├── <span class="folder">Nilai/</span>                    <span class="comment"># Grid Input Nilai Batch & Atomik (Rentang 0-100)</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Input.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">Mahasiswa/</span>                <span class="comment"># Kelola Mahasiswa & Otomatisasi Akun</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">Dosen/</span>                    <span class="comment"># Kelola Dosen & Otomatisasi Akun</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   ├── <span class="folder">Pengguna/</span>                 <span class="comment"># Kelola Akun & Penonaktifan Pengguna</span>
+│   │   │   ├── <span class="file">Index.php</span>, <span class="file">Create.php</span>, <span class="file">Edit.php</span>
+│   │   └── <span class="folder">RaporObe/</span>                 <span class="comment"># Rapor OBE Capaian Mahasiswa</span>
+│   │       └── <span class="file">Index.php</span>
+│   └── <span class="folder">Models/</span>                       <span class="comment"># 12 Model Eloquent Murni ERD V8</span>
+│       ├── <span class="file">Pengguna.php</span>, <span class="file">Dosen.php</span>, <span class="file">Mahasiswa.php</span>
+│       ├── <span class="file">Cpl.php</span>, <span class="file">Matakuliah.php</span>, <span class="file">Kelas.php</span>
+│       ├── <span class="file">Cpmk.php</span>, <span class="file">SubCpmk.php</span>, <span class="file">Asesmen.php</span> <span class="comment">(Memakai SoftDeletes)</span>
+│       └── <span class="file">Kuliah.php</span>, <span class="file">NilaiAsesmen.php</span>, <span class="file">CplMatakuliah.php</span>
+├── <span class="folder">database/</span>
+│   ├── <span class="folder">factories/</span>                    <span class="comment"># Model factory untuk automated testing</span>
+│   ├── <span class="folder">migrations/</span>                   <span class="comment"># Skema tabel database (12 tabel ERD V8)</span>
+│   └── <span class="folder">seeders/</span>                      <span class="comment"># Seeder awal: Admin, Dosen, MK, CPL</span>
+├── <span class="folder">resources/</span>
+│   └── <span class="folder">views/</span>
+│       ├── <span class="folder">layouts/</span>                  <span class="comment"># Layout AdminLTE 4 (app.blade.php & guest.blade.php)</span>
+│       ├── <span class="folder">livewire/</span>                 <span class="comment"># Template Blade untuk setiap komponen Livewire</span>
+│       └── <span class="folder">errors/</span>                   <span class="comment"># Halaman status HTTP kustom (403, 404, 500)</span>
+├── <span class="folder">routes/</span>
+│   └── <span class="file">web.php</span>                       <span class="comment"># Rute Livewire Full-Page + Middleware RBAC</span>
+├── <span class="folder">tests/</span>
+│   └── <span class="folder">Feature/</span>                      <span class="comment"># 253 skenario automated tests (Pest Framework)</span>
+└── <span class="folder">docs/</span>                             <span class="comment"># PRD.md, database.md, panduan alur, note serah terima</span></pre>
+        </section>
+
+        <!-- Bagian 3: Lapisan Model Data (Eloquent Models) -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">3</span>
+                <h2 class="section-title">Lapisan Model Data (Eloquent Models ERD V8)</h2>
+            </div>
+            <p>
+                Sistem memiliki tepat <strong>12 Model Eloquent</strong> yang mencerminkan tabel fisik pada ERD V8 tanpa ada tabel fiktif tambahan:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 18%;">Nama Model</th>
+                            <th style="width: 15%;">Tabel Database</th>
+                            <th style="width: 18%;">Primary Key</th>
+                            <th style="width: 25%;">Relasi Kunci</th>
+                            <th style="width: 24%;">Karakteristik & Fitur Spesifik</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Pengguna</code></td>
+                            <td><code>pengguna</code></td>
+                            <td><code>id_pengguna</code></td>
+                            <td>HasOne ke <code>Mahasiswa</code> & <code>Dosen</code></td>
+                            <td>Otentikasi, email = username, role (<code>admin</code>, <code>dosen</code>, <code>mahasiswa</code>), <code>is_active</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Mahasiswa</code></td>
+                            <td><code>mahasiswa</code></td>
+                            <td><code>id_mhs</code></td>
+                            <td>BelongsTo <code>Pengguna</code>, HasMany <code>Kuliah</code></td>
+                            <td>NIM (12 digit angka), soft deactivation akun saat dihapus bila punya riwayat.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Dosen</code></td>
+                            <td><code>dosen</code></td>
+                            <td><code>id_dosen</code></td>
+                            <td>BelongsTo <code>Pengguna</code>, HasMany <code>Matakuliah</code>, <code>Kelas</code></td>
+                            <td>NIP (15-20 karakter), tetap sah dipilih sebagai koordinator meski berstatus nonaktif.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Cpl</code></td>
+                            <td><code>cpl</code></td>
+                            <td><code>kode_cpl</code> (string)</td>
+                            <td>BelongsToMany <code>Matakuliah</code>, HasMany <code>Cpmk</code></td>
+                            <td>Rumusan Capaian Pembelajaran Lulusan. Ditolak hapus keras bila dirujuk MK/CPMK.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Matakuliah</code></td>
+                            <td><code>matakuliah</code></td>
+                            <td><code>kode_mk</code> (string)</td>
+                            <td>BelongsTo <code>Dosen</code>, HasMany <code>Kelas</code>, <code>Cpmk</code></td>
+                            <td>Tanpa soft-delete. Memiliki metode <code>isDipakai()</code> dan pembuat kode otomatis <code>generateNextKode()</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>MkCpl</code></td>
+                            <td><code>mk_cpl</code></td>
+                            <td><code>id_mk_cpl</code></td>
+                            <td>Pivot <code>Matakuliah</code> & <code>Cpl</code></td>
+                            <td>Tabel relasi CPL terkait. Pencabutan CPL dicek terhadap CPMK aktif/soft-delete.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Cpmk</code></td>
+                            <td><code>cpmk</code></td>
+                            <td><code>kode_cpmk</code> (string)</td>
+                            <td>BelongsTo <code>Matakuliah</code>, <code>Cpl</code>; HasMany <code>Asesmen</code>, <code>SubCpmk</code></td>
+                            <td><strong>Memakai SoftDeletes.</strong> Kaskade satu waktu (<code>$waktu = now();</code>). Cek riwayat nilai via <code>hasNilai()</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>SubCpmk</code></td>
+                            <td><code>sub_cpmk</code></td>
+                            <td><code>kode_sub_cpmk</code> (string)</td>
+                            <td>BelongsTo <code>Cpmk</code></td>
+                            <td><strong>Memakai SoftDeletes.</strong> Hanya indikator (tanpa nilai & bobot). Mengikuti siklus CPMK induk.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Asesmen</code></td>
+                            <td><code>asesmen</code></td>
+                            <td><code>id_asesmen</code></td>
+                            <td>BelongsTo <code>Cpmk</code>, HasMany <code>NilaiAsesmen</code></td>
+                            <td><strong>Memakai SoftDeletes.</strong> Tempat bobot persentase berada (CPMK tidak punya bobot tersimpan).</td>
+                        </tr>
+                        <tr>
+                            <td><code>Kelas</code></td>
+                            <td><code>kelas</code></td>
+                            <td><code>id_kelas</code></td>
+                            <td>BelongsTo <code>Matakuliah</code>, <code>Dosen</code>; HasMany <code>Kuliah</code></td>
+                            <td>Tanpa soft-delete. Memiliki metode pengecekan bentrok mengajar <code>cekBentrokJadwal()</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Kuliah</code></td>
+                            <td><code>kuliah</code></td>
+                            <td><code>id_kuliah</code></td>
+                            <td>BelongsTo <code>Kelas</code>, <code>Mahasiswa</code>; HasMany <code>NilaiAsesmen</code></td>
+                            <td>Pendaftaran KRS sederhana. Kolom status_krs (<code>submitted</code> / <code>dibatalkan</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>NilaiAsesmen</code></td>
+                            <td><code>nilai_asesmen</code></td>
+                            <td><code>id_nilai</code></td>
+                            <td>BelongsTo <code>Asesmen</code>, <code>Kuliah</code></td>
+                            <td>Penyimpanan nilai angka (0-100). Unik per kombinasi (id_asesmen, id_kuliah). Nilai kosong tidak disimpan.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Bagian 4: Lapisan Komponen Livewire per Modul Fitur -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">4</span>
+                <h2 class="section-title">Lapisan Komponen Livewire per Modul Fitur</h2>
+            </div>
+            <p>
+                Setiap halaman antarmuka dikelola oleh satu kelas komponen Livewire mandiri yang bertempat di bawah namespace <code>App\Livewire</code>:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 20%;">Modul Fitur</th>
+                            <th style="width: 32%;">Kelas Komponen (app/Livewire/...)</th>
+                            <th style="width: 20%;">Aktor Utama</th>
+                            <th style="width: 28%;">Tanggung Jawab Logika Utama</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Autentikasi</strong></td>
+                            <td><code>Auth\Login</code></td>
+                            <td>Semua Pengguna</td>
+                            <td>Login username/email, cek status aktif akun (<code>is_active</code>), proteksi brute force rate limiting.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Dashboard</strong></td>
+                            <td><code>Dashboard</code></td>
+                            <td>Admin, Dosen, Mhs</td>
+                            <td>Widget ringkasan statistik kurikulum, kelas aktif, dan pintasan modul sesuai role.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kelola CPL</strong></td>
+                            <td><code>Cpl\Index</code>, <code>Create</code>, <code>Edit</code></td>
+                            <td>Admin</td>
+                            <td>CRUD CPL, pembuatan kode otomatis, validasi larangan hapus jika dirujuk MK/CPMK.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kelola Mata Kuliah</strong></td>
+                            <td><code>MataKuliah\Index</code>, <code>Create</code>, <code>Edit</code></td>
+                            <td>Admin</td>
+                            <td>CRUD MK, penetapan Dosen Koordinator, relasi checkbox CPL, proteksi pencabutan CPL jika dirujuk CPMK.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kelola CPMK</strong></td>
+                            <td><code>Cpmk\Index</code>, <code>Create</code>, <code>Edit</code>, <code>DosenIndex</code></td>
+                            <td>Admin (Kelola), Dosen (Baca)</td>
+                            <td>Tab Aktif & Terhapus, kaskade soft delete satu waktu, restorasi kaskade, hapus permanen verifikasi kode, kunci asesmen bernilai.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kelola Sub-CPMK</strong></td>
+                            <td><code>SubCpmk\Index</code>, <code>Create</code>, <code>Edit</code></td>
+                            <td>Dosen Koordinator MK</td>
+                            <td>Tab Aktif & Terhapus, generate kode otomatis <code>Sub-CPMK0111</code>, edit indikator (kode terkunci), restorasi mandiri.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kelola Kelas</strong></td>
+                            <td><code>Kelas\Index</code>, <code>Create</code>, <code>Edit</code></td>
+                            <td>Admin</td>
+                            <td>CRUD kelas, validasi bentrok jadwal dosen pada hari/jam beririsan, proteksi hapus jika sudah ada KRS.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Peserta Kelas (KRS)</strong></td>
+                            <td><code>PesertaKelas\Index</code>, <code>Create</code></td>
+                            <td>Dosen Pengampu / Koord</td>
+                            <td>Pendaftaran mahasiswa ke kelas (versi sederhana tanpa kuota/jadwal bentrok), pembatalan status KRS.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Input Nilai OBE</strong></td>
+                            <td><code>Nilai\Index</code>, <code>Input</code>, <code>Edit</code></td>
+                            <td>Dosen Pengampu / Koord</td>
+                            <td>Filter kelas diampu, grid matriks Mahasiswa &times; Asesmen, simpan batch atomik, rentang 0-100, sel kosong tetap kosong.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kelola Sivitas</strong></td>
+                            <td><code>Mahasiswa\*</code>, <code>Dosen\*</code>, <code>Pengguna\*</code></td>
+                            <td>Admin</td>
+                            <td>Pembuatan akun otomatis (password awal NIM/NIP), sinkronisasi email-username, penonaktifan akun (bukan hapus fisik).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Rapor OBE</strong></td>
+                            <td><code>RaporObe\Index</code></td>
+                            <td>Semua Role (Sesuai Hak)</td>
+                            <td>Monitoring capaian evaluasi pembelajaran (struktur disiapkan sesuai batas PRD).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Bagian 5: Lapisan Tampilan & Integrasi Template -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">5</span>
+                <h2 class="section-title">Lapisan Tampilan (Blade Views & AdminLTE 4)</h2>
+            </div>
+            <p>
+                Seluruh tampilan antarmuka dibangun di atas <strong>Bootstrap 5.3.8</strong> dengan memanfaatkan kerangka layout <strong>AdminLTE 4</strong>:
+            </p>
+
+            <div class="tree-grid">
+                <div class="tree-card">
+                    <span class="tree-badge primary">Master Layouts (resources/views/layouts/)</span>
+                    <h3 class="tree-title">Kerangka Tampilan Konsisten</h3>
+                    <ul class="tree-rule-list">
+                        <li><code>app.blade.php</code>: Layout terautentikasi (app-wrapper, app-header navbar, app-sidebar menu navigasi dinamis per role, dan app-main content).</li>
+                        <li><code>guest.blade.php</code>: Layout halaman publik / kartu login di tengah layar.</li>
+                        <li><code>errors/layout.blade.php</code>: Layout mandiri layar penuh untuk halaman error kustom (403, 404, 500) yang rapi dan konsisten.</li>
+                    </ul>
+                </div>
+                <div class="tree-card">
+                    <span class="tree-badge success">Konvensi View (resources/views/livewire/)</span>
+                    <h3 class="tree-title">Standar Komponen Blade</h3>
+                    <ul class="tree-rule-list">
+                        <li>Satu sub-folder view untuk setiap modul (contoh: <code>livewire/cpmk/index.blade.php</code>).</li>
+                        <li>Menggunakan modal Bootstrap native yang dikontrol variabel Livewire boolean (misal: <code>$confirmingDeletion</code>).</li>
+                        <li>Pesan flash alert dinamis (<code>session('status')</code> dan <code>session('error')</code>) di bagian atas setiap halaman.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian 6: Routing & Otorisasi RBAC -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">6</span>
+                <h2 class="section-title">Routing & Otorisasi Hak Akses (RBAC)</h2>
+            </div>
+            <p>
+                Seluruh rute sistem terdaftar pada <code>routes/web.php</code> dan diproteksi secara berlapis menggunakan middleware serta pengecekan di dalam method komponen:
+            </p>
+
+            <!-- 1. Rute Publik -->
+            <div class="route-card">
+                <div class="route-card-header">
+                    <div class="route-group-title">
+                        <span class="route-num-badge auth">1</span>
+                        <span>Rute Publik (Guest / Tanpa Autentikasi)</span>
+                    </div>
+                    <span class="tag tag-info">Middleware: guest</span>
+                </div>
+                <div class="route-list">
+                    <div class="route-row">
+                        <span class="route-subnum">1.1</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/login</span>
+                        <div class="route-desc-line">&rarr; <strong>Auth\Login</strong> — Halaman formulir login pengguna (Email/NIM/NIP + Password).</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Rute Terautentikasi Dasar -->
+            <div class="route-card">
+                <div class="route-card-header">
+                    <div class="route-group-title">
+                        <span class="route-num-badge auth">2</span>
+                        <span>Rute Terautentikasi & Akun Aktif (Base Global)</span>
+                    </div>
+                    <span class="tag tag-success">Middleware: auth, active</span>
+                </div>
+                <div class="route-list">
+                    <div class="route-row">
+                        <span class="route-subnum">2.1</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/</span>
+                        <div class="route-desc-line">&rarr; <strong>Dashboard</strong> — Halaman beranda utama dengan widget statistik dinamis sesuai peran pengguna.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Rute Khusus Admin -->
+            <div class="route-card">
+                <div class="route-card-header">
+                    <div class="route-group-title">
+                        <span class="route-num-badge admin">3</span>
+                        <span>Rute Khusus Administrator Sistem</span>
+                    </div>
+                    <span class="tag tag-danger">Middleware: role:admin</span>
+                </div>
+                <div class="route-list">
+                    <div class="route-row">
+                        <span class="route-subnum">3.1</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/cpl</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/cpl/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/cpl/{kode}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>Cpl\Index, Create, Edit</strong> — Kelola daftar Capaian Pembelajaran Lulusan (CPL).</div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">3.2</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/mata-kuliah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/mata-kuliah/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/mata-kuliah/{kode}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>MataKuliah\Index, Create, Edit</strong> — Kelola data mata kuliah, penetapan Dosen Koordinator MK, dan pemetaan CPL.</div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">3.3</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/cpmk</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/cpmk/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/cpmk/{cpmk}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>Cpmk\Index, Create, Edit</strong> — Kelola CPMK dan teknik asesmen (total bobot maksimal 100%, kaskade soft delete).</div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">3.4</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/kelas</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/kelas/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/kelas/{id}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>Kelas\Index, Create, Edit</strong> — Kelola kelas kuliah, penugasan Dosen Pengampu, dan jadwal perkuliahan.</div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">3.5</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/mahasiswa</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/mahasiswa/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/mahasiswa/{id}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>Mahasiswa\Index, Create, Edit</strong> — Kelola data mahasiswa (otomatisasi pembuatan akun, username = email, password awal = NIM).</div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">3.6</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/dosen</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/dosen/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/dosen/{id}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>Dosen\Index, Create, Edit</strong> — Kelola data dosen pengajar (otomatisasi pembuatan akun, password awal = NIP).</div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">3.7</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/pengguna</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/pengguna/tambah</span> &nbsp;|&nbsp;
+                        <span class="route-endpoint">/pengguna/{id}/edit</span>
+                        <div class="route-desc-line">&rarr; <strong>Pengguna\Index, Create, Edit</strong> — Manajemen akun administrator dan aktivasi/deaktivasi status pengguna.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Rute Khusus Dosen -->
+            <div class="route-card">
+                <div class="route-card-header">
+                    <div class="route-group-title">
+                        <span class="route-num-badge dosen">4</span>
+                        <span>Rute Khusus Dosen (Koordinator MK & Pengampu MK)</span>
+                    </div>
+                    <span class="tag tag-info">Middleware: role:dosen</span>
+                </div>
+                <div class="route-list">
+                    <div class="route-row">
+                        <span class="route-subnum">4.1</span>
+                        <strong style="color: #0f172a;">Hak Dosen Koordinator MK (Khusus mata kuliah yang dikoordinirnya):</strong>
+                        <div style="margin-top: 6px;">
+                            <span class="route-badge-method badge-method-get">GET</span>
+                            <span class="route-endpoint">/dosen/cpmk</span>
+                            <div class="route-desc-line">&rarr; <strong>Cpmk\DosenIndex</strong> — Melihat matriks CPMK dan teknik asesmen (Bersifat Hanya-Baca / Read-Only).</div>
+                        </div>
+                        <div style="margin-top: 6px;">
+                            <span class="route-badge-method badge-method-get">GET</span>
+                            <span class="route-endpoint">/sub-cpmk</span> &nbsp;|&nbsp;
+                            <span class="route-endpoint">/sub-cpmk/tambah</span> &nbsp;|&nbsp;
+                            <span class="route-endpoint">/sub-cpmk/{subcpmk}/edit</span>
+                            <div class="route-desc-line">&rarr; <strong>SubCpmk\Index, Create, Edit</strong> — Kelola indikator Sub-CPMK per mata kuliah yang dikoordinir.</div>
+                        </div>
+                    </div>
+                    <div class="route-row">
+                        <span class="route-subnum">4.2</span>
+                        <strong style="color: #0f172a;">Hak Dosen Pengampu MK (Khusus kelas yang diampunya, Koordinator mewarisi):</strong>
+                        <div style="margin-top: 6px;">
+                            <span class="route-badge-method badge-method-get">GET</span>
+                            <span class="route-endpoint">/peserta-kelas</span> &nbsp;|&nbsp;
+                            <span class="route-endpoint">/peserta-kelas/tambah</span>
+                            <div class="route-desc-line">&rarr; <strong>PesertaKelas\Index, Create</strong> — Pendaftaran mahasiswa ke kelas perkuliahan (KRS Sederhana).</div>
+                        </div>
+                        <div style="margin-top: 6px;">
+                            <span class="route-badge-method badge-method-get">GET</span>
+                            <span class="route-endpoint">/nilai</span>
+                            <div class="route-desc-line">&rarr; <strong>Nilai\Index</strong> — Pemilihan kelas yang diampu dan CPMK berbobot 100%.</div>
+                        </div>
+                        <div style="margin-top: 6px;">
+                            <span class="route-badge-method badge-method-get">GET</span>
+                            <span class="route-endpoint">/nilai/input/{kelas}/{cpmk}</span>
+                            <div class="route-desc-line">&rarr; <strong>Nilai\Input</strong> — Form grid input nilai batch mahasiswa &times; asesmen (rentang 0-100, simpan atomik).</div>
+                        </div>
+                        <div style="margin-top: 6px;">
+                            <span class="route-badge-method badge-method-get">GET</span>
+                            <span class="route-endpoint">/nilai/edit/{kuliah}/{cpmk}</span>
+                            <div class="route-desc-line">&rarr; <strong>Nilai\Edit</strong> — Koreksi nilai asesmen mahasiswa per baris KRS.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Rute Khusus Mahasiswa -->
+            <div class="route-card">
+                <div class="route-card-header">
+                    <div class="route-group-title">
+                        <span class="route-num-badge mhs">5</span>
+                        <span>Rute Khusus Mahasiswa</span>
+                    </div>
+                    <span class="tag tag-success">Middleware: role:mahasiswa</span>
+                </div>
+                <div class="route-list">
+                    <div class="route-row">
+                        <span class="route-subnum">5.1</span>
+                        <span class="route-badge-method badge-method-get">GET</span>
+                        <span class="route-endpoint">/rapor-obe</span>
+                        <div class="route-desc-line">&rarr; <strong>RaporObe\Index</strong> — Memantau laporan capaian pembelajaran lulusan (CPL) dan CPMK pribadi mahasiswa.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Sesi & Terminasi -->
+            <div class="route-card">
+                <div class="route-card-header">
+                    <div class="route-group-title">
+                        <span class="route-num-badge auth">6</span>
+                        <span>Sesi & Terminasi Akun</span>
+                    </div>
+                    <span class="tag tag-info">Method: POST</span>
+                </div>
+                <div class="route-list">
+                    <div class="route-row">
+                        <span class="route-subnum">6.1</span>
+                        <span class="route-badge-method badge-method-post">POST</span>
+                        <span class="route-endpoint">/logout</span>
+                        <div class="route-desc-line">&rarr; Menghapus sesi otentikasi pengguna, invalidasi session, regenerasi CSRF token, dan redirect ke halaman login.</div>
+                    </div>
+                </div>
+            </div>
+
+            <p style="margin-top: 25px; margin-bottom: 8px; font-weight: 700; color: #0f172a;">
+                Implementasi Kode Lengkap pada <code>routes/web.php</code>:
+            </p>
+
+            <pre class="code-block"><span class="comment">// 1. Rute Publik (Guest)</span>
+Route::middleware(<span class="string">'guest'</span>)->group(<span class="keyword">function</span> () {
+    Route::get(<span class="string">'/login'</span>, Login::<span class="keyword">class</span>)->name(<span class="string">'login'</span>);
+});
+
+<span class="comment">// 2. Rute Terautentikasi & Akun Aktif</span>
+Route::middleware([<span class="string">'auth'</span>, <span class="string">'active'</span>])->group(<span class="keyword">function</span> () {
+    Route::get(<span class="string">'/'</span>, Dashboard::<span class="keyword">class</span>)->name(<span class="string">'dashboard'</span>);
+
+    <span class="comment">// 3. Grup Role: Admin Saja</span>
+    Route::middleware(<span class="string">'role:admin'</span>)->group(<span class="keyword">function</span> () {
+        Route::prefix(<span class="string">'cpl'</span>)->name(<span class="string">'cpl.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, CplIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, CplCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{kode}/edit'</span>, CplEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'mata-kuliah'</span>)->name(<span class="string">'matakuliah.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, MataKuliahIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, MataKuliahCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{kode}/edit'</span>, MataKuliahEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'cpmk'</span>)->name(<span class="string">'cpmk.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, CpmkIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, CpmkCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{cpmk}/edit'</span>, CpmkEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'kelas'</span>)->name(<span class="string">'kelas.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, KelasIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, KelasCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{id}/edit'</span>, KelasEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'mahasiswa'</span>)->name(<span class="string">'mahasiswa.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, MahasiswaIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, MahasiswaCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{id}/edit'</span>, MahasiswaEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'dosen'</span>)->name(<span class="string">'dosen.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, DosenIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, DosenCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{id}/edit'</span>, DosenEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'pengguna'</span>)->name(<span class="string">'pengguna.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, PenggunaIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, PenggunaCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{id}/edit'</span>, PenggunaEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+    });
+
+    <span class="comment">// 4. Grup Role: Dosen (Koordinator MK & Pengampu MK)</span>
+    Route::middleware(<span class="string">'role:dosen'</span>)->group(<span class="keyword">function</span> () {
+        Route::prefix(<span class="string">'dosen'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/cpmk'</span>, CpmkDosenIndex::<span class="keyword">class</span>)->name(<span class="string">'cpmk.dosen'</span>); <span class="comment"># Koordinator MK (Read-Only)</span>
+        });
+        Route::prefix(<span class="string">'sub-cpmk'</span>)->name(<span class="string">'subcpmk.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, SubCpmkIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, SubCpmkCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+            Route::get(<span class="string">'/{subcpmk}/edit'</span>, SubCpmkEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+        Route::prefix(<span class="string">'peserta-kelas'</span>)->name(<span class="string">'peserta-kelas.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, PesertaKelasIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/tambah'</span>, PesertaKelasCreate::<span class="keyword">class</span>)->name(<span class="string">'create'</span>);
+        });
+        Route::prefix(<span class="string">'nilai'</span>)->name(<span class="string">'nilai.'</span>)->group(<span class="keyword">function</span> () {
+            Route::get(<span class="string">'/'</span>, NilaiIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+            Route::get(<span class="string">'/input/{kelas}/{cpmk}'</span>, NilaiInput::<span class="keyword">class</span>)->name(<span class="string">'input'</span>);
+            Route::get(<span class="string">'/edit/{kuliah}/{cpmk}'</span>, NilaiEdit::<span class="keyword">class</span>)->name(<span class="string">'edit'</span>);
+        });
+    });
+
+    <span class="comment">// 5. Grup Role: Mahasiswa</span>
+    Route::middleware(<span class="string">'role:mahasiswa'</span>)->prefix(<span class="string">'rapor-obe'</span>)->name(<span class="string">'rapor-obe.'</span>)->group(<span class="keyword">function</span> () {
+        Route::get(<span class="string">'/'</span>, RaporObeIndex::<span class="keyword">class</span>)->name(<span class="string">'index'</span>);
+    });
+
+    <span class="comment">// 6. Logout Session</span>
+    Route::post(<span class="string">'/logout'</span>, <span class="keyword">function</span> (Request $request) {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        <span class="keyword">return</span> redirect()->route(<span class="string">'login'</span>);
+    })->name(<span class="string">'logout'</span>);
+});</pre>
+
+            <div class="alert-card warning">
+                <div class="alert-title">
+                    <span>🛡️</span> Prinsip Domain: Penentuan Hak Dosen Koordinator & Pengampu
+                </div>
+                Peran <strong>Dosen Koordinator MK</strong> dan <strong>Dosen Pengampu MK</strong> <em>BUKAN</em> nilai string pada kolom <code>pengguna.role</code> (keduanya sama-sama memiliki role <code>dosen</code>). Keduanya ditentukan secara dinamis berdasarkan data:
+                <ul style="margin: 6px 0 0 16px; font-size: 13px;">
+                    <li><strong>Dosen Koordinator MK:</strong> Dievaluasi dari <code>matakuliah.id_dosen_kordinator == auth()->user()->dosen->id_dosen</code>.</li>
+                    <li><strong>Dosen Pengampu Kelas:</strong> Dievaluasi dari <code>kelas.id_dosen == auth()->user()->dosen->id_dosen</code> (Dosen Koordinator mewarisi hak pengampu).</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Bagian 7: Pengujian & Standar Kode -->
+        <section>
+            <div class="section-header">
+                <span class="section-number">7</span>
+                <h2 class="section-title">Standar Kualitas Kode & Pengujian Otomatis</h2>
+            </div>
+            <p>
+                Aplikasi SIM OBE menjunjung tinggi keandalan kode melalui pengujian fitur komprehensif menggunakan <strong>Pest PHP</strong> dan standarisasi gaya kode <strong>Laravel Pint</strong>:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kategori / File Pengujian</th>
+                            <th>Fokus Pengujian</th>
+                            <th>Status & Verifikasi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>tests/Feature/PemulihanDataTerhapusTest.php</code></td>
+                            <td>Kriteria KF-TRH-01 s.d. KF-TRH-10: Soft delete kaskade satu waktu, tab terhapus, pulihkan CPMK & Sub-CPMK, hapus permanen verifikasi kode, dan penolakan CPL.</td>
+                            <td><span class="tag tag-success">14 Passed (100%)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>tests/Feature/CpmkTest.php</code></td>
+                            <td>CRUD CPMK, pembatasan total bobot MK &le; 100%, penguncian asesmen bernilai, dan dialog konfirmasi perubahan bobot.</td>
+                            <td><span class="tag tag-success">47 Passed (100%)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>tests/Feature/SubCpmkTest.php</code></td>
+                            <td>Otorisasi Dosen Koordinator, pembuatan kode otomatis <code>Sub-CPMK0111</code>, edit indikator, dan preservasi state query string saat refresh.</td>
+                            <td><span class="tag tag-success">23 Passed (100%)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>tests/Feature/KelasTest.php</code></td>
+                            <td>Validasi bentrok jam mengajar dosen pada hari yang sama, dan proteksi hapus kelas jika ada data KRS.</td>
+                            <td><span class="tag tag-success">Passed (100%)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>tests/Feature/NilaiTest.php</code></td>
+                            <td>Penyimpanan nilai batch atomik, validasi nilai 0-100, dan aturan syarat MK bobot 100% untuk input nilai.</td>
+                            <td><span class="tag tag-success">Passed (100%)</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>tests/Feature/MahasiswaTest.php</code> & <code>DosenTest.php</code></td>
+                            <td>Validasi format NIM/NIP, pembuatan akun pengguna otomatis, sinkronisasi email-username, dan deaktivasi akun.</td>
+                            <td><span class="tag tag-success">34 Passed (100%)</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total Seluruh Suite Aplikasi</strong></td>
+                            <td><strong>php artisan test (Menjalankan seluruh 253 pengujian unit & fitur)</strong></td>
+                            <td><span class="tag tag-success" style="font-size: 13px; font-weight: 700;">253 Passed / 0 Failed</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tree-grid">
+                <div class="tree-card">
+                    <span class="tree-badge success">Perintah Eksekusi Pengujian</span>
+                    <h3 class="tree-title">Testing Otomatis</h3>
+                    <code style="display: block; margin: 8px 0; padding: 8px;">php artisan test</code>
+                    <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">Menjalankan seluruh skenario pengujian tanpa intervensi manual.</p>
+                </div>
+                <div class="tree-card">
+                    <span class="tree-badge primary">Perintah Standarisasi Kode</span>
+                    <h3 class="tree-title">Format Standar Pint</h3>
+                    <code style="display: block; margin: 8px 0; padding: 8px;">./vendor/bin/pint --format agent</code>
+                    <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">Menjaga kepatuhan standar format PSR-12 & Laravel Pint.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="doc-footer">
+            <div>Dokumentasi Spesifikasi & Arsitektur Source Code SIM OBE — UTM</div>
+            <div>Generated for Developer & Academic Quality Assurance</div>
+        </footer>
+
+    </div>
+
+</body>
+</html>

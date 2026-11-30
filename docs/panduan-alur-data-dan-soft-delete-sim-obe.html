@@ -1053,6 +1053,98 @@ flowchart TD
                 </div>
             </div>
 
+            <!-- SOP 7 -->
+            <div class="sop-card">
+                <div class="sop-header">
+                    <div class="sop-title">
+                        <span>🏫</span> SOP 7: Menghapus Data Kelas Mata Kuliah
+                    </div>
+                    <span class="tag tag-info">Aktor: Admin</span>
+                </div>
+                <p style="font-size: 13.5px; margin-bottom: 12px;">
+                    Prosedur penghapusan kelas perkuliahan (misal: kelas dibatalkan atau salah konfigurasi jadwal). Tabel <code>kelas</code> tidak memiliki fitur <em>soft delete</em>, sehingga penghapusan bersifat permanen (*hard delete*).
+                </p>
+                <div class="alert-card warning" style="margin: 12px 0 16px 0;">
+                    <div class="alert-title">
+                        <span>⚠️</span> Syarat Mutlak Penghapusan Kelas
+                    </div>
+                    Kelas <strong>hanya dapat dihapus jika belum memiliki data mahasiswa di KRS</strong> (tabel <code>kuliah</code>). Jika sudah ada mahasiswa terdaftar, sistem menolak penghapusan demi menjaga rekam jejak akademik.
+                </div>
+                <ol class="sop-steps">
+                    <li>Masuk ke sistem sebagai <strong>Admin</strong>, lalu buka menu <strong>Kelola Kelas</strong>.</li>
+                    <li>Pilih <strong>Mata Kuliah</strong> pada filter dropdown di bagian atas layar untuk memuat daftar kelasnya.</li>
+                    <li>Cari baris kelas yang ingin dihapus, lalu klik tombol merah berikon tempat sampah (<strong>Hapus</strong>).</li>
+                    <li>
+                        <strong>Perhatikan Modal Konfirmasi Hapus Kelas:</strong>
+                        <ul style="margin-top: 6px; font-size: 13px;">
+                            <li>Sistem menampilkan rincian: Nama Mata Kuliah, Nama Kelas, Dosen Pengampu, dan Jadwal Lengkap.</li>
+                            <li>Pastikan kelas tersebut memang kelas yang dimaksud dan belum pernah digunakan untuk perkuliahan.</li>
+                        </ul>
+                    </li>
+                    <li>Klik tombol <strong>Hapus</strong> pada modal konfirmasi. Kelas akan langsung terhapus permanen dari basis data.</li>
+                    <li>
+                        <strong>Penanganan Jika Ditolak:</strong>
+                        Jika muncul pesan galat <em>"Kelas tidak dapat dihapus karena sudah memiliki data KRS."</em>, maka kelas tersebut terkunci permanen dan tidak boleh dihapus karena sudah memiliki peserta mahasiswa aktif/riwayat.
+                    </li>
+                </ol>
+            </div>
+
+            <!-- SOP 8 -->
+            <div class="sop-card" style="border-left: 4px solid #ef4444;">
+                <div class="sop-header">
+                    <div class="sop-title" style="color: #991b1b;">
+                        <span>📚</span> SOP 8: Menghapus Data Mata Kuliah (Pembersihan Hierarkis)
+                    </div>
+                    <span class="tag tag-danger">Aktor: Admin (Tindakan Hierarki Puncak)</span>
+                </div>
+                <p style="font-size: 13.5px; margin-bottom: 12px;">
+                    Mata kuliah adalah entitas induk tertinggi dalam struktur kurikulum OBE. Tabel <code>matakuliah</code> tidak memiliki fitur <em>soft delete</em>. Penghapusan mata kuliah bersifat permanen dan memiliki aturan pembatasan paling ketat (*strict integrity check*).
+                </p>
+                <div class="alert-card success" style="margin: 12px 0 16px 0;">
+                    <div class="alert-title">
+                        <span>✅</span> Syarat Mutlak Agar Mata Kuliah Bisa Dihapus
+                    </div>
+                    Mata kuliah <strong>hanya dapat dan diizinkan untuk dihapus</strong> jika telah memenuhi ketiga syarat berikut:
+                    <ul style="margin: 6px 0 0 16px; font-size: 13px;">
+                        <li><strong>1. Bersih dari Kelas:</strong> Tidak memiliki satu pun kelas perkuliahan (jumlah kelas = 0).</li>
+                        <li><strong>2. Bersih dari CPMK Aktif:</strong> Tidak ada data CPMK aktif pada tab Aktif (seluruh CPMK aktif sudah dihapus).</li>
+                        <li><strong>3. Bersih dari CPMK Soft Delete:</strong> Tidak ada data CPMK yang tertinggal di tab Terhapus (seluruh baris CPMK terhapus sudah dieksekusi *Hapus Permanen* hingga kosong).</li>
+                    </ul>
+                </div>
+                <div class="alert-card danger" style="margin: 12px 0 16px 0;">
+                    <div class="alert-title">
+                        <span>🛑</span> Konsekuensi Penolakan Sistem (matakuliah.isDipakai() == true)
+                    </div>
+                    Jika salah satu dari ketiga syarat di atas belum terpenuhi (masih ada kelas atau masih ada CPMK aktif maupun soft-delete), sistem <strong>MENOLAK KERAS</strong> penghapusan dengan pesan:
+                    <br/><em>"MK tidak dapat dihapus karena masih memiliki kelas atau CPMK."</em>
+                </div>
+                <strong style="font-size: 13.5px; color: #0f172a; display: block; margin-bottom: 8px;">
+                    📌 Urutan Langkah Wajib untuk Menghapus Mata Kuliah:
+                </strong>
+                <ol class="sop-steps">
+                    <li>
+                        <strong>Tahap 1 — Bersihkan Seluruh Kelas (Sesuai SOP 7):</strong>
+                        Buka menu <strong>Kelola Kelas</strong> &rarr; pilih MK terkait &rarr; hapus semua kelas yang ada di bawah MK tersebut sampai daftar kelas kosong.
+                    </li>
+                    <li>
+                        <strong>Tahap 2 — Bersihkan Seluruh CPMK Aktif & Terhapus:</strong>
+                        Buka menu <strong>Kelola CPMK</strong> &rarr; pilih MK terkait:
+                        <ul style="margin-top: 6px; font-size: 13px;">
+                            <li>Hapus seluruh baris CPMK pada tab <strong>Aktif</strong> (sesuai SOP 1).</li>
+                            <li>Buka tab <strong>Terhapus</strong>, lalu lakukan <strong>Hapus Permanen</strong> pada seluruh CPMK terhapus (sesuai SOP 4) hingga tab Terhapus benar-benar menampilkan <em>"Tidak ada data terhapus."</em>.</li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>Tahap 3 — Eksekusi Hapus Mata Kuliah:</strong>
+                        Buka menu <strong>Kelola Mata Kuliah</strong> melalui navigasi sidebar.
+                    </li>
+                    <li>Cari baris mata kuliah yang telah bersih dari kelas dan CPMK, lalu klik tombol merah berikon tempat sampah (<strong>Hapus</strong>).</li>
+                    <li>Tinjau rincian pada modal konfirmasi: Kode MK, Nama MK, SKS, dan Dosen Koordinator MK.</li>
+                    <li>Klik tombol <strong>Hapus</strong>.</li>
+                    <li>Sistem secara atomik (<code>DB::transaction</code>) akan menghapus seluruh pemetaan relasi CPL di tabel <code>mk_cpl</code>, kemudian menghapus fisik baris mata kuliah dari tabel <code>matakuliah</code>.</li>
+                </ol>
+            </div>
+
         </section>
 
         <!-- Footer -->

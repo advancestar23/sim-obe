@@ -950,3 +950,100 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Preservasi State Sub-CPMK, Notifikasi Pulihkan CPMK, SOP Hapus Data, & Panduan Struktur Source Code
+
+Tanggal: 30 November 2026  
+Topik: Preservasi Query URL Sub-CPMK saat Refresh, Perbaikan Redundansi Notifikasi Restore CPMK, Penambahan SOP Hapus Data Kelas & Mata Kuliah, serta Pembuatan Panduan Struktur Source Code & Arsitektur SIM OBE  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Preservasi State Query String Modul Sub-CPMK saat Refresh (F5):**
+   - Mengganti properti warisan `protected $queryString` dengan atribut modern Livewire 4 `#[Url(as: 'kode_mk')]` pada `$selectedMk` dan `#[Url(as: 'kode_cpmk')]` pada `$selectedCpmk` di `app/Livewire/SubCpmk/Index.php`.
+   - Menyesuaikan method `mount()` dan `syncSelectedCpmk()` agar memprioritaskan parameter query URL yang sudah ada sehingga saat browser di-refresh, pilihan Mata Kuliah dan CPMK tidak ter-reset ke item pertama (`first()`).
+   - Menambahkan pengujian otomatis di `tests/Feature/SubCpmkTest.php` untuk memastikan state query string terpelihara saat inisialisasi awal maupun *refresh*.
+
+2. **Perbaikan Redundansi Teks Notifikasi Pemulihan CPMK (Pilihan 1):**
+   - Menghilangkan redundansi kata "CPMK" ganda pada notifikasi pemulihan data terhapus di `app/Livewire/Cpmk/Index.php` melalui pengecekan prefix:
+     `$prefix = str_starts_with($cpmk->kode_cpmk, 'CPMK') ? '' : 'CPMK ';`
+     sehingga menghasilkan kalimat `"CPMK011 berhasil dipulihkan..."` alih-alih `"CPMK CPMK011..."`.
+   - Menyelaraskan aseri pada `tests/Feature/PemulihanDataTerhapusTest.php`.
+
+3. **Keputusan Domain Sub-CPMK pada Tab Terhapus (Pilihan A):**
+   - Mempertahankan hak Dosen Koordinator MK untuk melakukan *force delete* pada tab data Sub-CPMK terhapus karena Sub-CPMK tidak memiliki nilai maupun bobot evaluasi, sehingga penghapusan permanennya aman dan tidak merusak integritas penilaian.
+
+4. **Penambahan SOP 7 & SOP 8 pada Panduan Alur Data & Soft Delete:**
+   - Memperbarui `docs/panduan-alur-data-dan-soft-delete-sim-obe.html` dengan menambahkan:
+     - **SOP 7: Menghapus Data Kelas Mata Kuliah (Aktor: Admin)** — Syarat mutlak: belum memiliki data peserta kelas / KRS pada tabel `kuliah`.
+     - **SOP 8: Menghapus Data Mata Kuliah (Aktor: Admin)** — Syarat mutlak: bersih dari kelas (tabel `kelas`), bersih dari CPMK aktif, dan bersih dari CPMK terhapus (wajib *force delete* di tab Terhapus terlebih dahulu).
+   - Memperbaiki sintaks label Mermaid v10 (`-->|"label"|`) dan mengganti string LaTeX mentah (`$\le$`, `$\rightarrow$`) menjadi entitas HTML standar (`&le;`, `&rarr;`).
+
+5. **Pembuatan Dokumen Panduan Struktur Source Code & Arsitektur SIM OBE:**
+   - Membuat file panduan komprehensif `docs/panduan-struktur-source-code-sim-obe.html` dan artefak markdown `panduan-struktur-source-code-sim-obe.md`.
+   - Menguraikan:
+     - Diagram alir arsitektur & siklus eksekusi (*Client* &harr; *Livewire 4 Lifecycle* &harr; *Middleware Pipeline* &harr; *Eloquent Models* &harr; *MySQL* &harr; *Blade Diff*).
+     - Peta struktur direktori proyek berbasis blok kode berjenjang (`<pre class="code-block">` dengan `white-space: pre !important;`).
+     - Pemetaan 12 Model Eloquent ERD V8 beserta aturan integritas bisnis dan *SoftDeletes*.
+     - Matriks 12 modul komponen Livewire 4 beserta pasangan view Blade-nya.
+     - Layout Blade dan integrasi kerangka AdminLTE 4 (Bootstrap 5.3.8).
+     - Penataan rute dan RBAC bernomor pada baris baru terpisah (Nomor 1 s.d. 6).
+     - Rangkuman pengujian otomatis Pest (253 tests lulus 100%, 1150 aseri).
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Dropdown Sub-CPMK Ter-reset ke Pilihan Pertama saat Halaman Di-refresh
+- **Masalah & Gejala:**
+  Saat pengguna memilih Mata Kuliah dan CPMK tertentu di halaman Kelola Sub-CPMK lalu menekan F5 (refresh), filter kembali memilih item pertama dari koleksi MK.
+- **Penyebab (Root Cause):**
+  Implementasi lama menggunakan `protected $queryString` bawaan Livewire 3 yang tidak selalu reaktif menyinkronkan state ke browser URL pada Livewire 4, dan method `mount()` selalu meng-assign `$this->selectedMk = $matakuliahList->first()?->kode_mk`.
+- **Solusi & Implementasi:**
+  Menggunakan atribut modern Livewire 4 `#[Url(as: 'kode_mk')]` dan `#[Url(as: 'kode_cpmk')]` serta mengecek `$targetMk = $kode_mk ?: $this->selectedMk` sebelum mengambil fallback `first()`.
+
+### Kendala 2: Blok Kode Pohon Direktori & Rute Saling Menyambung ke Samping
+- **Masalah & Gejala:**
+  Tampilan struktur direktori dan cuplikan rute pada file HTML panduan arsitektur tampak runtuh menjadi satu baris panjang tanpa jeda baris (*newline*).
+- **Penyebab (Root Cause):**
+  Elemen pembungkus menggunakan tag `<div>` biasa dan properti CSS `.code-block` belum mendeklarasikan `white-space: pre;`, sehingga parser peramban memperlakukan karakter ganti baris sebagai spasi tunggal.
+- **Solusi & Implementasi:**
+  Menambahkan aturan CSS `white-space: pre !important;`, `overflow-x: auto;`, dan `tab-size: 4;` serta mengubah tag pembungkus menjadi `<pre class="code-block">`. Selain itu, merombak bagian Routing & RBAC menjadi kartu-kartu bernomor terpisah (Nomor 1 s.d. 6) dengan setiap rute dan sub-nomor berada di baris baru.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian SubCpmkTest:** **23 passed, 86 assertions** (100% passed).
+- **Pengujian PemulihanDataTerhapusTest:** **14 passed, 82 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **253 passed, 1150 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (Pint):** Lolos pemformatan standar Laravel Pint (`{"tool":"pint","result":"passed"}`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/SubCpmk/Index.php` (Penggunaan atribut `#[Url]` dan preservasi state query string).
+- `app/Livewire/Cpmk/Index.php` (Pencegahan duplikasi prefix "CPMK" pada notifikasi pulihkan data).
+- `docs/panduan-alur-data-dan-soft-delete-sim-obe.html` (Penambahan SOP 7 & SOP 8 hapus kelas & MK, perbaikan sintaks label Mermaid dan entitas HTML).
+- `tests/Feature/SubCpmkTest.php` (Penambahan pengujian preservasi query string).
+- `tests/Feature/PemulihanDataTerhapusTest.php` (Penyelarasan aseri pesan notifikasi pemulihan CPMK).
+- `docs/panduan-struktur-source-code-sim-obe.html` (Perbaikan tampilan pohon direktori dan penataan rute RBAC bernomor per baris).
+- `docs/note 2.md` (Pencatatan dokumentasi serah terima sesi pengerjaan).
+
+### File Baru (*New Files*):
+- `docs/panduan-struktur-source-code-sim-obe.html` (Panduan struktur source code dan arsitektur SIM OBE siap cetak).
+
+### File yang Tidak Diubah:
+- Seluruh kode backend modul lain, skema database, migrasi, dan konfigurasi sistem tetap utuh.
+
+---
+
+*Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
