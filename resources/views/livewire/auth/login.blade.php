@@ -1,6 +1,6 @@
 <div class="card card-outline card-primary shadow-sm">
     <div class="card-header text-center py-3">
-        <h3 class="mb-0 fw-bold text-primary">Sistem Informasi Manajemen OBE</h3>
+        <h3 class="mb-0 fw-bold text-primary">SIM OBE</h3>
     </div>
     <div class="card-body p-4">
         @if (session()->has('error'))
