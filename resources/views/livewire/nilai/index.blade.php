@@ -1,16 +1,13 @@
 <div>
-    {{-- Header & Tombol Aksi --}}
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0 fw-bold">Input Nilai</h4>
-        <div>
-            @if ($selectedKelas && $selectedCpmk && ! $allFilled && $totalPeserta > 0)
-                <a href="{{ route('nilai.input', ['kelas' => $selectedKelas->id_kelas, 'cpmk' => $selectedCpmk->kode_cpmk]) }}"
-                   class="btn btn-primary">
-                    Input Nilai
-                </a>
-            @endif
+    {{-- Tombol Aksi --}}
+    @if ($selectedKelas && $selectedCpmk && ! $allFilled && $totalPeserta > 0)
+        <div class="d-flex justify-content-end mb-3">
+            <a href="{{ route('nilai.input', ['kelas' => $selectedKelas->id_kelas, 'cpmk' => $selectedCpmk->kode_cpmk]) }}"
+               class="btn btn-primary">
+                Input Nilai
+            </a>
         </div>
-    </div>
+    @endif
 
     {{-- Peringatan KN-16: Kelas yang tersembunyi karena total bobot MK < 100 --}}
     @if ($hiddenClasses->isNotEmpty())

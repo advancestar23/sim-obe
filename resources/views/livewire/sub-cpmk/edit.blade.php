@@ -1,13 +1,9 @@
 <div>
     {{-- Tautan Kembali (KF-SUB-14) --}}
-    <div class="mb-2">
+    <div class="mb-3">
         <a href="{{ route('subcpmk.index', ['kode_mk' => $subcpmk->cpmk?->kode_mk, 'kode_cpmk' => $subcpmk->kode_cpmk]) }}" class="text-secondary text-decoration-none small">
             &larr; Kembali ke Daftar Sub-CPMK
         </a>
-    </div>
-
-    <div class="mb-3">
-        <h4 class="fw-bold text-dark mb-0">Edit Indikator Sub-CPMK</h4>
     </div>
 
     {{-- Alert Error --}}

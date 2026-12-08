@@ -1,12 +1,11 @@
 <div>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="fw-bold text-dark mb-0">Kelola Indikator Sub-CPMK</h4>
-        @if ($selectedCpmk)
+    @if ($selectedCpmk)
+        <div class="d-flex justify-content-end mb-3">
             <a href="{{ route('subcpmk.create', ['cpmk' => $selectedCpmk]) }}" class="btn btn-primary">
                 Tambah Sub-CPMK
             </a>
-        @endif
-    </div>
+        </div>
+    @endif
 
     {{-- Alert Flash Notifikasi Sukses --}}
     @if (session()->has('status'))

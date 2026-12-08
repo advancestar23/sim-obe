@@ -365,6 +365,8 @@ class Index extends Component
             'activeCpmks' => $activeCpmks,
             'subCpmks' => $subCpmks,
             'tab' => $this->tab,
-        ])->layout('layouts.app');
+        ])->layout('layouts.app', [
+            'title' => 'Kelola Indikator Sub-CPMK',
+        ]);
     }
 }

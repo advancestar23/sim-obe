@@ -7,9 +7,8 @@
         </a>
     </div>
 
-    {{-- Judul Halaman --}}
+    {{-- Subjudul Konteks --}}
     <div class="mb-3">
-        <h4 class="mb-1 fw-bold">Edit Nilai Mahasiswa</h4>
         <div class="text-muted">
             Mata Kuliah: <strong>{{ $kuliah->kelas?->matakuliah?->nama_mk }}</strong> |
             Kelas: <strong>{{ $kuliah->kelas?->nama_kls }}</strong> |

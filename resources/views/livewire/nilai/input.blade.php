@@ -7,9 +7,8 @@
         </a>
     </div>
 
-    {{-- Judul dan Subjudul --}}
+    {{-- Subjudul Konteks --}}
     <div class="mb-3">
-        <h4 class="mb-1 fw-bold">Form Input Nilai</h4>
         <div class="text-muted">
             Kelas: <strong>{{ $kelas->nama_kls }}</strong> | CPMK: <strong>{{ $cpmk->kode_cpmk }}</strong>
         </div>

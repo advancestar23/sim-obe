@@ -140,6 +140,8 @@ class Create extends Component
 
         return view('livewire.sub-cpmk.create', [
             'cpmk' => $cpmk,
-        ])->layout('layouts.app');
+        ])->layout('layouts.app', [
+            'title' => 'Tambah Indikator Sub-CPMK Baru',
+        ]);
     }
 }

@@ -84,6 +84,8 @@ class Edit extends Component
 
     public function render(): View
     {
-        return view('livewire.sub-cpmk.edit')->layout('layouts.app');
+        return view('livewire.sub-cpmk.edit')->layout('layouts.app', [
+            'title' => 'Edit Indikator Sub-CPMK',
+        ]);
     }
 }

@@ -1047,3 +1047,76 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai batasan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Perbaikan Judul Halaman Ganda pada Role Dosen (Sub-CPMK & Input Nilai)
+
+Tanggal: 8 Desember 2026  
+Topik: Penyeragaman Judul Halaman di Layout Utama untuk Modul Dosen Koordinator (Sub-CPMK) dan Dosen Pengampu (Input Nilai)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Penambahan Parameter `title` Layout pada Komponen Livewire `SubCpmk`:**
+   - `app/Livewire/SubCpmk/Index.php`: menambahkan `['title' => 'Kelola Indikator Sub-CPMK']` pada `->layout('layouts.app', ...)`.
+   - `app/Livewire/SubCpmk/Create.php`: menambahkan `['title' => 'Tambah Indikator Sub-CPMK Baru']` pada `->layout('layouts.app', ...)`.
+   - `app/Livewire/SubCpmk/Edit.php`: menambahkan `['title' => 'Edit Indikator Sub-CPMK']` pada `->layout('layouts.app', ...)`.
+
+2. **Penghapusan Heading `<h4>` Judul Halaman Duplikat pada View Blade `sub-cpmk/*`:**
+   - `resources/views/livewire/sub-cpmk/index.blade.php`: menghapus `<h4 class="fw-bold text-dark mb-0">Kelola Indikator Sub-CPMK</h4>` dan merapikan tombol `Tambah Sub-CPMK` menjadi rata kanan (`d-flex justify-content-end mb-3`) saat `$selectedCpmk` tersedia.
+   - `resources/views/livewire/sub-cpmk/create.blade.php`: menghapus blok `<h4 class="fw-bold text-dark mb-0">Tambah Indikator Sub-CPMK Baru</h4>`.
+   - `resources/views/livewire/sub-cpmk/edit.blade.php`: menghapus blok `<h4 class="fw-bold text-dark mb-0">Edit Indikator Sub-CPMK</h4>`.
+
+3. **Penghapusan Heading `<h4>` Judul Halaman Duplikat pada View Blade `nilai/*`:**
+   - `resources/views/livewire/nilai/index.blade.php`: menghapus `<h4 class="mb-0 fw-bold">Input Nilai</h4>` dan merapikan tombol `Input Nilai` menjadi rata kanan (`d-flex justify-content-end mb-3`).
+   - `resources/views/livewire/nilai/input.blade.php`: menghapus `<h4 class="mb-1 fw-bold">Form Input Nilai</h4>` sambil mempertahankan subjudul konteks `Kelas: ... | CPMK: ...`.
+   - `resources/views/livewire/nilai/edit.blade.php`: menghapus `<h4 class="mb-1 fw-bold">Edit Nilai Mahasiswa</h4>` sambil mempertahankan subjudul konteks `Mata Kuliah: ... | Kelas: ... | CPMK: ...`.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Judul Halaman Ganda pada Fitur Dosen Koordinator (Kelola Sub-CPMK) dan Dosen Pengampu (Input Nilai)
+- **Masalah & Gejala:**
+  1. Pada halaman **Kelola Indikator Sub-CPMK** (beserta form Tambah dan Edit-nya), header atas di `.app-content-header` tetap bertuliskan **`Dashboard`**, sedangkan di bawah garis pemisah muncul judul kedua **`Kelola Indikator Sub-CPMK`** (atau judul form Tambah/Edit).
+  2. Pada halaman **Input Nilai** (daftar, `Form Input Nilai`, dan `Edit Nilai Mahasiswa`), judul muncul dua kali berturut-turut dengan teks yang sama (di header `.app-content-header` sebagai `<h3>` dan di dalam konten `$slot` sebagai `<h4>`).
+- **Penyebab (Root Cause):**
+  1. Layout utama `resources/views/layouts/app.blade.php` sudah merender judul halaman di `.app-content-header` melalui `<h3 class="mb-0 fw-bold">{{ $title ?? 'Dashboard' }}</h3>`.
+  2. Komponen `SubCpmk\Index`, `SubCpmk\Create`, dan `SubCpmk\Edit` memanggil `->layout('layouts.app')` tanpa mengirim key `'title'`, sehingga layout menampilkan nilai fallback `'Dashboard'`.
+  3. Di saat yang sama, seluruh view `sub-cpmk/{index,create,edit}.blade.php` dan `nilai/{index,input,edit}.blade.php` masih menuliskan heading `<h4>` judul halaman secara manual di dalam `$slot`, berbeda dari modul lain (`Cpmk\DosenIndex`, `PesertaKelas`, dan modul Admin) yang hanya mengandalkan `$title` di layout utama.
+- **Solusi & Implementasi:**
+  Menyeragamkan pola agar semua halaman menggunakan satu judul utama dari `$title` milik `layouts/app.blade.php`: mengirim `'title'` pada tiga komponen `SubCpmk` dan menghapus `<h4>` judul halaman duplikat pada enam view `sub-cpmk/*` dan `nilai/*` tanpa menghilangkan tombol aksi maupun subjudul konteks kelas/MK/CPMK.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+- **Pengujian `SubCpmkTest` (`php artisan test tests/Feature/SubCpmkTest.php`):** **23 passed, 86 assertions** (100% passed).
+- **Pengujian `NilaiTest` & `PemulihanDataTerhapusTest` (`php artisan test tests/Feature/NilaiTest.php tests/Feature/PemulihanDataTerhapusTest.php`):** **30 passed, 132 assertions** (100% passed).
+- **Pengujian Seluruh Suite Aplikasi (`php artisan test`):** **253 passed, 1150 assertions** (100% passed, 0 failed).
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** Lolos (`{"tool":"pint","result":"passed"}`).
+
+---
+
+## 4. Daftar File yang Terlibat
+- **File Diubah:**
+  - `app/Livewire/SubCpmk/Index.php`
+  - `app/Livewire/SubCpmk/Create.php`
+  - `app/Livewire/SubCpmk/Edit.php`
+  - `resources/views/livewire/sub-cpmk/index.blade.php`
+  - `resources/views/livewire/sub-cpmk/create.blade.php`
+  - `resources/views/livewire/sub-cpmk/edit.blade.php`
+  - `resources/views/livewire/nilai/index.blade.php`
+  - `resources/views/livewire/nilai/input.blade.php`
+  - `resources/views/livewire/nilai/edit.blade.php`
+  - `docs/note 2.md`
+- **File Baru:** Tidak ada.
+- **File yang Tidak Diubah:** `resources/views/layouts/app.blade.php`, komponen `app/Livewire/Nilai/*.php`, `Cpmk/DosenIndex`, `PesertaKelas/*`, `RaporObe/*`, `Dashboard`, seluruh modul Admin, file test di `tests/Feature/`, skema database/migrasi, dan dokumen PRD/usecase di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perintah commit dan push diserahkan kepada pengguna.*
