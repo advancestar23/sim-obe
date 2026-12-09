@@ -11,9 +11,11 @@ use App\Models\Kelas;
 use App\Models\Kuliah;
 use App\Models\Mahasiswa;
 use App\Models\Matakuliah;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -69,25 +71,29 @@ beforeEach(function () {
 
     $this->cpmk100 = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk100->kode_mk,
         'kode_cpl' => $this->cpl->kode_cpl,
         'deskripsi_cpmk' => 'Mampu menganalisis kebutuhan sistem',
     ]);
 
-    $this->asesmenTugas = Asesmen::create([
+    $this->mkCpmk100 = MkCpmk::create([
+        'kode_mk' => $this->mk100->kode_mk,
         'kode_cpmk' => $this->cpmk100->kode_cpmk,
+    ]);
+
+    $this->asesmenTugas = Asesmen::create([
+        'id_mk_cpmk' => $this->mkCpmk100->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 30.0,
     ]);
 
     $this->asesmenUts = Asesmen::create([
-        'kode_cpmk' => $this->cpmk100->kode_cpmk,
+        'id_mk_cpmk' => $this->mkCpmk100->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 30.0,
     ]);
 
     $this->asesmenUas = Asesmen::create([
-        'kode_cpmk' => $this->cpmk100->kode_cpmk,
+        'id_mk_cpmk' => $this->mkCpmk100->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 40.0,
     ]); // Total = 30 + 30 + 40 = 100%
@@ -113,13 +119,17 @@ beforeEach(function () {
 
     $this->cpmk90 = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => $this->mk90->kode_mk,
         'kode_cpl' => $this->cpl->kode_cpl,
         'deskripsi_cpmk' => 'Mampu merancang basis data relasional',
     ]);
 
-    $this->asesmen90 = Asesmen::create([
+    $this->mkCpmk90 = MkCpmk::create([
+        'kode_mk' => $this->mk90->kode_mk,
         'kode_cpmk' => $this->cpmk90->kode_cpmk,
+    ]);
+
+    $this->asesmen90 = Asesmen::create([
+        'id_mk_cpmk' => $this->mkCpmk90->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 90.0,
     ]); // Total = 90% (belum 100)
@@ -213,9 +223,12 @@ test('cpmk tanpa asesmen tidak muncul di dropdown cpmk', function () {
     // Buat CPMK baru tanpa asesmen pada MK100
     $cpmkKosong = Cpmk::create([
         'kode_cpmk' => 'CPMK019',
-        'kode_mk' => $this->mk100->kode_mk,
         'kode_cpl' => $this->cpl->kode_cpl,
         'deskripsi_cpmk' => 'CPMK tanpa asesmen',
+    ]);
+    MkCpmk::create([
+        'kode_mk' => $this->mk100->kode_mk,
+        'kode_cpmk' => $cpmkKosong->kode_cpmk,
     ]);
 
     Livewire::actingAs($this->userDosen1)
@@ -429,4 +442,127 @@ test('model asesmen dan kuliah hasNilai mendeteksi keberadaan data di nilai_ases
 
     expect($this->asesmenTugas->fresh()->hasNilai())->toBeTrue()
         ->and($this->kuliah1->fresh()->hasNilai())->toBeTrue();
+});
+
+test('simpan nilai ke kelas dosen lain ditolak', function () {
+    // Properti identitas komponen dikunci agar tidak bisa dimanipulasi dari client
+    $inputComponent = Livewire::actingAs($this->userDosen1)
+        ->test(Input::class, ['kelas' => $this->kelasEligible->id_kelas, 'cpmk' => $this->cpmk100->kode_cpmk]);
+
+    expect(fn () => $inputComponent->set('kelasId', $this->kelasHidden->id_kelas))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+    expect(fn () => $inputComponent->set('cpmkId', $this->cpmk90->kode_cpmk))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+
+    // Pengecekan ulang di save(): kelas dialihkan ke dosen lain setelah form dibuka -> ditolak 403
+    $this->kelasEligible->update(['id_dosen' => $this->dosen2->id_dosen]);
+
+    $inputComponent
+        ->set("nilaiInputs.{$this->kuliah1->id_kuliah}.{$this->asesmenTugas->id_asesmen}", '85')
+        ->call('save')
+        ->assertForbidden();
+
+    expect(NilaiAsesmen::count())->toBe(0);
+
+    // Kembalikan kepemilikan kelas untuk menguji Edit
+    $this->kelasEligible->update(['id_dosen' => $this->dosen1->id_dosen]);
+
+    $editComponent = Livewire::actingAs($this->userDosen1)
+        ->test(Edit::class, ['kuliah' => $this->kuliah1->id_kuliah, 'cpmk' => $this->cpmk100->kode_cpmk]);
+
+    expect(fn () => $editComponent->set('kuliahId', $this->kuliah2->id_kuliah))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+
+    $this->kelasEligible->update(['id_dosen' => $this->dosen2->id_dosen]);
+
+    $editComponent
+        ->set("nilaiInputs.{$this->asesmenTugas->id_asesmen}", '90')
+        ->call('save')
+        ->assertForbidden();
+
+    expect(NilaiAsesmen::count())->toBe(0);
+});
+
+test('bobot bukan 100 ditolak saat simpan dan edit nilai', function () {
+    $inputComponent = Livewire::actingAs($this->userDosen1)
+        ->test(Input::class, ['kelas' => $this->kelasEligible->id_kelas, 'cpmk' => $this->cpmk100->kode_cpmk]);
+
+    // Ubah total bobot MK menjadi != 100 setelah form dibuka
+    $this->asesmenUas->update(['bobot_persentase' => 10.0]);
+
+    $inputComponent
+        ->set("nilaiInputs.{$this->kuliah1->id_kuliah}.{$this->asesmenTugas->id_asesmen}", '85')
+        ->call('save')
+        ->assertForbidden();
+
+    expect(NilaiAsesmen::count())->toBe(0);
+
+    // Kembalikan bobot menjadi 100 untuk menguji Edit
+    $this->asesmenUas->update(['bobot_persentase' => 40.0]);
+
+    NilaiAsesmen::create([
+        'id_asesmen' => $this->asesmenTugas->id_asesmen,
+        'id_kuliah' => $this->kuliah1->id_kuliah,
+        'nilai_angka' => 75.0,
+    ]);
+
+    $editComponent = Livewire::actingAs($this->userDosen1)
+        ->test(Edit::class, ['kuliah' => $this->kuliah1->id_kuliah, 'cpmk' => $this->cpmk100->kode_cpmk]);
+
+    $this->asesmenUas->update(['bobot_persentase' => 10.0]);
+
+    $editComponent
+        ->set("nilaiInputs.{$this->asesmenTugas->id_asesmen}", '95')
+        ->call('save')
+        ->assertForbidden();
+
+    expect((float) NilaiAsesmen::where('id_kuliah', $this->kuliah1->id_kuliah)->first()->nilai_angka)->toBe(75.0);
+});
+
+test('peserta dibatalkan ditolak saat simpan dan edit nilai', function () {
+    $userMhsBatal = Pengguna::factory()->mahasiswa()->create();
+    $mhsBatal = Mahasiswa::factory()->create([
+        'id_pengguna' => $userMhsBatal->id_pengguna,
+        'nim' => '200411100099',
+        'nama_mhs' => 'Peserta Dibatalkan',
+    ]);
+    $kuliahBatal = Kuliah::create([
+        'id_kelas' => $this->kelasEligible->id_kelas,
+        'id_mhs' => $mhsBatal->id_mhs,
+        'semester' => '2025/2026 Ganjil',
+        'status_krs' => 'dibatalkan',
+    ]);
+
+    // Input: menyisipkan nilai untuk peserta berstatus dibatalkan ditolak 403
+    Livewire::actingAs($this->userDosen1)
+        ->test(Input::class, ['kelas' => $this->kelasEligible->id_kelas, 'cpmk' => $this->cpmk100->kode_cpmk])
+        ->set("nilaiInputs.{$kuliahBatal->id_kuliah}.{$this->asesmenTugas->id_asesmen}", '88')
+        ->call('save')
+        ->assertForbidden();
+
+    expect(NilaiAsesmen::count())->toBe(0);
+
+    // Edit: akses langsung peserta dibatalkan ditolak 403
+    $this->actingAs($this->userDosen1)
+        ->get(route('nilai.edit', ['kuliah' => $kuliahBatal->id_kuliah, 'cpmk' => $this->cpmk100->kode_cpmk]))
+        ->assertForbidden();
+
+    // Edit: peserta berubah menjadi dibatalkan sebelum save() ditolak 403
+    NilaiAsesmen::create([
+        'id_asesmen' => $this->asesmenTugas->id_asesmen,
+        'id_kuliah' => $this->kuliah1->id_kuliah,
+        'nilai_angka' => 70.0,
+    ]);
+
+    $editComponent = Livewire::actingAs($this->userDosen1)
+        ->test(Edit::class, ['kuliah' => $this->kuliah1->id_kuliah, 'cpmk' => $this->cpmk100->kode_cpmk]);
+
+    $this->kuliah1->update(['status_krs' => 'dibatalkan']);
+
+    $editComponent
+        ->set("nilaiInputs.{$this->asesmenTugas->id_asesmen}", '91')
+        ->call('save')
+        ->assertForbidden();
+
+    expect((float) NilaiAsesmen::where('id_kuliah', $this->kuliah1->id_kuliah)->first()->nilai_angka)->toBe(70.0);
 });

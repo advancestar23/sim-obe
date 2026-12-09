@@ -53,36 +53,98 @@
             @endif
 
             <form wire:submit="save" novalidate>
-                {{-- Dropdown Pilih CPL Terkait (KF-CPMK-04) --}}
+                {{-- Mode Input CPMK --}}
                 <div class="mb-4">
-                    <label for="kode_cpl" class="form-label fw-semibold">
-                        Pilih CPL Terkait <span class="text-danger">*</span>
-                    </label>
-                    <select id="kode_cpl"
-                            wire:model="kode_cpl"
-                            class="form-select @error('kode_cpl') is-invalid @enderror"
-                            @if (! $hasCpl) disabled @endif>
-                        <option value="">-- Pilih salah satu CPL yang dibebankan pada MK ini --</option>
-                        @foreach ($cplOptions as $cpl)
-                            <option value="{{ $cpl->kode_cpl }}">
-                                {{ $cpl->kode_cpl }} - {{ $cpl->deskripsi_cpl }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <label class="form-label fw-semibold d-block">Mode Penambahan CPMK</label>
+                    <div class="btn-group w-100" role="group" aria-label="Mode Penambahan CPMK">
+                        <input type="radio"
+                               class="btn-check"
+                               name="cpmk_mode"
+                               id="mode_new"
+                               value="new"
+                               wire:model.live="mode"
+                               @if (! $hasCpl) disabled @endif>
+                        <label class="btn btn-outline-primary" for="mode_new">Buat CPMK Baru</label>
+
+                        <input type="radio"
+                               class="btn-check"
+                               name="cpmk_mode"
+                               id="mode_existing"
+                               value="existing"
+                               wire:model.live="mode"
+                               @if (! $hasCpl) disabled @endif>
+                        <label class="btn btn-outline-primary" for="mode_existing">Pakai CPMK yang Sudah Ada</label>
+                    </div>
                 </div>
 
-                {{-- Textarea Rumusan CPMK --}}
-                <div class="mb-4">
-                    <label for="deskripsi_cpmk" class="form-label fw-semibold">
-                        Rumusan CPMK <span class="text-danger">*</span>
-                    </label>
-                    <textarea id="deskripsi_cpmk"
-                              wire:model="deskripsi_cpmk"
-                              rows="4"
-                              class="form-control @error('deskripsi_cpmk') is-invalid @enderror"
-                              placeholder="Tuliskan rumusan capaian mata kuliah secara jelas menggunakan kata kerja operasional Taksonomi Bloom (C3-C6)..."
-                              @if (! $hasCpl) disabled @endif></textarea>
-                </div>
+                @if ($mode === 'existing')
+                    {{-- Pilih CPMK yang Sudah Ada --}}
+                    <div class="mb-4">
+                        <label for="selectedExistingCpmk" class="form-label fw-semibold">
+                            Pilih CPMK yang Sudah Ada <span class="text-danger">*</span>
+                        </label>
+                        <select id="selectedExistingCpmk"
+                                wire:model.live="selectedExistingCpmk"
+                                class="form-select @error('selectedExistingCpmk') is-invalid @enderror"
+                                @if (! $hasCpl || $existingCpmkOptions->isEmpty()) disabled @endif>
+                            <option value="">-- Pilih CPMK yang sesuai dengan CPL MK ini --</option>
+                            @foreach ($existingCpmkOptions as $opt)
+                                <option value="{{ $opt->kode_cpmk }}">
+                                    {{ $opt->kode_cpmk }} ({{ $opt->kode_cpl }}) - {{ \Illuminate\Support\Str::limit($opt->deskripsi_cpmk, 90) }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if ($hasCpl && $existingCpmkOptions->isEmpty())
+                            <div class="form-text text-muted">
+                                Belum ada CPMK dari mata kuliah lain yang cocok dengan CPL mata kuliah ini. Silakan pilih mode "Buat CPMK Baru".
+                            </div>
+                        @endif
+                    </div>
+
+                    @if ($selectedExistingCpmk !== '')
+                        <div class="mb-4 p-3 bg-light rounded border">
+                            <div class="mb-2">
+                                <span class="text-muted small d-block">CPL Terkait (Terkunci)</span>
+                                <span class="fw-semibold">{{ $kode_cpl }}</span>
+                            </div>
+                            <div>
+                                <span class="text-muted small d-block">Rumusan CPMK (Terkunci)</span>
+                                <p class="mb-0 text-dark">{{ $deskripsi_cpmk }}</p>
+                            </div>
+                        </div>
+                    @endif
+                @else
+                    {{-- Dropdown Pilih CPL Terkait (KF-CPMK-04) --}}
+                    <div class="mb-4">
+                        <label for="kode_cpl" class="form-label fw-semibold">
+                            Pilih CPL Terkait <span class="text-danger">*</span>
+                        </label>
+                        <select id="kode_cpl"
+                                wire:model="kode_cpl"
+                                class="form-select @error('kode_cpl') is-invalid @enderror"
+                                @if (! $hasCpl) disabled @endif>
+                            <option value="">-- Pilih salah satu CPL yang dibebankan pada MK ini --</option>
+                            @foreach ($cplOptions as $cpl)
+                                <option value="{{ $cpl->kode_cpl }}">
+                                    {{ $cpl->kode_cpl }} - {{ $cpl->deskripsi_cpl }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    {{-- Textarea Rumusan CPMK --}}
+                    <div class="mb-4">
+                        <label for="deskripsi_cpmk" class="form-label fw-semibold">
+                            Rumusan CPMK <span class="text-danger">*</span>
+                        </label>
+                        <textarea id="deskripsi_cpmk"
+                                  wire:model="deskripsi_cpmk"
+                                  rows="4"
+                                  class="form-control @error('deskripsi_cpmk') is-invalid @enderror"
+                                  placeholder="Tuliskan rumusan capaian mata kuliah secara jelas menggunakan kata kerja operasional Taksonomi Bloom (C3-C6)..."
+                                  @if (! $hasCpl) disabled @endif></textarea>
+                    </div>
+                @endif
 
                 {{-- Bagian Asesmen (KF-CPMK-18) --}}
                 <div class="mb-4 p-3 bg-light rounded border">

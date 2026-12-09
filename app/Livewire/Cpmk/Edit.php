@@ -4,12 +4,15 @@ namespace App\Livewire\Cpmk;
 
 use App\Models\Asesmen;
 use App\Models\Cpmk;
+use App\Models\MkCpmk;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Edit extends Component
 {
+    public int $id_mk_cpmk;
+
     public string $kode_cpmk;
 
     public string $kode_mk;
@@ -21,6 +24,11 @@ class Edit extends Component
     public string $nama_mk = '';
 
     public string $deskripsi_cpmk = '';
+
+    /**
+     * @var array<int, string>
+     */
+    public array $sharedMkList = [];
 
     /**
      * @var array<int, array{
@@ -42,19 +50,37 @@ class Edit extends Component
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        $model = Cpmk::with(['matakuliah', 'cpl', 'asesmens' => function ($q) {
+        $query = MkCpmk::with(['matakuliah', 'cpmk.cpl', 'asesmens' => function ($q) {
             $q->whereNull('deleted_at');
-        }])->findOrFail($cpmk);
+        }]);
 
-        $this->kode_cpmk = $model->kode_cpmk;
-        $this->kode_mk = $model->kode_mk;
-        $this->kode_cpl = $model->kode_cpl;
-        $this->deskripsi_cpl = $model->cpl?->deskripsi_cpl ?? '';
-        $this->nama_mk = $model->matakuliah?->nama_mk ?? '';
-        $this->deskripsi_cpmk = $model->deskripsi_cpmk;
+        if (ctype_digit($cpmk)) {
+            $mkCpmk = $query->findOrFail((int) $cpmk);
+        } else {
+            $requestedMk = request()->query('mk');
+            $mkCpmk = $query->where('kode_cpmk', $cpmk)
+                ->when($requestedMk, fn ($q) => $q->where('kode_mk', (string) $requestedMk))
+                ->firstOrFail();
+        }
+
+        $this->id_mk_cpmk = $mkCpmk->id_mk_cpmk;
+        $this->kode_cpmk = $mkCpmk->kode_cpmk;
+        $this->kode_mk = $mkCpmk->kode_mk;
+        $this->kode_cpl = $mkCpmk->cpmk?->kode_cpl ?? '';
+        $this->deskripsi_cpl = $mkCpmk->cpmk?->cpl?->deskripsi_cpl ?? '';
+        $this->nama_mk = $mkCpmk->matakuliah?->nama_mk ?? '';
+        $this->deskripsi_cpmk = $mkCpmk->cpmk?->deskripsi_cpmk ?? '';
+
+        $this->sharedMkList = MkCpmk::with('matakuliah')
+            ->where('kode_cpmk', $this->kode_cpmk)
+            ->where('id_mk_cpmk', '!=', $this->id_mk_cpmk)
+            ->whereNull('deleted_at')
+            ->get()
+            ->map(fn ($item) => trim(($item->matakuliah?->kode_mk ?? '').' - '.($item->matakuliah?->nama_mk ?? '')))
+            ->all();
 
         $this->asesmens = [];
-        foreach ($model->asesmens as $asesmen) {
+        foreach ($mkCpmk->asesmens as $asesmen) {
             $hasNilai = $asesmen->hasNilai();
             $this->asesmens[] = [
                 'id_asesmen' => $asesmen->id_asesmen,
@@ -204,10 +230,10 @@ class Edit extends Component
 
         // Hitung total bobot asesmen MK lain (tidak termasuk CPMK saat ini)
         $otherTotalBobot = (float) DB::table('asesmen')
-            ->join('cpmk', 'asesmen.kode_cpmk', '=', 'cpmk.kode_cpmk')
-            ->where('cpmk.kode_mk', $this->kode_mk)
-            ->where('cpmk.kode_cpmk', '!=', $this->kode_cpmk)
-            ->whereNull('cpmk.deleted_at')
+            ->join('mk_cpmk', 'asesmen.id_mk_cpmk', '=', 'mk_cpmk.id_mk_cpmk')
+            ->where('mk_cpmk.kode_mk', $this->kode_mk)
+            ->where('mk_cpmk.id_mk_cpmk', '!=', $this->id_mk_cpmk)
+            ->whereNull('mk_cpmk.deleted_at')
             ->whereNull('asesmen.deleted_at')
             ->sum('asesmen.bobot_persentase');
 
@@ -249,7 +275,7 @@ class Edit extends Component
             $submittedIds = array_filter(array_column($this->asesmens, 'id_asesmen'));
 
             // Hapus asesmen yang dibuang dari form (KF-CPMK-11: yang belum bernilai di forceDelete)
-            $deletedAsesmens = Asesmen::where('kode_cpmk', $this->kode_cpmk)
+            $deletedAsesmens = Asesmen::where('id_mk_cpmk', $this->id_mk_cpmk)
                 ->whereNotIn('id_asesmen', $submittedIds)
                 ->get();
 
@@ -263,14 +289,15 @@ class Edit extends Component
             // Update atau insert
             foreach ($this->asesmens as $row) {
                 if (! empty($row['id_asesmen'])) {
-                    $asesmen = Asesmen::findOrFail($row['id_asesmen']);
+                    $asesmen = Asesmen::where('id_mk_cpmk', $this->id_mk_cpmk)
+                        ->findOrFail($row['id_asesmen']);
                     $asesmen->update([
                         'teknik_penilaian' => $row['teknik_penilaian'],
                         'bobot_persentase' => (float) $row['bobot_persentase'],
                     ]);
                 } else {
                     Asesmen::create([
-                        'kode_cpmk' => $this->kode_cpmk,
+                        'id_mk_cpmk' => $this->id_mk_cpmk,
                         'teknik_penilaian' => $row['teknik_penilaian'],
                         'bobot_persentase' => (float) $row['bobot_persentase'],
                     ]);
@@ -290,10 +317,10 @@ class Edit extends Component
         }
 
         $otherTotalBobot = (float) DB::table('asesmen')
-            ->join('cpmk', 'asesmen.kode_cpmk', '=', 'cpmk.kode_cpmk')
-            ->where('cpmk.kode_mk', $this->kode_mk)
-            ->where('cpmk.kode_cpmk', '!=', $this->kode_cpmk)
-            ->whereNull('cpmk.deleted_at')
+            ->join('mk_cpmk', 'asesmen.id_mk_cpmk', '=', 'mk_cpmk.id_mk_cpmk')
+            ->where('mk_cpmk.kode_mk', $this->kode_mk)
+            ->where('mk_cpmk.id_mk_cpmk', '!=', $this->id_mk_cpmk)
+            ->whereNull('mk_cpmk.deleted_at')
             ->whereNull('asesmen.deleted_at')
             ->sum('asesmen.bobot_persentase');
 

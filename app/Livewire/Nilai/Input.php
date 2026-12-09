@@ -3,19 +3,22 @@
 namespace App\Livewire\Nilai;
 
 use App\Models\Asesmen;
-use App\Models\Cpmk;
 use App\Models\Dosen;
 use App\Models\Kelas;
 use App\Models\Kuliah;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Input extends Component
 {
+    #[Locked]
     public int $kelasId;
 
+    #[Locked]
     public string $cpmkId;
 
     /**
@@ -37,24 +40,15 @@ class Input extends Component
 
         $dosen = $this->ensureAuthorizedDosen();
         $kelasModel = Kelas::with('matakuliah')->findOrFail($kelas);
+        $this->ensureKelasEligible($kelasModel, $dosen);
 
-        if ($kelasModel->id_dosen !== $dosen->id_dosen) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
-
-        // MA-01: Cek total bobot MK = 100
-        $cpmkCodes = Cpmk::where('kode_mk', $kelasModel->kode_mk)->pluck('kode_cpmk');
-        $totalBobot = (float) Asesmen::whereIn('kode_cpmk', $cpmkCodes)->sum('bobot_persentase');
-        if (round($totalBobot, 2) !== 100.0) {
-            abort(403, 'Total bobot asesmen mata kuliah belum mencapai 100.');
-        }
-
-        // Cek CPMK aktif
-        $cpmkModel = Cpmk::where('kode_mk', $kelasModel->kode_mk)
+        // Cek CPMK aktif pada MK ini
+        $mkCpmkModel = MkCpmk::with('cpmk')
+            ->where('kode_mk', $kelasModel->kode_mk)
             ->where('kode_cpmk', $cpmk)
             ->firstOrFail();
 
-        $asesmens = Asesmen::where('kode_cpmk', $cpmkModel->kode_cpmk)
+        $asesmens = Asesmen::where('id_mk_cpmk', $mkCpmkModel->id_mk_cpmk)
             ->orderBy('id_asesmen')
             ->get();
 
@@ -99,6 +93,20 @@ class Input extends Component
         return $user->dosen;
     }
 
+    protected function ensureKelasEligible(Kelas $kelasModel, Dosen $dosen): void
+    {
+        if ($kelasModel->id_dosen !== $dosen->id_dosen) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        // MA-01: Cek total bobot MK = 100
+        $mkCpmkIds = MkCpmk::where('kode_mk', $kelasModel->kode_mk)->pluck('id_mk_cpmk');
+        $totalBobot = (float) Asesmen::whereIn('id_mk_cpmk', $mkCpmkIds)->sum('bobot_persentase');
+        if (round($totalBobot, 2) !== 100.0) {
+            abort(403, 'Total bobot asesmen mata kuliah belum mencapai 100.');
+        }
+    }
+
     public function cancel(): mixed
     {
         return redirect()->route('nilai.index', [
@@ -109,20 +117,36 @@ class Input extends Component
 
     public function save(): mixed
     {
-        $this->ensureAuthorizedDosen();
+        $dosen = $this->ensureAuthorizedDosen();
 
         $kelasModel = Kelas::with('matakuliah')->findOrFail($this->kelasId);
-        $cpmkModel = Cpmk::where('kode_mk', $kelasModel->kode_mk)
+        $this->ensureKelasEligible($kelasModel, $dosen);
+        $mkCpmkModel = MkCpmk::where('kode_mk', $kelasModel->kode_mk)
             ->where('kode_cpmk', $this->cpmkId)
             ->firstOrFail();
 
-        $asesmens = Asesmen::where('kode_cpmk', $cpmkModel->kode_cpmk)
+        $asesmens = Asesmen::where('id_mk_cpmk', $mkCpmkModel->id_mk_cpmk)
             ->orderBy('id_asesmen')
             ->get();
 
         $pesertaList = Kuliah::where('id_kelas', $kelasModel->id_kelas)
             ->submitted()
             ->get();
+
+        $submittedIds = $pesertaList->pluck('id_kuliah')->all();
+        foreach ($this->nilaiInputs as $inputKuliahId => $asesmenInputs) {
+            if (in_array((int) $inputKuliahId, $submittedIds, true)) {
+                continue;
+            }
+
+            if (is_array($asesmenInputs)) {
+                foreach ($asesmenInputs as $val) {
+                    if (trim((string) $val) !== '') {
+                        abort(403, 'Peserta kelas tidak berstatus submitted.');
+                    }
+                }
+            }
+        }
 
         $hasError = false;
         $itemsToInsert = [];
@@ -182,11 +206,11 @@ class Input extends Component
     public function render(): View
     {
         $kelasModel = Kelas::with('matakuliah')->findOrFail($this->kelasId);
-        $cpmkModel = Cpmk::where('kode_mk', $kelasModel->kode_mk)
+        $mkCpmkModel = MkCpmk::where('kode_mk', $kelasModel->kode_mk)
             ->where('kode_cpmk', $this->cpmkId)
             ->firstOrFail();
 
-        $asesmens = Asesmen::where('kode_cpmk', $cpmkModel->kode_cpmk)
+        $asesmens = Asesmen::where('id_mk_cpmk', $mkCpmkModel->id_mk_cpmk)
             ->orderBy('id_asesmen')
             ->get();
 
@@ -201,7 +225,7 @@ class Input extends Component
 
         return view('livewire.nilai.input', [
             'kelas' => $kelasModel,
-            'cpmk' => $cpmkModel,
+            'cpmk' => $mkCpmkModel->cpmk,
             'asesmens' => $asesmens,
             'pesertaList' => $pesertaList,
         ])->layout('layouts.app', ['title' => 'Form Input Nilai']);

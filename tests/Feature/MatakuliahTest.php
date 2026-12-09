@@ -9,6 +9,7 @@ use App\Models\Dosen;
 use App\Models\Kelas;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\MkCpmk;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -415,9 +416,12 @@ test('revocation of CPL is rejected if still used by CPMK on this MK (KF-MK-08)'
 
     Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+    MkCpmk::create([
+        'kode_mk' => 'MK01',
+        'kode_cpmk' => 'CPMK011',
     ]);
 
     $this->actingAs($this->admin);
@@ -427,7 +431,7 @@ test('revocation of CPL is rejected if still used by CPMK on this MK (KF-MK-08)'
         ->set('selected_cpl', [])
         ->call('save')
         ->assertHasErrors(['selected_cpl'])
-        ->assertSee('CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini.');
+        ->assertSee('CPL tidak dapat dicabut karena masih digunakan oleh CPMK aktif pada MK ini.');
 
     expect(MkCpl::where('kode_mk', 'MK01')->count())->toBe(1);
 });
@@ -483,6 +487,79 @@ test('deletion of mata kuliah is rejected when referenced by kelas or cpmk (KF-M
         ->assertSee('MK tidak dapat dihapus karena masih memiliki kelas atau CPMK.');
 
     expect(Matakuliah::where('kode_mk', 'MK01')->exists())->toBeTrue();
+});
+
+test('hapus MK dengan mk_cpmk aktif dan soft delete ditolak', function () {
+    $dosen = Dosen::factory()->create();
+    $cpl = Cpl::create(['kode_cpl' => 'CPL01', 'deskripsi_cpl' => 'CPL 1']);
+    $mk = Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'MK Terhubung CPMK',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
+        'kode_cpmk' => 'CPMK011',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    // Ditolak saat mk_cpmk aktif
+    Livewire::test(Index::class)
+        ->call('confirmDelete', $mk->kode_mk)
+        ->call('delete')
+        ->assertSee('MK tidak dapat dihapus karena masih memiliki kelas atau CPMK.');
+
+    expect(Matakuliah::where('kode_mk', 'MK01')->exists())->toBeTrue();
+
+    // Soft delete mk_cpmk -> hapus MK tetap ditolak
+    $mkCpmk->delete();
+
+    Livewire::test(Index::class)
+        ->call('confirmDelete', $mk->kode_mk)
+        ->call('delete')
+        ->assertSee('MK tidak dapat dihapus karena masih memiliki kelas atau CPMK.');
+
+    expect(Matakuliah::where('kode_mk', 'MK01')->exists())->toBeTrue();
+});
+
+test('cabut CPL saat CPMK terhapus berhasil', function () {
+    $dosen = Dosen::factory()->create();
+    Cpl::create(['kode_cpl' => 'CPL01', 'deskripsi_cpl' => 'CPL 1']);
+    $mk = Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'MK Cabut CPL',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL01']);
+    Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpmk' => 'CPMK 1',
+    ]);
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
+        'kode_cpmk' => 'CPMK011',
+    ]);
+
+    // Soft delete CPMK pada MK01
+    $mkCpmk->delete();
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Edit::class, ['kode' => $mk->kode_mk])
+        ->set('selected_cpl', [])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(MkCpl::where('kode_mk', 'MK01')->where('kode_cpl', 'CPL01')->exists())->toBeFalse();
 });
 
 test('dosen with assigned mata kuliah has riwayat tugas and cannot be deleted permanently (integration check)', function () {

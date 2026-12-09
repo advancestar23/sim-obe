@@ -2,9 +2,9 @@
 
 namespace App\Livewire\RaporObe;
 
-use App\Models\Cpmk;
 use App\Models\Kuliah;
 use App\Models\Mahasiswa;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -116,12 +116,12 @@ class Index extends Component
                 : $kode;
         })->values();
 
-        // 4. Ambil CPMK (termasuk soft-delete) untuk seluruh kode_mk aktif (KF-RPR-13)
+        // 4. Ambil pemetaan MK-CPMK (termasuk soft-delete) untuk seluruh kode_mk aktif (KF-RPR-13)
         $kodeMks = $activeKuliahs->pluck('kelas.kode_mk')->unique();
-        $allCpmks = Cpmk::withTrashed()
+        $allMkCpmks = MkCpmk::withTrashed()
             ->with([
                 'asesmens' => fn ($q) => $q->withTrashed(),
-                'cpl',
+                'cpmk.cpl',
             ])
             ->whereIn('kode_mk', $kodeMks)
             ->get();
@@ -137,14 +137,14 @@ class Index extends Component
             $kodeMk = $mk->kode_mk;
             $nilaiByAsesmen = $kuliah->nilaiAsesmens->keyBy('id_asesmen');
 
-            $cpmksInMk = $allCpmks->where('kode_mk', $kodeMk);
-            // Kelompokkan CPMK di MK ini berdasarkan kode_cpl
-            $cpmksByCpl = $cpmksInMk->groupBy('kode_cpl');
+            $mkCpmksInMk = $allMkCpmks->where('kode_mk', $kodeMk);
+            // Kelompokkan pemetaan MK-CPMK di MK ini berdasarkan kode_cpl
+            $cpmksByCpl = $mkCpmksInMk->groupBy(fn ($mc) => $mc->cpmk->kode_cpl);
 
             $rowCells = [];
 
-            foreach ($cpmksByCpl as $kodeCpl => $cpmkList) {
-                $cplModel = $cpmkList->first()->cpl;
+            foreach ($cpmksByCpl as $kodeCpl => $mkCpmkList) {
+                $cplModel = $mkCpmkList->first()->cpmk->cpl;
 
                 if (! isset($cplAccumulator[$kodeCpl])) {
                     $cplAccumulator[$kodeCpl] = [
@@ -159,8 +159,8 @@ class Index extends Component
                 $bobotDinilai = 0.0;
                 $unassessedCount = 0;
 
-                foreach ($cpmkList as $cpmk) {
-                    foreach ($cpmk->asesmens as $asesmen) {
+                foreach ($mkCpmkList as $mkCpmk) {
+                    foreach ($mkCpmk->asesmens as $asesmen) {
                         $idAsesmen = $asesmen->id_asesmen;
                         $nilai = $nilaiByAsesmen->get($idAsesmen);
 

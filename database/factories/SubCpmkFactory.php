@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Cpmk;
+use App\Models\MkCpmk;
 use App\Models\SubCpmk;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -20,12 +20,13 @@ class SubCpmkFactory extends Factory
      */
     public function definition(): array
     {
-        $cpmk = Cpmk::first() ?? Cpmk::factory()->create();
-        $kodeSubCpmk = SubCpmk::generateNextKode($cpmk->kode_cpmk) ?? ('Sub-CPMK'.preg_replace('/^CPMK/i', '', $cpmk->kode_cpmk).'1');
+        $mkCpmk = MkCpmk::first() ?? MkCpmk::factory()->create();
+        $kodeSubCpmk = SubCpmk::generateNextKode($mkCpmk->id_mk_cpmk, $mkCpmk->kode_cpmk)
+            ?? ('Sub-CPMK'.preg_replace('/^CPMK/i', '', $mkCpmk->kode_cpmk).'1');
 
         return [
+            'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
             'kode_sub_cpmk' => $kodeSubCpmk,
-            'kode_cpmk' => $cpmk->kode_cpmk,
             'indikator' => fake()->sentence(10),
         ];
     }

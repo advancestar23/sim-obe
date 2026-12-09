@@ -144,22 +144,22 @@
                                         <td class="fw-semibold">
                                             {{ $cpmk->kode_cpmk }}
                                         </td>
-                                        <td>{{ $cpmk->deskripsi_cpmk }}</td>
+                                        <td>{{ $cpmk->cpmk?->deskripsi_cpmk }}</td>
                                         <td class="text-center fw-semibold">
-                                            {{ $cpmk->kode_cpl }}
+                                            {{ $cpmk->cpmk?->kode_cpl }}
                                         </td>
                                         <td class="text-center fw-semibold">
                                             {{ $cpmk->totalBobot() }}%
                                         </td>
                                         <td class="text-center">
                                             <div class="d-inline-flex gap-1">
-                                                <a href="{{ route('cpmk.edit', $cpmk->kode_cpmk) }}"
+                                                <a href="{{ route('cpmk.edit', $cpmk->id_mk_cpmk) }}"
                                                    class="btn btn-sm btn-outline-primary"
                                                    title="Ubah CPMK">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
                                                 <button type="button"
-                                                        wire:click="confirmDelete('{{ $cpmk->kode_cpmk }}')"
+                                                        wire:click="confirmDelete({{ $cpmk->id_mk_cpmk }})"
                                                         class="btn btn-sm btn-outline-danger"
                                                         title="Hapus CPMK">
                                                     <i class="bi bi-trash"></i>
@@ -214,9 +214,9 @@
                                         <td class="fw-semibold">
                                             {{ $cpmk->kode_cpmk }}
                                         </td>
-                                        <td>{{ $cpmk->deskripsi_cpmk }}</td>
+                                        <td>{{ $cpmk->cpmk?->deskripsi_cpmk }}</td>
                                         <td class="text-center fw-semibold">
-                                            {{ $cpmk->kode_cpl }}
+                                            {{ $cpmk->cpmk?->kode_cpl }}
                                         </td>
                                         <td class="text-center text-muted small">
                                             {{ $cpmk->deleted_at ? $cpmk->deleted_at->format('d/m/Y H:i') : '-' }}
@@ -224,13 +224,13 @@
                                         <td class="text-center">
                                             <div class="d-inline-flex gap-1">
                                                 <button type="button"
-                                                        wire:click="confirmRestore('{{ $cpmk->kode_cpmk }}')"
+                                                        wire:click="confirmRestore({{ $cpmk->id_mk_cpmk }})"
                                                         class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
                                                         title="Pulihkan CPMK">
                                                     <i class="bi bi-arrow-counterclockwise"></i> Pulihkan
                                                 </button>
                                                 <button type="button"
-                                                        wire:click="confirmForceDelete('{{ $cpmk->kode_cpmk }}')"
+                                                        wire:click="confirmForceDelete({{ $cpmk->id_mk_cpmk }})"
                                                         class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
                                                         title="Hapus Permanen CPMK">
                                                     <i class="bi bi-trash-fill"></i> Hapus Permanen

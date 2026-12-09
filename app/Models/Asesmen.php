@@ -23,7 +23,7 @@ class Asesmen extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'kode_cpmk',
+        'id_mk_cpmk',
         'teknik_penilaian',
         'bobot_persentase',
     ];
@@ -35,9 +35,9 @@ class Asesmen extends Model
         ];
     }
 
-    public function cpmk(): BelongsTo
+    public function mkCpmk(): BelongsTo
     {
-        return $this->belongsTo(Cpmk::class, 'kode_cpmk', 'kode_cpmk');
+        return $this->belongsTo(MkCpmk::class, 'id_mk_cpmk', 'id_mk_cpmk');
     }
 
     public function nilaiAsesmens(): HasMany

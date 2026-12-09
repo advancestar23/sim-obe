@@ -18,6 +18,16 @@
             </div>
         </div>
         <div class="card-body p-4">
+            {{-- Alert Peringatan jika CPMK dipakai lintas MK --}}
+            @if (! empty($sharedMkList))
+                <div class="alert alert-info d-flex align-items-start gap-2 mb-4" role="alert">
+                    <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
+                    <div>
+                        <strong>CPMK Lintas Mata Kuliah:</strong> CPMK ini juga digunakan pada {{ implode(', ', $sharedMkList) }}. Perubahan <strong>Rumusan CPMK</strong> akan berlaku di seluruh mata kuliah tersebut, sedangkan <strong>Asesmen &amp; Bobot</strong> hanya berlaku untuk mata kuliah ini.
+                    </div>
+                </div>
+            @endif
+
             {{-- Alert Pesan Validasi Error --}}
             @if ($errors->any())
                 <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">

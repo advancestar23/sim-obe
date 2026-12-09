@@ -11,8 +11,10 @@ use App\Models\Dosen;
 use App\Models\Kuliah;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
+use App\Models\SubCpmk;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -90,12 +92,15 @@ test('admin sees belum lengkap alert when total bobot < 100 and no alert when 10
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Mahasiswa mampu memahami konsep jaringan',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 60.0,
     ]);
@@ -109,7 +114,7 @@ test('admin sees belum lengkap alert when total bobot < 100 and no alert when 10
 
     // Tambah asesmen agar total 100%
     Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 40.0,
     ]);
@@ -132,16 +137,16 @@ test('admin can search cpmk by code and rumusan (KF-CPMK-17)', function () {
 
     Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Mampu merancang antarmuka grafis desktop',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011']);
     Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Mampu menghubungkan aplikasi ke basis data lokal',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK012']);
 
     $this->actingAs($this->admin);
 
@@ -332,10 +337,11 @@ test('admin can save valid CPMK with auto-code generation and assessments in ato
         ->assertRedirect(route('cpmk.index', ['mk' => 'MK01']));
 
     $cpmk = Cpmk::first();
+    $mkCpmk = MkCpmk::where('kode_mk', 'MK01')->where('kode_cpmk', $cpmk->kode_cpmk)->first();
     expect($cpmk->kode_cpmk)->toBe('CPMK021');
     expect($cpmk->deskripsi_cpmk)->toBe('Mampu merencanakan arsitektur sistem informasi enterprise');
-    expect($cpmk->asesmens()->count())->toBe(3);
-    expect($cpmk->totalBobot())->toBe(100.0);
+    expect($mkCpmk->asesmens()->count())->toBe(3);
+    expect($mkCpmk->totalBobot())->toBe(100.0);
 });
 
 test('auto-code generation sequentially increments and stops at 9 (KF-CPMK-15)', function () {
@@ -353,9 +359,12 @@ test('auto-code generation sequentially increments and stops at 9 (KF-CPMK-15)',
     for ($i = 1; $i <= 9; $i++) {
         Cpmk::create([
             'kode_cpmk' => 'CPMK01'.$i,
-            'kode_mk' => 'MK01',
             'kode_cpl' => 'CPL01',
             'deskripsi_cpmk' => 'Deskripsi '.$i,
+        ]);
+        MkCpmk::create([
+            'kode_mk' => 'MK01',
+            'kode_cpmk' => 'CPMK01'.$i,
         ]);
     }
 
@@ -387,19 +396,22 @@ test('admin can view edit form with locked read-only code and cpl (KF-CPMK-08, K
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK031',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL03',
         'deskripsi_cpmk' => 'Deskripsi Awal',
     ]);
-    Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK031',
+    ]);
+    Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 30,
     ]);
 
     $this->actingAs($this->admin);
 
-    $this->get(route('cpmk.edit', $cpmk->kode_cpmk))
+    $this->get(route('cpmk.edit', $mkCpmk->id_mk_cpmk))
         ->assertOk()
         ->assertSee('Edit Capaian Pembelajaran Mata Kuliah (CPMK)')
         ->assertSee('CPMK031')
@@ -421,12 +433,15 @@ test('admin can update CPMK rumusan and change assessment weight for unassessed 
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK031',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL03',
         'deskripsi_cpmk' => 'Deskripsi Awal',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK031',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 30,
     ]);
@@ -457,12 +472,15 @@ test('for assessed item: changing teknik is rejected (KF-CPMK-09)', function () 
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 30,
     ]);
@@ -497,12 +515,15 @@ test('for assessed item: deletion of row is rejected (KF-CPMK-09)', function () 
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 30,
     ]);
@@ -536,12 +557,15 @@ test('for assessed item: changing weight prompts confirmation and saves only upo
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 30,
     ]);
@@ -586,17 +610,20 @@ test('unassessed assessment row removed in edit form is permanently deleted (KF-
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi',
     ]);
-    $asesmen1 = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen1 = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
     $asesmen2 = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 30,
     ]);
@@ -627,12 +654,15 @@ test('deleting unassessed CPMK permanently deletes CPMK and assessments (KF-CPMK
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi CPMK',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
@@ -640,12 +670,13 @@ test('deleting unassessed CPMK permanently deletes CPMK and assessments (KF-CPMK
     $this->actingAs($this->admin);
 
     Livewire::test(Index::class, ['selectedMk' => 'MK01'])
-        ->call('confirmDelete', $cpmk->kode_cpmk)
+        ->call('confirmDelete', $mkCpmk->id_mk_cpmk)
         ->assertSee('Tindakan ini menghapus CPMK beserta Sub-CPMK dan asesmennya secara permanen dan tidak dapat dibatalkan.')
         ->call('delete');
 
+    expect(MkCpmk::where('id_mk_cpmk', $mkCpmk->id_mk_cpmk)->exists())->toBeFalse();
+    expect(MkCpmk::withTrashed()->where('id_mk_cpmk', $mkCpmk->id_mk_cpmk)->exists())->toBeFalse();
     expect(Cpmk::where('kode_cpmk', 'CPMK011')->exists())->toBeFalse();
-    expect(Cpmk::withTrashed()->where('kode_cpmk', 'CPMK011')->exists())->toBeFalse();
     expect(Asesmen::where('id_asesmen', $asesmen->id_asesmen)->exists())->toBeFalse();
 });
 
@@ -662,12 +693,15 @@ test('deleting assessed CPMK soft deletes CPMK and assessments (KF-CPMK-12)', fu
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi CPMK',
     ]);
-    $asesmen = Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
@@ -682,13 +716,13 @@ test('deleting assessed CPMK soft deletes CPMK and assessments (KF-CPMK-12)', fu
     $this->actingAs($this->admin);
 
     Livewire::test(Index::class, ['selectedMk' => 'MK01'])
-        ->call('confirmDelete', $cpmk->kode_cpmk)
+        ->call('confirmDelete', $mkCpmk->id_mk_cpmk)
         ->assertSee('CPMK ini memiliki asesmen yang sudah bernilai. Menghapusnya akan menghilangkan CPMK dari capaian mahasiswa, sedangkan nilainya tetap tersimpan. Lanjutkan?')
         ->call('delete');
 
     // Aktif tidak ada, tapi trashed ada (soft delete)
-    expect(Cpmk::where('kode_cpmk', 'CPMK011')->exists())->toBeFalse();
-    expect(Cpmk::withTrashed()->where('kode_cpmk', 'CPMK011')->exists())->toBeTrue();
+    expect(MkCpmk::where('id_mk_cpmk', $mkCpmk->id_mk_cpmk)->exists())->toBeFalse();
+    expect(MkCpmk::withTrashed()->where('id_mk_cpmk', $mkCpmk->id_mk_cpmk)->exists())->toBeTrue();
     expect(Asesmen::where('id_asesmen', $asesmen->id_asesmen)->exists())->toBeFalse();
     expect(Asesmen::withTrashed()->where('id_asesmen', $asesmen->id_asesmen)->exists())->toBeTrue();
 });
@@ -705,23 +739,24 @@ test('soft-deleted CPMK preserves code sequence while permanently deleted code c
 
     $cpmk1 = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Desc 1',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011']);
     $cpmk2 = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Desc 2',
     ]);
+    $mkCpmk2 = MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK012']);
 
-    // Soft delete CPMK012 -> kodenya tetap terhitung di generateNextKode()
-    $cpmk2->delete();
+    // Soft delete CPMK012 pada MK01 -> master cpmk tetap ada sehingga kode tetap terhitung di generateNextKode()
+    $mkCpmk2->delete();
     expect(Cpmk::generateNextKode('CPL01'))->toBe('CPMK013');
 
-    // Force delete CPMK012 -> kodenya hilang, sehingga CPMK012 dapat dipakai lagi
-    $cpmk2->forceDelete();
+    // Force delete CPMK012 (dan tidak dipakai MK lain) -> kodenya hilang, sehingga CPMK012 dapat dipakai lagi
+    $mkCpmk2->forceDelete();
+    $cpmk2->delete();
     expect(Cpmk::generateNextKode('CPL01'))->toBe('CPMK012');
 });
 
@@ -745,32 +780,32 @@ test('dosen koordinator can view read-only cpmk table for all coordinated MKs wi
 
     $cpmk1 = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Rumusan CPMK 1',
     ]);
+    $mkCpmk1 = MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011']);
     Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
     Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 30,
     ]);
     Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 50,
     ]);
 
     $cpmk2 = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'MK02',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Rumusan CPMK 2',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK02', 'kode_cpmk' => 'CPMK012']);
 
     $this->actingAs($dosenUser);
 
@@ -811,16 +846,16 @@ test('dosen koordinator can filter cpmk by mata kuliah dropdown in dosen cpmk pa
 
     Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Rumusan CPMK Struktur Data',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011']);
     Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'MK02',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Rumusan CPMK Algoritma',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK02', 'kode_cpmk' => 'CPMK012']);
 
     $this->actingAs($dosenUser);
 
@@ -866,17 +901,20 @@ test('negative weight input like -1 is cleared automatically on input (live vali
     // Pada form edit
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Deskripsi',
     ]);
-    Asesmen::create([
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
         'kode_cpmk' => 'CPMK011',
+    ]);
+    Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
 
-    Livewire::test(Edit::class, ['cpmk' => $cpmk->kode_cpmk])
+    Livewire::test(Edit::class, ['cpmk' => $mkCpmk->id_mk_cpmk])
         ->set('asesmens.0.bobot_persentase', '-5')
         ->assertSet('asesmens.0.bobot_persentase', '');
 });
@@ -907,4 +945,148 @@ test('admin can access create cpmk form with selected mk query parameter and see
         ->assertSee('MK02 - Mata Kuliah Kedua')
         ->assertDontSee('MK01 - Mata Kuliah Pertama')
         ->assertSee('CPL02 - CPL untuk MK 2');
+});
+
+test('admin can reuse existing CPMK across multiple MKs with independent assessments and deleting from one MK keeps other MK intact', function () {
+    $dosen = Dosen::factory()->create();
+    $mk1 = Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'Pemrograman Web',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Pemrograman Mobile',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    $cpl = Cpl::create(['kode_cpl' => 'CPL01', 'deskripsi_cpl' => 'CPL 1']);
+    MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL01']);
+    MkCpl::create(['kode_mk' => 'MK02', 'kode_cpl' => 'CPL01']);
+
+    $cpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpmk' => 'Mampu membangun aplikasi terstruktur',
+    ]);
+    $mkCpmk1 = MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011']);
+    Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 40,
+    ]);
+
+    $this->actingAs($this->admin);
+
+    // Pakai CPMK011 yang sudah ada ke MK02 dengan bobot berbeda (60%)
+    Livewire::test(Create::class, ['kode_mk' => 'MK02'])
+        ->set('mode', 'existing')
+        ->set('selectedExistingCpmk', 'CPMK011')
+        ->set('asesmens', [
+            ['teknik_penilaian' => 'uts', 'bobot_persentase' => 60],
+        ])
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('cpmk.index', ['mk' => 'MK02']));
+
+    $mkCpmk2 = MkCpmk::where('kode_mk', 'MK02')->where('kode_cpmk', 'CPMK011')->first();
+    expect($mkCpmk2)->not->toBeNull();
+    expect($mkCpmk1->fresh()->totalBobot())->toBe(40.0);
+    expect($mkCpmk2->totalBobot())->toBe(60.0);
+
+    // Edit CPMK pada MK02 menampilkan peringatan lintas MK
+    $this->get(route('cpmk.edit', $mkCpmk2->id_mk_cpmk))
+        ->assertOk()
+        ->assertSee('CPMK Lintas Mata Kuliah')
+        ->assertSee('MK01 - Pemrograman Web');
+
+    // Hapus CPMK011 dari MK02 (tanpa nilai) tidak menghapus CPMK011 di MK01 maupun master CPMK
+    Livewire::test(Index::class, ['selectedMk' => 'MK02'])
+        ->call('confirmDelete', $mkCpmk2->id_mk_cpmk)
+        ->call('delete');
+
+    expect(MkCpmk::where('kode_mk', 'MK02')->where('kode_cpmk', 'CPMK011')->exists())->toBeFalse();
+    expect(MkCpmk::where('kode_mk', 'MK01')->where('kode_cpmk', 'CPMK011')->exists())->toBeTrue();
+    expect(Cpmk::where('kode_cpmk', 'CPMK011')->exists())->toBeTrue();
+});
+
+test('hapus CPMK bernilai di satu MK tidak mengubah MK lain', function () {
+    $dosen = Dosen::factory()->create();
+    Matakuliah::create([
+        'kode_mk' => 'MK01',
+        'nama_mk' => 'Pemrograman Web',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Pemrograman Mobile',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    Cpl::create(['kode_cpl' => 'CPL01', 'deskripsi_cpl' => 'CPL 1']);
+    MkCpl::create(['kode_mk' => 'MK01', 'kode_cpl' => 'CPL01']);
+    MkCpl::create(['kode_mk' => 'MK02', 'kode_cpl' => 'CPL01']);
+
+    Cpmk::create([
+        'kode_cpmk' => 'CPMK011',
+        'kode_cpl' => 'CPL01',
+        'deskripsi_cpmk' => 'CPMK Lintas MK',
+    ]);
+
+    $mkCpmk1 = MkCpmk::create(['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011']);
+    $asesmen1 = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 40,
+    ]);
+    $sub1 = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
+        'kode_sub_cpmk' => 'Sub-CPMK0111',
+        'indikator' => 'Indikator MK01',
+    ]);
+    $kuliah1 = Kuliah::factory()->create();
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen1->id_asesmen,
+        'id_kuliah' => $kuliah1->id_kuliah,
+        'nilai_angka' => 85.0,
+    ]);
+
+    $mkCpmk2 = MkCpmk::create(['kode_mk' => 'MK02', 'kode_cpmk' => 'CPMK011']);
+    $asesmen2 = Asesmen::create([
+        'id_mk_cpmk' => $mkCpmk2->id_mk_cpmk,
+        'teknik_penilaian' => 'uas',
+        'bobot_persentase' => 60,
+    ]);
+    $sub2 = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk2->id_mk_cpmk,
+        'kode_sub_cpmk' => 'Sub-CPMK0112',
+        'indikator' => 'Indikator MK02',
+    ]);
+    $kuliah2 = Kuliah::factory()->create();
+    $nilai2 = NilaiAsesmen::create([
+        'id_asesmen' => $asesmen2->id_asesmen,
+        'id_kuliah' => $kuliah2->id_kuliah,
+        'nilai_angka' => 92.0,
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Index::class, ['selectedMk' => 'MK01'])
+        ->call('confirmDelete', $mkCpmk1->id_mk_cpmk)
+        ->call('delete');
+
+    // MK01 ter-soft delete beserta asesmen dan sub-CPMK-nya
+    expect(MkCpmk::find($mkCpmk1->id_mk_cpmk))->toBeNull();
+    expect(MkCpmk::withTrashed()->find($mkCpmk1->id_mk_cpmk)?->trashed())->toBeTrue();
+    expect(Asesmen::withTrashed()->find($asesmen1->id_asesmen)?->trashed())->toBeTrue();
+    expect(SubCpmk::withTrashed()->find($sub1->id_sub_cpmk)?->trashed())->toBeTrue();
+
+    // Master CPMK dan seluruh data pada MK02 tetap aktif tidak berubah
+    expect(Cpmk::find('CPMK011'))->not->toBeNull();
+    expect(MkCpmk::find($mkCpmk2->id_mk_cpmk))->not->toBeNull();
+    expect(Asesmen::find($asesmen2->id_asesmen))->not->toBeNull();
+    expect(SubCpmk::find($sub2->id_sub_cpmk))->not->toBeNull();
+    expect((float) NilaiAsesmen::find($nilai2->id_nilai)?->nilai_angka)->toBe(92.0);
 });

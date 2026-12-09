@@ -15,32 +15,32 @@ class SubCpmk extends Model
 
     protected $table = 'sub_cpmk';
 
-    protected $primaryKey = 'kode_sub_cpmk';
+    protected $primaryKey = 'id_sub_cpmk';
 
-    public $incrementing = false;
+    public $incrementing = true;
 
-    protected $keyType = 'string';
+    protected $keyType = 'int';
 
     public $timestamps = false;
 
     protected $fillable = [
+        'id_mk_cpmk',
         'kode_sub_cpmk',
-        'kode_cpmk',
         'indikator',
     ];
 
-    public function cpmk(): BelongsTo
+    public function mkCpmk(): BelongsTo
     {
-        return $this->belongsTo(Cpmk::class, 'kode_cpmk', 'kode_cpmk');
+        return $this->belongsTo(MkCpmk::class, 'id_mk_cpmk', 'id_mk_cpmk');
     }
 
     /**
      * Menghasilkan kode Sub-CPMK otomatis berformat Sub-CPMK + angka kode CPMK + 1 digit nomor urut (contoh: Sub-CPMK0111).
-     * Nomor urut dihitung per CPMK: nomor tertinggi pada baris yang masih ada di tabel (termasuk yang di-soft delete) + 1.
+     * Nomor urut dihitung per pemetaan MK-CPMK: nomor tertinggi pada baris yang masih ada di tabel (termasuk soft-delete) + 1.
      * Nomor yang dihapus permanen dipakai ulang.
      * Mengembalikan null jika nomor urut sudah mencapai batas teknis (9).
      */
-    public static function generateNextKode(string $kodeCpmk): ?string
+    public static function generateNextKode(int $idMkCpmk, string $kodeCpmk): ?string
     {
         if (! preg_match('/^CPMK(\d+)$/i', $kodeCpmk, $matches)) {
             return null;
@@ -50,7 +50,7 @@ class SubCpmk extends Model
         $prefix = 'Sub-CPMK'.$cpmkDigits;
 
         $existingKodes = static::withTrashed()
-            ->where('kode_cpmk', $kodeCpmk)
+            ->where('id_mk_cpmk', $idMkCpmk)
             ->pluck('kode_sub_cpmk');
 
         $maxSeq = 0;
@@ -71,10 +71,10 @@ class SubCpmk extends Model
     }
 
     /**
-     * Memeriksa apakah CPMK induk dari Sub-CPMK ini memiliki riwayat nilai asesmen.
+     * Memeriksa apakah pemetaan MK-CPMK induk dari Sub-CPMK ini memiliki riwayat nilai asesmen.
      */
     public function hasNilai(): bool
     {
-        return $this->cpmk?->hasNilai() ?? false;
+        return $this->mkCpmk?->hasNilai() ?? false;
     }
 }

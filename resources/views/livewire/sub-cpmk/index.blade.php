@@ -1,7 +1,7 @@
 <div>
-    @if ($selectedCpmk)
+    @if ($selectedMkCpmk)
         <div class="d-flex justify-content-end mb-3">
-            <a href="{{ route('subcpmk.create', ['cpmk' => $selectedCpmk]) }}" class="btn btn-primary">
+            <a href="{{ route('subcpmk.create', ['mk_cpmk' => $selectedMkCpmk->id_mk_cpmk]) }}" class="btn btn-primary">
                 Tambah Sub-CPMK
             </a>
         </div>
@@ -46,7 +46,7 @@
                     <select id="select_cpmk" wire:model.live="selectedCpmk" class="form-select" {{ $activeCpmks->isEmpty() ? 'disabled' : '' }}>
                         @forelse ($activeCpmks as $c)
                             <option value="{{ $c->kode_cpmk }}">
-                                {{ $c->kode_cpmk }}: {{ $c->deskripsi_cpmk }}
+                                {{ $c->kode_cpmk }}: {{ $c->cpmk?->deskripsi_cpmk }}
                             </option>
                         @empty
                             <option value="">Mata kuliah ini belum memiliki CPMK</option>
@@ -145,14 +145,14 @@
                                         </td>
                                         <td class="text-center">
                                             <div class="d-inline-flex gap-1">
-                                                <a href="{{ route('subcpmk.edit', $item->kode_sub_cpmk) }}"
+                                                <a href="{{ route('subcpmk.edit', $item->id_sub_cpmk) }}"
                                                    class="btn btn-sm btn-outline-primary"
                                                    title="Ubah Sub-CPMK">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
                                                 <button type="button"
                                                         class="btn btn-sm btn-outline-danger"
-                                                        wire:click="confirmDelete('{{ $item->kode_sub_cpmk }}')"
+                                                        wire:click="confirmDelete({{ $item->id_sub_cpmk }})"
                                                         title="Hapus Sub-CPMK">
                                                     <i class="bi bi-trash"></i>
                                                 </button>
@@ -218,13 +218,13 @@
                                         <td class="text-center">
                                             <div class="d-inline-flex gap-1">
                                                 <button type="button"
-                                                        wire:click="restore('{{ $item->kode_sub_cpmk }}')"
+                                                        wire:click="restore({{ $item->id_sub_cpmk }})"
                                                         class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1"
                                                         title="Pulihkan Sub-CPMK">
                                                     <i class="bi bi-arrow-counterclockwise"></i> Pulihkan
                                                 </button>
                                                 <button type="button"
-                                                        wire:click="confirmForceDelete('{{ $item->kode_sub_cpmk }}')"
+                                                        wire:click="confirmForceDelete({{ $item->id_sub_cpmk }})"
                                                         class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
                                                         title="Hapus Permanen Sub-CPMK">
                                                     <i class="bi bi-trash-fill"></i> Hapus Permanen

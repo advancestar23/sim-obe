@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Cpmk;
 
-use App\Models\Cpmk;
 use App\Models\Matakuliah;
+use App\Models\MkCpmk;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -103,23 +103,25 @@ class DosenIndex extends Component
 
         $coordinatedMkKodes = $coordinatedMks->pluck('kode_mk');
 
-        $query = Cpmk::query()
-            ->with(['matakuliah', 'asesmens' => function ($q) {
+        $query = MkCpmk::query()
+            ->join('cpmk', 'mk_cpmk.kode_cpmk', '=', 'cpmk.kode_cpmk')
+            ->select('mk_cpmk.*')
+            ->with(['matakuliah', 'cpmk', 'asesmens' => function ($q) {
                 $q->whereNull('deleted_at')
                     ->orderByRaw("FIELD(teknik_penilaian, 'tugas', 'quiz', 'uts', 'uas')");
             }])
-            ->whereIn('kode_mk', $coordinatedMkKodes)
-            ->whereNull('deleted_at');
+            ->whereIn('mk_cpmk.kode_mk', $coordinatedMkKodes)
+            ->whereNull('mk_cpmk.deleted_at');
 
         if ($this->selectedMk !== '' && $coordinatedMkKodes->contains($this->selectedMk)) {
-            $query->where('kode_mk', $this->selectedMk);
+            $query->where('mk_cpmk.kode_mk', $this->selectedMk);
         }
 
         if (trim($this->search) !== '') {
             $term = '%'.trim($this->search).'%';
             $query->where(function ($q) use ($term) {
-                $q->where('kode_cpmk', 'like', $term)
-                    ->orWhere('deskripsi_cpmk', 'like', $term)
+                $q->where('cpmk.kode_cpmk', 'like', $term)
+                    ->orWhere('cpmk.deskripsi_cpmk', 'like', $term)
                     ->orWhereHas('matakuliah', function ($mq) use ($term) {
                         $mq->where('kode_mk', 'like', $term)
                             ->orWhere('nama_mk', 'like', $term);
@@ -127,10 +129,11 @@ class DosenIndex extends Component
             });
         }
 
+        $direction = strtolower($this->sortDirection) === 'desc' ? 'desc' : 'asc';
         if ($this->sortField === 'kode_mk') {
-            $query->orderBy('kode_mk', $this->sortDirection);
+            $query->orderBy('mk_cpmk.kode_mk', $direction);
         } else {
-            $query->orderBy('kode_cpmk', $this->sortDirection);
+            $query->orderBy('cpmk.kode_cpmk', $direction);
         }
 
         $cpmks = $query->paginate($this->perPage);

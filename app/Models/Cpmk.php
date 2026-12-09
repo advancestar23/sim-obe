@@ -6,15 +6,15 @@ use Database\Factories\CpmkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class Cpmk extends Model
 {
     /** @use HasFactory<CpmkFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory;
 
     protected $table = 'cpmk';
 
@@ -28,29 +28,24 @@ class Cpmk extends Model
 
     protected $fillable = [
         'kode_cpmk',
-        'kode_mk',
         'kode_cpl',
         'deskripsi_cpmk',
     ];
-
-    public function matakuliah(): BelongsTo
-    {
-        return $this->belongsTo(Matakuliah::class, 'kode_mk', 'kode_mk');
-    }
 
     public function cpl(): BelongsTo
     {
         return $this->belongsTo(Cpl::class, 'kode_cpl', 'kode_cpl');
     }
 
-    public function asesmens(): HasMany
+    public function mkCpmks(): HasMany
     {
-        return $this->hasMany(Asesmen::class, 'kode_cpmk', 'kode_cpmk');
+        return $this->hasMany(MkCpmk::class, 'kode_cpmk', 'kode_cpmk');
     }
 
-    public function subCpmks(): HasMany
+    public function matakuliahs(): BelongsToMany
     {
-        return $this->hasMany(SubCpmk::class, 'kode_cpmk', 'kode_cpmk');
+        return $this->belongsToMany(Matakuliah::class, 'mk_cpmk', 'kode_cpmk', 'kode_mk')
+            ->withPivot(['id_mk_cpmk', 'deleted_at']);
     }
 
     /**
@@ -67,8 +62,7 @@ class Cpmk extends Model
         $cplDigits = $matches[1];
         $prefix = 'CPMK'.$cplDigits;
 
-        $existingKodes = static::withTrashed()
-            ->where('kode_cpmk', 'like', $prefix.'%')
+        $existingKodes = static::where('kode_cpmk', 'like', $prefix.'%')
             ->pluck('kode_cpmk');
 
         $maxSeq = 0;
@@ -89,27 +83,32 @@ class Cpmk extends Model
     }
 
     /**
-     * Menghitung total akumulasi bobot persentase asesmen yang dimiliki CPMK ini.
+     * Memeriksa apakah CPMK ini masih dipakai oleh minimal satu pemetaan MK-CPMK (termasuk soft-delete).
      */
-    public function totalBobot(): float
+    public function isDipakai(): bool
     {
-        return (float) $this->asesmens->sum('bobot_persentase');
-    }
-
-    /**
-     * Memeriksa apakah asesmen di bawah CPMK ini sudah memiliki riwayat nilai evaluasi.
-     * Pengecekan ditunda jika tabel nilai_asesmen belum dibuat (K-9).
-     */
-    public function hasNilai(): bool
-    {
-        if (! Schema::hasTable('nilai_asesmen')) {
+        if (! Schema::hasTable('mk_cpmk')) {
             return false;
         }
 
-        $asesmenIds = $this->asesmens()->withTrashed()->pluck('id_asesmen');
+        return DB::table('mk_cpmk')
+            ->where('kode_cpmk', $this->kode_cpmk)
+            ->exists();
+    }
+
+    /**
+     * Memeriksa apakah asesmen di bawah CPMK ini (lintas MK) sudah memiliki riwayat nilai evaluasi.
+     */
+    public function hasNilai(): bool
+    {
+        if (! Schema::hasTable('nilai_asesmen') || ! Schema::hasTable('asesmen') || ! Schema::hasTable('mk_cpmk')) {
+            return false;
+        }
 
         return DB::table('nilai_asesmen')
-            ->whereIn('id_asesmen', $asesmenIds)
+            ->join('asesmen', 'nilai_asesmen.id_asesmen', '=', 'asesmen.id_asesmen')
+            ->join('mk_cpmk', 'asesmen.id_mk_cpmk', '=', 'mk_cpmk.id_mk_cpmk')
+            ->where('mk_cpmk.kode_cpmk', $this->kode_cpmk)
             ->exists();
     }
 }

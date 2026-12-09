@@ -1,7 +1,7 @@
 <div>
     {{-- Tautan Kembali (KF-SUB-14) --}}
     <div class="mb-3">
-        <a href="{{ route('subcpmk.index', ['kode_mk' => $subcpmk->cpmk?->kode_mk, 'kode_cpmk' => $subcpmk->kode_cpmk]) }}" class="text-secondary text-decoration-none small">
+        <a href="{{ route('subcpmk.index', ['kode_mk' => $subcpmk->mkCpmk?->kode_mk, 'kode_cpmk' => $subcpmk->mkCpmk?->kode_cpmk]) }}" class="text-secondary text-decoration-none small">
             &larr; Kembali ke Daftar Sub-CPMK
         </a>
     </div>
@@ -21,10 +21,10 @@
             <h6 class="fw-bold text-dark mb-0">Formulir Pemutakhiran Indikator</h6>
             <div class="ms-auto text-end d-flex flex-wrap justify-content-end align-items-center gap-2">
                 <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
-                    Mata Kuliah: {{ $subcpmk->cpmk?->matakuliah?->kode_mk }} - {{ $subcpmk->cpmk?->matakuliah?->nama_mk }}
+                    Mata Kuliah: {{ $subcpmk->mkCpmk?->matakuliah?->kode_mk }} - {{ $subcpmk->mkCpmk?->matakuliah?->nama_mk }}
                 </span>
                 <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
-                    CPMK: {{ $subcpmk->kode_cpmk }}
+                    CPMK: {{ $subcpmk->mkCpmk?->kode_cpmk }}
                 </span>
             </div>
         </div>
@@ -66,7 +66,7 @@
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                    <a href="{{ route('subcpmk.index', ['kode_mk' => $subcpmk->cpmk?->kode_mk, 'kode_cpmk' => $subcpmk->kode_cpmk]) }}"
+                    <a href="{{ route('subcpmk.index', ['kode_mk' => $subcpmk->mkCpmk?->kode_mk, 'kode_cpmk' => $subcpmk->mkCpmk?->kode_cpmk]) }}"
                        class="btn btn-light border px-4">
                         Batal
                     </a>

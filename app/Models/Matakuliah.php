@@ -53,6 +53,17 @@ class Matakuliah extends Model
         return $this->hasMany(Kelas::class, 'kode_mk', 'kode_mk');
     }
 
+    public function mkCpmks(): HasMany
+    {
+        return $this->hasMany(MkCpmk::class, 'kode_mk', 'kode_mk');
+    }
+
+    public function cpmks(): BelongsToMany
+    {
+        return $this->belongsToMany(Cpmk::class, 'mk_cpmk', 'kode_mk', 'kode_cpmk')
+            ->withPivot(['id_mk_cpmk', 'deleted_at']);
+    }
+
     /**
      * Membuat kode MK otomatis berformat MK + nomor urut minimal 2 digit (MK01, MK02, ...).
      * Dihitung dari angka tertinggi saat ini + 1.
@@ -94,8 +105,8 @@ class Matakuliah extends Model
         }
 
         $hasCpmk = false;
-        if (Schema::hasTable('cpmk')) {
-            $hasCpmk = DB::table('cpmk')
+        if (Schema::hasTable('mk_cpmk')) {
+            $hasCpmk = DB::table('mk_cpmk')
                 ->where('kode_mk', $this->kode_mk)
                 ->exists();
         }
@@ -104,18 +115,19 @@ class Matakuliah extends Model
     }
 
     /**
-     * Memeriksa apakah suatu CPL masih dipakai oleh CPMK pada mata kuliah ini.
-     * Termasuk baris cpmk yang berstatus soft-delete.
+     * Memeriksa apakah suatu CPL masih dipakai oleh CPMK aktif pada mata kuliah ini.
      */
     public function isCplDipakaiCpmk(string $kodeCpl): bool
     {
-        if (! Schema::hasTable('cpmk')) {
+        if (! Schema::hasTable('mk_cpmk') || ! Schema::hasTable('cpmk')) {
             return false;
         }
 
-        return DB::table('cpmk')
-            ->where('kode_mk', $this->kode_mk)
-            ->where('kode_cpl', $kodeCpl)
+        return DB::table('mk_cpmk')
+            ->join('cpmk', 'mk_cpmk.kode_cpmk', '=', 'cpmk.kode_cpmk')
+            ->where('mk_cpmk.kode_mk', $this->kode_mk)
+            ->where('cpmk.kode_cpl', $kodeCpl)
+            ->whereNull('mk_cpmk.deleted_at')
             ->exists();
     }
 }

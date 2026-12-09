@@ -8,6 +8,7 @@ use App\Models\Cpmk;
 use App\Models\Dosen;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\MkCpmk;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -325,11 +326,14 @@ test('cpl deletion rejected when referenced by soft-deleted cpmk (KF-CPL-09)', f
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $mk->kode_mk,
         'kode_cpl' => $cpl->kode_cpl,
         'deskripsi_cpmk' => 'Deskripsi CPMK yang sudah dihapus',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => $mk->kode_mk,
+        'kode_cpmk' => $cpmk->kode_cpmk,
+    ]);
+    $mkCpmk->delete();
 
     $this->actingAs($this->admin);
 

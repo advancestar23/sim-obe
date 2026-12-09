@@ -7,6 +7,7 @@ use App\Models\Cpmk;
 use App\Models\Dosen;
 use App\Models\Kelas;
 use App\Models\Kuliah;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -90,8 +91,8 @@ class Index extends Component
         $hiddenClasses = collect();
 
         foreach ($allClasses as $kelas) {
-            $cpmkCodes = Cpmk::where('kode_mk', $kelas->kode_mk)->pluck('kode_cpmk');
-            $totalBobot = (float) Asesmen::whereIn('kode_cpmk', $cpmkCodes)->sum('bobot_persentase');
+            $mkCpmkIds = MkCpmk::where('kode_mk', $kelas->kode_mk)->pluck('id_mk_cpmk');
+            $totalBobot = (float) Asesmen::whereIn('id_mk_cpmk', $mkCpmkIds)->sum('bobot_persentase');
 
             if (round($totalBobot, 2) === 100.0) {
                 $eligibleClasses->push($kelas);
@@ -119,13 +120,19 @@ class Index extends Component
 
         $selectedKelas = $eligibleClasses->firstWhere('id_kelas', $this->selectedKelasId);
 
-        // Dropdown CPMK hanya memuat CPMK yang punya asesmen aktif (KF-NILAI-04, KN-15)
+        // Dropdown CPMK hanya memuat CPMK yang punya asesmen aktif pada MK ini (KF-NILAI-04, KN-15)
         $cpmkList = collect();
+        $mkCpmkByKode = collect();
         if ($selectedKelas) {
-            $cpmkList = Cpmk::where('kode_mk', $selectedKelas->kode_mk)
+            $mkCpmks = MkCpmk::with('cpmk')
+                ->where('kode_mk', $selectedKelas->kode_mk)
                 ->whereHas('asesmens')
-                ->orderBy('kode_cpmk')
-                ->get();
+                ->get()
+                ->sortBy('kode_cpmk')
+                ->values();
+
+            $mkCpmkByKode = $mkCpmks->keyBy('kode_cpmk');
+            $cpmkList = $mkCpmks->pluck('cpmk')->filter()->values();
         }
 
         if (! $cpmkList->contains('kode_cpmk', $this->selectedCpmkId)) {
@@ -133,11 +140,12 @@ class Index extends Component
         }
 
         $selectedCpmk = $cpmkList->firstWhere('kode_cpmk', $this->selectedCpmkId);
+        $selectedMkCpmk = $selectedCpmk ? $mkCpmkByKode->get($selectedCpmk->kode_cpmk) : null;
 
-        // Asesmen aktif pada CPMK terpilih (maks 4)
+        // Asesmen aktif pada pemetaan MK-CPMK terpilih (maks 4)
         $asesmens = collect();
-        if ($selectedCpmk) {
-            $asesmens = Asesmen::where('kode_cpmk', $selectedCpmk->kode_cpmk)
+        if ($selectedMkCpmk) {
+            $asesmens = Asesmen::where('id_mk_cpmk', $selectedMkCpmk->id_mk_cpmk)
                 ->orderBy('id_asesmen')
                 ->get();
         }

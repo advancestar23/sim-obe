@@ -86,7 +86,7 @@
                                 <td class="fw-semibold">
                                     {{ $cpmk->kode_cpmk }}
                                 </td>
-                                <td>{{ $cpmk->deskripsi_cpmk }}</td>
+                                <td>{{ $cpmk->cpmk?->deskripsi_cpmk }}</td>
                                 <td>
                                     @php
                                         $asesmenStrings = $cpmk->asesmens->map(function ($a) {

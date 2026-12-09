@@ -9,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\Kuliah;
 use App\Models\Mahasiswa;
 use App\Models\Matakuliah;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -125,13 +126,13 @@ test('mahasiswa hanya melihat data miliknya sendiri dan tidak melihat data mahas
     // CPMK dan Asesmen MK1
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 1',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 100,
     ]);
@@ -189,24 +190,24 @@ test('perhitungan capaian cpl gabungan sesuai contoh 1 aptikom tabel l hlm 78-79
     // MK 1: CPMK011 (bobot 40, nilai 75 -> skor 30), CPMK012 (bobot 60, nilai 83.333... -> skor 50)
     $cpmk011 = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 011',
     ]);
+    $mkCpmk011 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk011->kode_cpmk]);
     $as011 = Asesmen::create([
-        'kode_cpmk' => $cpmk011->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk011->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 40,
     ]);
 
     $cpmk012 = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 012',
     ]);
+    $mkCpmk012 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk012->kode_cpmk]);
     $as012 = Asesmen::create([
-        'kode_cpmk' => $cpmk012->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk012->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 60,
     ]);
@@ -230,24 +231,24 @@ test('perhitungan capaian cpl gabungan sesuai contoh 1 aptikom tabel l hlm 78-79
 
     $cpmk013 = Cpmk::create([
         'kode_cpmk' => 'CPMK013',
-        'kode_mk' => $mk2->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 013',
     ]);
+    $mkCpmk013 = MkCpmk::create(['kode_mk' => $mk2->kode_mk, 'kode_cpmk' => $cpmk013->kode_cpmk]);
     $as013 = Asesmen::create([
-        'kode_cpmk' => $cpmk013->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk013->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 45,
     ]);
 
     $cpmk014 = Cpmk::create([
         'kode_cpmk' => 'CPMK014',
-        'kode_mk' => $mk2->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 014',
     ]);
+    $mkCpmk014 = MkCpmk::create(['kode_mk' => $mk2->kode_mk, 'kode_cpmk' => $cpmk014->kode_cpmk]);
     $as014 = Asesmen::create([
-        'kode_cpmk' => $cpmk014->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk014->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 55,
     ]);
@@ -298,12 +299,12 @@ test('perhitungan capaian gabungan bukan rata-rata persentase per mk sesuai cont
     // MK-A
     $cpmkA = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK A',
     ]);
+    $mkCpmkA = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmkA->kode_cpmk]);
     $asA = Asesmen::create([
-        'kode_cpmk' => $cpmkA->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkA->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 100,
     ]);
@@ -326,12 +327,12 @@ test('perhitungan capaian gabungan bukan rata-rata persentase per mk sesuai cont
     ]);
     $cpmkB = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => $mkB->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK B',
     ]);
+    $mkCpmkB = MkCpmk::create(['kode_mk' => $mkB->kode_mk, 'kode_cpmk' => $cpmkB->kode_cpmk]);
     $asB = Asesmen::create([
-        'kode_cpmk' => $cpmkB->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkB->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20, // maksimal 20
     ]);
@@ -370,19 +371,19 @@ test('asesmen belum dinilai dilewati dan memicu penanda capaian sementara sesuai
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 1',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
 
     $as1 = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 15,
     ]);
 
     $as2 = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'quiz',
         'bobot_persentase' => 25,
     ]);
@@ -425,13 +426,13 @@ test('asesmen belum dinilai dilewati dan memicu penanda capaian sementara sesuai
 test('aturan mk mengulang hanya memperhitungkan kuliah terbaru dengan id_kuliah terbesar', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 1',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 100,
     ]);
@@ -474,13 +475,13 @@ test('aturan mk mengulang hanya memperhitungkan kuliah terbaru dengan id_kuliah 
 test('cpmk dan asesmen soft delete tetap ikut diperhitungkan dalam rapor', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK Riwayat',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 100,
     ]);
@@ -498,9 +499,9 @@ test('cpmk dan asesmen soft delete tetap ikut diperhitungkan dalam rapor', funct
         'nilai_angka' => 88,
     ]);
 
-    // Soft delete CPMK dan Asesmen
+    // Soft delete pemetaan MK-CPMK dan Asesmen
     $asesmen->delete();
-    $cpmk->delete();
+    $mkCpmk->delete();
 
     $this->actingAs($this->userMhs1);
 
@@ -512,13 +513,13 @@ test('hanya cpl yang memiliki minimal satu capaian yang muncul sebagai kolom mat
     // CPMK hanya untuk CPL01
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 1',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 100,
     ]);
@@ -549,13 +550,13 @@ test('jika cpl yang memiliki capaian kurang dari 3 maka grafik radar menampilkan
     // Hanya 1 CPL yang memiliki capaian
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 1',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => $cpmk->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 100,
     ]);
@@ -583,14 +584,17 @@ test('jika cpl yang memiliki capaian kurang dari 3 maka grafik radar menampilkan
 
 test('jika cpl yang memiliki capaian minimal 3 maka grafik radar svg ditampilkan dengan legenda', function () {
     // Siapkan 3 CPL pada 1 atau lebih MK
-    $cpmk1 = Cpmk::create(['kode_cpmk' => 'CPMK011', 'kode_mk' => $this->mk1->kode_mk, 'kode_cpl' => $this->cpl1->kode_cpl, 'deskripsi_cpmk' => 'CPMK 1']);
-    $as1 = Asesmen::create(['kode_cpmk' => $cpmk1->kode_cpmk, 'teknik_penilaian' => 'tugas', 'bobot_persentase' => 30]);
+    $cpmk1 = Cpmk::create(['kode_cpmk' => 'CPMK011', 'kode_cpl' => $this->cpl1->kode_cpl, 'deskripsi_cpmk' => 'CPMK 1']);
+    $mkCpmk1 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk1->kode_cpmk]);
+    $as1 = Asesmen::create(['id_mk_cpmk' => $mkCpmk1->id_mk_cpmk, 'teknik_penilaian' => 'tugas', 'bobot_persentase' => 30]);
 
-    $cpmk2 = Cpmk::create(['kode_cpmk' => 'CPMK021', 'kode_mk' => $this->mk1->kode_mk, 'kode_cpl' => $this->cpl2->kode_cpl, 'deskripsi_cpmk' => 'CPMK 2']);
-    $as2 = Asesmen::create(['kode_cpmk' => $cpmk2->kode_cpmk, 'teknik_penilaian' => 'quiz', 'bobot_persentase' => 30]);
+    $cpmk2 = Cpmk::create(['kode_cpmk' => 'CPMK021', 'kode_cpl' => $this->cpl2->kode_cpl, 'deskripsi_cpmk' => 'CPMK 2']);
+    $mkCpmk2 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk2->kode_cpmk]);
+    $as2 = Asesmen::create(['id_mk_cpmk' => $mkCpmk2->id_mk_cpmk, 'teknik_penilaian' => 'quiz', 'bobot_persentase' => 30]);
 
-    $cpmk3 = Cpmk::create(['kode_cpmk' => 'CPMK031', 'kode_mk' => $this->mk1->kode_mk, 'kode_cpl' => $this->cpl3->kode_cpl, 'deskripsi_cpmk' => 'CPMK 3']);
-    $as3 = Asesmen::create(['kode_cpmk' => $cpmk3->kode_cpmk, 'teknik_penilaian' => 'uts', 'bobot_persentase' => 40]);
+    $cpmk3 = Cpmk::create(['kode_cpmk' => 'CPMK031', 'kode_cpl' => $this->cpl3->kode_cpl, 'deskripsi_cpmk' => 'CPMK 3']);
+    $mkCpmk3 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk3->kode_cpmk]);
+    $as3 = Asesmen::create(['id_mk_cpmk' => $mkCpmk3->id_mk_cpmk, 'teknik_penilaian' => 'uts', 'bobot_persentase' => 40]);
 
     $kuliah = Kuliah::create([
         'id_kelas' => $this->kelas1->id_kelas,
@@ -631,12 +635,12 @@ test('kasus 1: sel mk tanpa nilai asesmen tampil strip dan capaian cpl gabungan 
     ]);
     $cpmkA = Cpmk::create([
         'kode_cpmk' => 'CPMK201',
-        'kode_mk' => $mkA->kode_mk,
         'kode_cpl' => $this->cpl3->kode_cpl,
         'deskripsi_cpmk' => 'CPMK MK-A',
     ]);
+    $mkCpmkA = MkCpmk::create(['kode_mk' => $mkA->kode_mk, 'kode_cpmk' => $cpmkA->kode_cpmk]);
     $asA = Asesmen::create([
-        'kode_cpmk' => $cpmkA->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkA->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 40,
     ]);
@@ -657,12 +661,12 @@ test('kasus 1: sel mk tanpa nilai asesmen tampil strip dan capaian cpl gabungan 
     ]);
     $cpmkB = Cpmk::create([
         'kode_cpmk' => 'CPMK202',
-        'kode_mk' => $mkB->kode_mk,
         'kode_cpl' => $this->cpl3->kode_cpl,
         'deskripsi_cpmk' => 'CPMK MK-B',
     ]);
+    $mkCpmkB = MkCpmk::create(['kode_mk' => $mkB->kode_mk, 'kode_cpmk' => $cpmkB->kode_cpmk]);
     $asB = Asesmen::create([
-        'kode_cpmk' => $cpmkB->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkB->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 60,
     ]);
@@ -671,12 +675,12 @@ test('kasus 1: sel mk tanpa nilai asesmen tampil strip dan capaian cpl gabungan 
     // Berikan nilai pada asesmen CPL lain di MK-A agar kuliah MK-A terhitung sebagai kuliah bernilai
     $cpmkA_lain = Cpmk::create([
         'kode_cpmk' => 'CPMK201_lain',
-        'kode_mk' => $mkA->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK MK-A Lain',
     ]);
+    $mkCpmkA_lain = MkCpmk::create(['kode_mk' => $mkA->kode_mk, 'kode_cpmk' => $cpmkA_lain->kode_cpmk]);
     $asA_lain = Asesmen::create([
-        'kode_cpmk' => $cpmkA_lain->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkA_lain->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 60,
     ]);
@@ -748,12 +752,12 @@ test('kasus 2: lanjutan kasus 1 saat asesmen mk-a dinilai 50 maka capaian gabung
     ]);
     $cpmkA = Cpmk::create([
         'kode_cpmk' => 'CPMK203',
-        'kode_mk' => $mkA->kode_mk,
         'kode_cpl' => $this->cpl3->kode_cpl,
         'deskripsi_cpmk' => 'CPMK MK-A',
     ]);
+    $mkCpmkA = MkCpmk::create(['kode_mk' => $mkA->kode_mk, 'kode_cpmk' => $cpmkA->kode_cpmk]);
     $asA = Asesmen::create([
-        'kode_cpmk' => $cpmkA->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkA->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 40,
     ]);
@@ -774,12 +778,12 @@ test('kasus 2: lanjutan kasus 1 saat asesmen mk-a dinilai 50 maka capaian gabung
     ]);
     $cpmkB = Cpmk::create([
         'kode_cpmk' => 'CPMK204',
-        'kode_mk' => $mkB->kode_mk,
         'kode_cpl' => $this->cpl3->kode_cpl,
         'deskripsi_cpmk' => 'CPMK MK-B',
     ]);
+    $mkCpmkB = MkCpmk::create(['kode_mk' => $mkB->kode_mk, 'kode_cpmk' => $cpmkB->kode_cpmk]);
     $asB = Asesmen::create([
-        'kode_cpmk' => $cpmkB->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmkB->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 60,
     ]);
@@ -836,24 +840,24 @@ test('kasus 2: lanjutan kasus 1 saat asesmen mk-a dinilai 50 maka capaian gabung
 test('kasus 3: cpl yang semua asesmennya belum dinilai pada semua mk tidak muncul sebagai kolom', function () {
     $cpmk1 = Cpmk::create([
         'kode_cpmk' => 'CPMK301',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl1->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 1 Dinilai',
     ]);
+    $mkCpmk1 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk1->kode_cpmk]);
     $as1 = Asesmen::create([
-        'kode_cpmk' => $cpmk1->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk1->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 50,
     ]);
 
     $cpmk2 = Cpmk::create([
         'kode_cpmk' => 'CPMK302',
-        'kode_mk' => $this->mk1->kode_mk,
         'kode_cpl' => $this->cpl2->kode_cpl,
         'deskripsi_cpmk' => 'CPMK 2 Belum Dinilai',
     ]);
+    $mkCpmk2 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk2->kode_cpmk]);
     $as2 = Asesmen::create([
-        'kode_cpmk' => $cpmk2->kode_cpmk,
+        'id_mk_cpmk' => $mkCpmk2->id_mk_cpmk,
         'teknik_penilaian' => 'uts',
         'bobot_persentase' => 50,
     ]);
@@ -880,4 +884,62 @@ test('kasus 3: cpl yang semua asesmennya belum dinilai pada semua mk tidak muncu
 
     expect($activeCpls->pluck('kode_cpl')->all())->toContain('CPL01');
     expect($activeCpls->pluck('kode_cpl')->all())->not->toContain('CPL02');
+});
+
+test('satu cpmk yang dipakai dua mk menghitung bobot dan nilai masing-masing mk secara terpisah', function () {
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'SI205',
+        'nama_mk' => 'MK Lanjutan',
+        'sks' => 3,
+        'id_dosen_kordinator' => $this->dosen->id_dosen,
+    ]);
+    $kelas2 = Kelas::create([
+        'kode_mk' => $mk2->kode_mk,
+        'id_dosen' => $this->dosen->id_dosen,
+        'nama_kls' => 'A',
+        'hari' => 'Rabu',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:30:00',
+    ]);
+
+    $sharedCpmk = Cpmk::create([
+        'kode_cpmk' => 'CPMK015',
+        'kode_cpl' => $this->cpl1->kode_cpl,
+        'deskripsi_cpmk' => 'CPMK Lintas MK',
+    ]);
+
+    $mkCpmk1 = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => 'CPMK015']);
+    $as1 = Asesmen::create(['id_mk_cpmk' => $mkCpmk1->id_mk_cpmk, 'teknik_penilaian' => 'tugas', 'bobot_persentase' => 40]);
+
+    $mkCpmk2 = MkCpmk::create(['kode_mk' => $mk2->kode_mk, 'kode_cpmk' => 'CPMK015']);
+    $as2 = Asesmen::create(['id_mk_cpmk' => $mkCpmk2->id_mk_cpmk, 'teknik_penilaian' => 'uas', 'bobot_persentase' => 60]);
+
+    $k1 = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create(['id_asesmen' => $as1->id_asesmen, 'id_kuliah' => $k1->id_kuliah, 'nilai_angka' => 50]); // skor 20 / 40 = 50%
+
+    $k2 = Kuliah::create([
+        'id_kelas' => $kelas2->id_kelas,
+        'id_mhs' => $this->mhs1->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create(['id_asesmen' => $as2->id_asesmen, 'id_kuliah' => $k2->id_kuliah, 'nilai_angka' => 100]); // skor 60 / 60 = 100%
+
+    $this->actingAs($this->userMhs1);
+
+    $test = Livewire::test(Index::class);
+    $rapor = $test->viewData('matrixRows');
+    $gabungan = $test->viewData('gabunganRows');
+
+    $row1 = collect($rapor)->firstWhere('kode_mk', $this->mk1->kode_mk);
+    $row2 = collect($rapor)->firstWhere('kode_mk', $mk2->kode_mk);
+
+    expect($row1['cpls'][$this->cpl1->kode_cpl]['value'])->toBe('50,0%')
+        ->and($row2['cpls'][$this->cpl1->kode_cpl]['value'])->toBe('100,0%')
+        ->and($gabungan[$this->cpl1->kode_cpl]['value'])->toBe('80,0%'); // (20 + 60) / (40 + 60) = 80,0%
 });

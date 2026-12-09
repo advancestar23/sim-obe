@@ -8,7 +8,7 @@ use Livewire\Component;
 
 class Edit extends Component
 {
-    public SubCpmk $subcpmk;
+    public int $subCpmkId;
 
     public string $kode_sub_cpmk = '';
 
@@ -16,16 +16,25 @@ class Edit extends Component
 
     public string $indikator = '';
 
-    public function mount(SubCpmk $subcpmk): void
+    public function mount(SubCpmk|int|string $subcpmk): void
     {
-        $subcpmk->load('cpmk.matakuliah');
+        if ($subcpmk instanceof SubCpmk) {
+            $model = $subcpmk->loadMissing(['mkCpmk.matakuliah', 'mkCpmk.cpmk']);
+        } else {
+            $query = SubCpmk::with(['mkCpmk.matakuliah', 'mkCpmk.cpmk']);
+            if (is_int($subcpmk) || ctype_digit((string) $subcpmk)) {
+                $model = $query->findOrFail((int) $subcpmk);
+            } else {
+                $model = $query->where('kode_sub_cpmk', (string) $subcpmk)->firstOrFail();
+            }
+        }
 
-        $this->ensureAuthorizedKoordinator($subcpmk);
+        $this->ensureAuthorizedKoordinator($model);
 
-        $this->subcpmk = $subcpmk;
-        $this->kode_sub_cpmk = $subcpmk->kode_sub_cpmk;
-        $this->kode_cpmk = $subcpmk->kode_cpmk;
-        $this->indikator = $subcpmk->indikator;
+        $this->subCpmkId = $model->id_sub_cpmk;
+        $this->kode_sub_cpmk = $model->kode_sub_cpmk;
+        $this->kode_cpmk = $model->mkCpmk?->kode_cpmk ?? '';
+        $this->indikator = $model->indikator;
     }
 
     /**
@@ -50,22 +59,23 @@ class Edit extends Component
 
     public function save(): mixed
     {
-        $this->ensureAuthorizedKoordinator($this->subcpmk);
+        $model = SubCpmk::with('mkCpmk.matakuliah')->findOrFail($this->subCpmkId);
+        $this->ensureAuthorizedKoordinator($model);
 
         $this->validate();
 
         // KF-TRH-09: Kunci kode_sub_cpmk saat Edit (penegakan di server)
-        $this->kode_sub_cpmk = $this->subcpmk->kode_sub_cpmk;
+        $this->kode_sub_cpmk = $model->kode_sub_cpmk;
 
-        $this->subcpmk->update([
+        $model->update([
             'indikator' => $this->indikator,
         ]);
 
         session()->flash('status', 'Data berhasil diperbarui');
 
         return redirect()->route('subcpmk.index', [
-            'kode_mk' => $this->subcpmk->cpmk?->kode_mk,
-            'kode_cpmk' => $this->subcpmk->kode_cpmk,
+            'kode_mk' => $model->mkCpmk?->kode_mk,
+            'kode_cpmk' => $model->mkCpmk?->kode_cpmk,
         ]);
     }
 
@@ -77,14 +87,18 @@ class Edit extends Component
         }
 
         $dosen = $user->dosen;
-        if (! $dosen || $subcpmk->cpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
+        if (! $dosen || $subcpmk->mkCpmk?->matakuliah?->id_dosen_kordinator !== $dosen->id_dosen) {
             abort(403, 'Akses tidak diizinkan.');
         }
     }
 
     public function render(): View
     {
-        return view('livewire.sub-cpmk.edit')->layout('layouts.app', [
+        $model = SubCpmk::with(['mkCpmk.matakuliah', 'mkCpmk.cpmk'])->findOrFail($this->subCpmkId);
+
+        return view('livewire.sub-cpmk.edit', [
+            'subcpmk' => $model,
+        ])->layout('layouts.app', [
             'title' => 'Edit Indikator Sub-CPMK',
         ]);
     }

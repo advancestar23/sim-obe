@@ -14,6 +14,7 @@ use App\Models\Kuliah;
 use App\Models\Mahasiswa;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use App\Models\SubCpmk;
@@ -59,20 +60,23 @@ beforeEach(function () {
 test('soft delete CPMK menggunakan satu nilai waktu identik untuk cpmk, asesmen aktif, dan sub_cpmk aktif (KF-TRH-01)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Pertama',
     ]);
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'SI101',
+        'kode_cpmk' => 'CPMK011',
+    ]);
 
     $asesmen1 = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 50.0,
     ]);
 
     $subCpmk1 = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator 1',
     ]);
 
@@ -99,20 +103,20 @@ test('soft delete CPMK menggunakan satu nilai waktu identik untuk cpmk, asesmen 
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
-        ->call('confirmDelete', 'CPMK011')
+        ->call('confirmDelete', $mkCpmk->id_mk_cpmk)
         ->call('delete')
         ->assertSee('Data berhasil dihapus');
 
-    $cpmkFresh = Cpmk::withTrashed()->find('CPMK011');
+    $mkCpmkFresh = MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk);
     $asesmenFresh = Asesmen::withTrashed()->find($asesmen1->id_asesmen);
-    $subCpmkFresh = SubCpmk::withTrashed()->find('Sub-CPMK0111');
+    $subCpmkFresh = SubCpmk::withTrashed()->find($subCpmk1->id_sub_cpmk);
 
-    expect($cpmkFresh->trashed())->toBeTrue()
+    expect($mkCpmkFresh->trashed())->toBeTrue()
         ->and($asesmenFresh->trashed())->toBeTrue()
         ->and($subCpmkFresh->trashed())->toBeTrue();
 
     // Waktu identik sampai tingkat detik
-    $cpmkDeletedAt = $cpmkFresh->deleted_at->toDateTimeString();
+    $cpmkDeletedAt = $mkCpmkFresh->deleted_at->toDateTimeString();
     $asesmenDeletedAt = $asesmenFresh->deleted_at->toDateTimeString();
     $subCpmkDeletedAt = $subCpmkFresh->deleted_at->toDateTimeString();
 
@@ -123,28 +127,31 @@ test('soft delete CPMK menggunakan satu nilai waktu identik untuk cpmk, asesmen 
 test('soft delete CPMK tidak mengubah deleted_at sub_cpmk yang sudah terhapus lebih dulu (KF-TRH-01)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Pertama',
     ]);
+    $mkCpmk = MkCpmk::create([
+        'kode_mk' => 'SI101',
+        'kode_cpmk' => 'CPMK011',
+    ]);
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 50.0,
     ]);
 
     $waktuLama = Carbon::now()->subHours(5);
     $subCpmkTerhapusLebihDulu = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Lama',
     ]);
-    DB::table('sub_cpmk')->where('kode_sub_cpmk', 'Sub-CPMK0111')->update(['deleted_at' => $waktuLama]);
+    DB::table('sub_cpmk')->where('id_sub_cpmk', $subCpmkTerhapusLebihDulu->id_sub_cpmk)->update(['deleted_at' => $waktuLama]);
 
     $subCpmkAktif = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Baru',
     ]);
 
@@ -171,32 +178,32 @@ test('soft delete CPMK tidak mengubah deleted_at sub_cpmk yang sudah terhapus le
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
-        ->call('confirmDelete', 'CPMK011')
+        ->call('confirmDelete', $mkCpmk->id_mk_cpmk)
         ->call('delete');
 
-    $subLamaFresh = SubCpmk::withTrashed()->find('Sub-CPMK0111');
-    $subBaruFresh = SubCpmk::withTrashed()->find('Sub-CPMK0112');
-    $cpmkFresh = Cpmk::withTrashed()->find('CPMK011');
+    $subLamaFresh = SubCpmk::withTrashed()->find($subCpmkTerhapusLebihDulu->id_sub_cpmk);
+    $subBaruFresh = SubCpmk::withTrashed()->find($subCpmkAktif->id_sub_cpmk);
+    $mkCpmkFresh = MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk);
 
     expect($subLamaFresh->deleted_at->toDateTimeString())->toBe($waktuLama->toDateTimeString())
-        ->and($subBaruFresh->deleted_at->toDateTimeString())->toBe($cpmkFresh->deleted_at->toDateTimeString());
+        ->and($subBaruFresh->deleted_at->toDateTimeString())->toBe($mkCpmkFresh->deleted_at->toDateTimeString());
 });
 
 test('tab Aktif dan Terhapus memisahkan data CPMK dan menampilkan pesan kosong yang benar (KF-TRH-02)', function () {
     $cpmkAktif = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Aktif',
     ]);
+    MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
 
     $cpmkTerhapus = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Terhapus',
     ]);
-    $cpmkTerhapus->delete();
+    $mkCpmkTerhapus = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK012']);
+    $mkCpmkTerhapus->delete();
 
     $this->actingAs($this->admin);
 
@@ -217,7 +224,8 @@ test('tab Aktif dan Terhapus memisahkan data CPMK dan menampilkan pesan kosong y
         ->assertSee('Hapus Permanen');
 
     // Jika tab terhapus kosong
-    $cpmkTerhapus->forceDelete();
+    $mkCpmkTerhapus->forceDelete();
+    $cpmkTerhapus->delete();
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
@@ -232,23 +240,23 @@ test('pemulihan CPMK ditolak jika kode_cpl tidak terdaftar pada mk_cpl (KF-TRH-0
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK991',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL99',
         'deskripsi_cpmk' => 'CPMK dengan CPL Hilang',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK991']);
+    $mkCpmk->delete();
 
     $this->actingAs($this->admin);
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
-        ->call('confirmRestore', 'CPMK991')
+        ->call('confirmRestore', $mkCpmk->id_mk_cpmk)
         ->call('restore')
         ->assertSee('CPL belum terdaftar pada MK ini. Tambahkan CPL pada Kelola Mata Kuliah.');
 
-    $cpmkFresh = Cpmk::withTrashed()->find('CPMK991');
-    expect($cpmkFresh->trashed())->toBeTrue();
+    $mkCpmkFresh = MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk);
+    expect($mkCpmkFresh->trashed())->toBeTrue();
 });
 
 test('pemulihan CPMK sukses memulihkan asesmen dan sub_cpmk dengan deleted_at sama persis dan menyisakan yang beda (KF-TRH-03)', function () {
@@ -257,68 +265,68 @@ test('pemulihan CPMK sukses memulihkan asesmen dan sub_cpmk dengan deleted_at sa
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK yang akan dipulihkan',
     ]);
-    DB::table('cpmk')->where('kode_cpmk', 'CPMK011')->update(['deleted_at' => $waktuBersama]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    DB::table('mk_cpmk')->where('id_mk_cpmk', $mkCpmk->id_mk_cpmk)->update(['deleted_at' => $waktuBersama]);
 
     $asesmen1 = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 40.0,
     ]);
     DB::table('asesmen')->where('id_asesmen', $asesmen1->id_asesmen)->update(['deleted_at' => $waktuBersama]);
 
     $subCpmk1 = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Sub-CPMK terhapus bersamaan',
     ]);
-    DB::table('sub_cpmk')->where('kode_sub_cpmk', 'Sub-CPMK0111')->update(['deleted_at' => $waktuBersama]);
+    DB::table('sub_cpmk')->where('id_sub_cpmk', $subCpmk1->id_sub_cpmk)->update(['deleted_at' => $waktuBersama]);
 
     $subCpmk2 = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Sub-CPMK terhapus lebih dulu',
     ]);
-    DB::table('sub_cpmk')->where('kode_sub_cpmk', 'Sub-CPMK0112')->update(['deleted_at' => $waktuLain]);
+    DB::table('sub_cpmk')->where('id_sub_cpmk', $subCpmk2->id_sub_cpmk)->update(['deleted_at' => $waktuLain]);
 
     $this->actingAs($this->admin);
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
-        ->call('confirmRestore', 'CPMK011')
+        ->call('confirmRestore', $mkCpmk->id_mk_cpmk)
         ->assertSee('Pulihkan CPMK CPMK011? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK.')
         ->call('restore')
         ->assertSee('CPMK011 berhasil dipulihkan beserta 1 asesmen dan 1 Sub-CPMK.');
 
-    expect(Cpmk::find('CPMK011'))->not->toBeNull()
+    expect(MkCpmk::find($mkCpmk->id_mk_cpmk))->not->toBeNull()
         ->and(Asesmen::find($asesmen1->id_asesmen))->not->toBeNull()
-        ->and(SubCpmk::find('Sub-CPMK0111'))->not->toBeNull()
-        ->and(SubCpmk::onlyTrashed()->find('Sub-CPMK0112'))->not->toBeNull();
+        ->and(SubCpmk::find($subCpmk1->id_sub_cpmk))->not->toBeNull()
+        ->and(SubCpmk::onlyTrashed()->find($subCpmk2->id_sub_cpmk))->not->toBeNull();
 });
 
 test('hapus permanen CPMK memvalidasi kode CPMK persis dan menghapus nilai_asesmen, asesmen, dan sub_cpmk (KF-TRH-04)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Terhapus',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    $mkCpmk->delete();
 
     $asesmen = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'uas',
         'bobot_persentase' => 50.0,
     ]);
     $asesmen->delete();
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator',
     ]);
     $subCpmk->delete();
@@ -346,7 +354,7 @@ test('hapus permanen CPMK memvalidasi kode CPMK persis dan menghapus nilai_asesm
     $component = Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
-        ->call('confirmForceDelete', 'CPMK011')
+        ->call('confirmForceDelete', $mkCpmk->id_mk_cpmk)
         ->assertSee('Hapus permanen CPMK CPMK011? Seluruh asesmen, Sub-CPMK, dan 1 nilai mahasiswa pada CPMK ini akan dihapus permanen dan tidak dapat dipulihkan. Ketik kode CPMK untuk melanjutkan.');
 
     // Jika ketikan kode salah
@@ -354,31 +362,32 @@ test('hapus permanen CPMK memvalidasi kode CPMK persis dan menghapus nilai_asesm
         ->call('forceDelete')
         ->assertHasErrors(['forceDeleteCode']);
 
-    expect(Cpmk::withTrashed()->find('CPMK011'))->not->toBeNull();
+    expect(MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk))->not->toBeNull();
 
     // Jika ketikan kode cocok
     $component->set('forceDeleteConfirmationCode', 'CPMK011')
         ->call('forceDelete')
         ->assertSee('Data berhasil dihapus permanen.');
 
-    expect(Cpmk::withTrashed()->find('CPMK011'))->toBeNull()
+    expect(MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk))->toBeNull()
+        ->and(Cpmk::find('CPMK011'))->toBeNull()
         ->and(Asesmen::withTrashed()->find($asesmen->id_asesmen))->toBeNull()
-        ->and(SubCpmk::withTrashed()->find('Sub-CPMK0111'))->toBeNull()
+        ->and(SubCpmk::withTrashed()->find($subCpmk->id_sub_cpmk))->toBeNull()
         ->and(NilaiAsesmen::find($nilai->id_nilai))->toBeNull();
 });
 
 test('tab Terhapus pada Sub-CPMK menyembunyikan Sub-CPMK yang CPMK induknya terhapus (KF-TRH-05)', function () {
     $cpmkIndukTerhapus = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Terhapus',
     ]);
-    $cpmkIndukTerhapus->delete();
+    $mkCpmkIndukTerhapus = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    $mkCpmkIndukTerhapus->delete();
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmkIndukTerhapus->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Sub',
     ]);
     $subCpmk->delete();
@@ -395,15 +404,15 @@ test('tab Terhapus pada Sub-CPMK menyembunyikan Sub-CPMK yang CPMK induknya terh
 test('pemulihan Sub-CPMK ditolak jika CPMK induk masih terhapus dan sukses jika CPMK induk aktif (KF-TRH-06)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Induk',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    $mkCpmk->delete();
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Sub',
     ]);
     $subCpmk->delete();
@@ -413,34 +422,34 @@ test('pemulihan Sub-CPMK ditolak jika CPMK induk masih terhapus dan sukses jika 
     // Coba pulihkan saat CPMK induk masih terhapus -> ditolak
     Livewire::test(SubCpmkIndex::class)
         ->set('selectedMk', 'SI101')
-        ->call('restore', 'Sub-CPMK0111')
+        ->call('restore', $subCpmk->id_sub_cpmk)
         ->assertSee('Sub-CPMK tidak dapat dipulihkan karena CPMK induknya masih terhapus. Pulihkan CPMK terlebih dahulu.');
 
-    expect(SubCpmk::withTrashed()->find('Sub-CPMK0111')->trashed())->toBeTrue();
+    expect(SubCpmk::withTrashed()->find($subCpmk->id_sub_cpmk)->trashed())->toBeTrue();
 
     // Pulihkan CPMK induknya terlebih dahulu
-    $cpmk->restore();
+    $mkCpmk->restore();
 
     // Pulihkan Sub-CPMK saat CPMK induk sudah aktif -> sukses tanpa dialog
     Livewire::test(SubCpmkIndex::class)
         ->set('selectedMk', 'SI101')
-        ->call('restore', 'Sub-CPMK0111')
+        ->call('restore', $subCpmk->id_sub_cpmk)
         ->assertSee('Data berhasil dipulihkan.');
 
-    expect(SubCpmk::find('Sub-CPMK0111'))->not->toBeNull();
+    expect(SubCpmk::find($subCpmk->id_sub_cpmk))->not->toBeNull();
 });
 
 test('hapus permanen Sub-CPMK dengan konfirmasi Ya/Tidak menghapus data secara permanen (KF-TRH-07)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Induk Aktif',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Terhapus',
     ]);
     $subCpmk->delete();
@@ -451,22 +460,22 @@ test('hapus permanen Sub-CPMK dengan konfirmasi Ya/Tidak menghapus data secara p
         ->set('selectedMk', 'SI101')
         ->set('selectedCpmk', 'CPMK011')
         ->set('tab', 'terhapus')
-        ->call('confirmForceDelete', 'Sub-CPMK0111')
+        ->call('confirmForceDelete', $subCpmk->id_sub_cpmk)
         ->assertSee('Hapus permanen Sub-CPMK Sub-CPMK0111? Data tidak dapat dipulihkan.')
         ->call('forceDelete')
         ->assertSee('Data berhasil dihapus permanen.');
 
-    expect(SubCpmk::withTrashed()->find('Sub-CPMK0111'))->toBeNull();
+    expect(SubCpmk::withTrashed()->find($subCpmk->id_sub_cpmk))->toBeNull();
 });
 
 test('tambah CPMK ditolak jika kodenya bentrok dengan baris soft delete (KF-TRH-08)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Sudah Dihapus',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    $mkCpmk->delete();
 
     $this->actingAs($this->admin);
 
@@ -484,21 +493,21 @@ test('tambah CPMK ditolak jika kodenya bentrok dengan baris soft delete (KF-TRH-
 test('tambah Sub-CPMK ditolak jika kodenya bentrok dengan baris soft delete (KF-TRH-08)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Induk',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Lama',
     ]);
     $subCpmk->delete();
 
     $this->actingAs($this->dosenUser);
 
-    Livewire::test(SubCpmkCreate::class, ['cpmk' => 'CPMK011'])
+    Livewire::test(SubCpmkCreate::class, ['mk_cpmk' => $mkCpmk->id_mk_cpmk])
         ->set('kode_sub_cpmk', 'Sub-CPMK0111')
         ->set('indikator', 'Indikator Baru Bentrok')
         ->call('save')
@@ -508,29 +517,30 @@ test('tambah Sub-CPMK ditolak jika kodenya bentrok dengan baris soft delete (KF-
 test('kunci kode_sub_cpmk saat Edit Sub-CPMK ditegakkan di sisi server (KF-TRH-09)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Induk',
     ]);
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Awal',
     ]);
 
     $this->actingAs($this->dosenUser);
 
     // Coba ganti kode_sub_cpmk lewat form edit
-    Livewire::test(SubCpmkEdit::class, ['subcpmk' => $subCpmk])
+    Livewire::test(SubCpmkEdit::class, ['subcpmk' => $subCpmk->id_sub_cpmk])
         ->set('kode_sub_cpmk', 'Sub-CPMK9999')
         ->set('indikator', 'Indikator Diperbarui')
         ->call('save');
 
-    $subCpmkFresh = SubCpmk::find('Sub-CPMK0111');
+    $subCpmkFresh = SubCpmk::find($subCpmk->id_sub_cpmk);
     expect($subCpmkFresh)->not->toBeNull()
+        ->and($subCpmkFresh->kode_sub_cpmk)->toBe('Sub-CPMK0111')
         ->and($subCpmkFresh->indikator)->toBe('Indikator Diperbarui')
-        ->and(SubCpmk::find('Sub-CPMK9999'))->toBeNull();
+        ->and(SubCpmk::where('kode_sub_cpmk', 'Sub-CPMK9999')->first())->toBeNull();
 });
 
 test('otorisasi server side menolak aktor yang tidak berhak pada aksi pulihkan dan hapus permanen (Aktor & Hak Akses)', function () {
@@ -541,15 +551,15 @@ test('otorisasi server side menolak aktor yang tidak berhak pada aksi pulihkan d
 
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    $mkCpmk->delete();
 
     $subCpmk = SubCpmk::create([
+        'id_mk_cpmk' => $mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator',
     ]);
     $subCpmk->delete();
@@ -570,26 +580,26 @@ test('otorisasi server side menolak aktor yang tidak berhak pada aksi pulihkan d
 test('kegagalan sistem di tengah transaksi memicu rollback penuh dan menampilkan pesan error (KF-TRH-10)', function () {
     $cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'SI101',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK Terhapus',
     ]);
-    $cpmk->delete();
+    $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
+    $mkCpmk->delete();
 
     $this->actingAs($this->admin);
 
     // Simulasikan kegagalan sistem saat restore berlangsung
-    Cpmk::restoring(function () {
+    MkCpmk::restoring(function () {
         throw new Exception('Database crash simulation');
     });
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
-        ->call('confirmRestore', 'CPMK011')
+        ->call('confirmRestore', $mkCpmk->id_mk_cpmk)
         ->call('restore')
         ->assertSee('Terjadi kesalahan. Tidak ada data yang diubah. Silakan coba lagi.');
 
-    // Verifikasi bahwa CPMK tetap terhapus (rollback penuh)
-    expect(Cpmk::withTrashed()->find('CPMK011')->trashed())->toBeTrue();
+    // Verifikasi bahwa pemetaan MK-CPMK tetap terhapus (rollback penuh)
+    expect(MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk)->trashed())->toBeTrue();
 });

@@ -10,6 +10,7 @@ use App\Models\Dosen;
 use App\Models\Kuliah;
 use App\Models\Matakuliah;
 use App\Models\MkCpl;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use App\Models\Pengguna;
 use App\Models\SubCpmk;
@@ -47,9 +48,13 @@ beforeEach(function () {
 
     $this->cpmk = Cpmk::create([
         'kode_cpmk' => 'CPMK011',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'Mampu menyusun algoritma dasar',
+    ]);
+
+    $this->mkCpmk = MkCpmk::create([
+        'kode_mk' => 'MK01',
+        'kode_cpmk' => 'CPMK011',
     ]);
 });
 
@@ -102,11 +107,14 @@ test('dosen koordinator can view index and only sees their coordinated MKs in dr
 test('dropdown cpmk only shows active CPMKs on the selected MK (KF-SUB-02)', function () {
     $cpmkSoftDeleted = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'MK01',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK yang sudah dihapus soft delete',
     ]);
-    $cpmkSoftDeleted->delete();
+    $mkCpmkSoftDeleted = MkCpmk::create([
+        'kode_mk' => 'MK01',
+        'kode_cpmk' => 'CPMK012',
+    ]);
+    $mkCpmkSoftDeleted->delete();
 
     $this->actingAs($this->userKoordinator);
 
@@ -117,14 +125,14 @@ test('dropdown cpmk only shows active CPMKs on the selected MK (KF-SUB-02)', fun
 
 test('sub-cpmk list only displays active sub-cpmk (KF-SUB-03)', function () {
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Aktif 1',
     ]);
 
     $subSoftDeleted = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator Soft Deleted',
     ]);
     $subSoftDeleted->delete();
@@ -140,13 +148,13 @@ test('sub-cpmk list only displays active sub-cpmk (KF-SUB-03)', function () {
 
 test('dosen koordinator can search sub-cpmk by code and indikator', function () {
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Mampu membuat pseudocode percabangan',
     ]);
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Mampu mengimplementasikan perulangan loop',
     ]);
 
@@ -212,13 +220,13 @@ test('create reuses permanently deleted highest code (KF-SUB-09, KF-SUB-11)', fu
     $this->actingAs($this->userKoordinator);
 
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator 1',
     ]);
     $sub2 = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator 2',
     ]);
 
@@ -239,13 +247,13 @@ test('create does not reuse soft deleted code (KF-SUB-09, KF-SUB-11)', function 
     $this->actingAs($this->userKoordinator);
 
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator 1',
     ]);
     $sub2 = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator 2',
     ]);
 
@@ -267,8 +275,8 @@ test('create rejects when sequence limit reaches 9 (KF-SUB-11)', function () {
     // Buat Sub-CPMK0111 s.d. Sub-CPMK0119
     for ($i = 1; $i <= 9; $i++) {
         SubCpmk::create([
+            'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
             'kode_sub_cpmk' => 'Sub-CPMK011'.$i,
-            'kode_cpmk' => 'CPMK011',
             'indikator' => 'Indikator '.$i,
         ]);
     }
@@ -293,10 +301,10 @@ test('dosen koordinator cannot create sub-cpmk for an MK they do not coordinate 
     MkCpl::create(['kode_mk' => 'MK88', 'kode_cpl' => 'CPL01']);
     $cpmkLain = Cpmk::create([
         'kode_cpmk' => 'CPMK012',
-        'kode_mk' => 'MK88',
         'kode_cpl' => 'CPL01',
         'deskripsi_cpmk' => 'CPMK MK Lain',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK88', 'kode_cpmk' => 'CPMK012']);
 
     $this->actingAs($this->userKoordinator);
 
@@ -305,14 +313,14 @@ test('dosen koordinator cannot create sub-cpmk for an MK they do not coordinate 
 
 test('edit form renders with locked read-only code (KF-SUB-07, KF-SUB-14)', function () {
     $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Rumusan lama yang spesifik',
     ]);
 
     $this->actingAs($this->userKoordinator);
 
-    $this->get(route('subcpmk.edit', $sub->kode_sub_cpmk))
+    $this->get(route('subcpmk.edit', $sub->id_sub_cpmk))
         ->assertOk()
         ->assertSee('Edit Indikator Sub-CPMK')
         ->assertSee('Sub-CPMK0111')
@@ -322,14 +330,14 @@ test('edit form renders with locked read-only code (KF-SUB-07, KF-SUB-14)', func
 
 test('edit validation fails when indikator is empty (KF-SUB-07)', function () {
     $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Rumusan awal',
     ]);
 
     $this->actingAs($this->userKoordinator);
 
-    Livewire::test(Edit::class, ['subcpmk' => $sub])
+    Livewire::test(Edit::class, ['subcpmk' => $sub->id_sub_cpmk])
         ->set('indikator', '')
         ->call('save')
         ->assertHasErrors(['indikator' => 'required'])
@@ -340,14 +348,14 @@ test('edit validation fails when indikator is empty (KF-SUB-07)', function () {
 
 test('edit updates indikator successfully (KF-SUB-07)', function () {
     $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Rumusan sebelum diperbarui',
     ]);
 
     $this->actingAs($this->userKoordinator);
 
-    Livewire::test(Edit::class, ['subcpmk' => $sub])
+    Livewire::test(Edit::class, ['subcpmk' => $sub->id_sub_cpmk])
         ->set('indikator', 'Rumusan setelah diperbarui secara valid')
         ->call('save')
         ->assertHasNoErrors()
@@ -358,16 +366,16 @@ test('edit updates indikator successfully (KF-SUB-07)', function () {
 });
 
 test('delete confirmation dialog shows permanent text variant when parent CPMK has no nilai (KF-SUB-08, KF-SUB-15)', function () {
-    SubCpmk::create([
+    $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator untuk dihapus',
     ]);
 
     $this->actingAs($this->userKoordinator);
 
     Livewire::test(Index::class, ['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011'])
-        ->call('confirmDelete', 'Sub-CPMK0111')
+        ->call('confirmDelete', $sub->id_sub_cpmk)
         ->assertSet('confirmingDeletion', true)
         ->assertSet('deleteHasNilai', false)
         ->assertSee('Tindakan ini menghapus Sub-CPMK secara permanen dan tidak dapat dibatalkan.');
@@ -375,53 +383,24 @@ test('delete confirmation dialog shows permanent text variant when parent CPMK h
 
 test('delete permanently removes sub-cpmk when parent CPMK has no nilai (KF-SUB-08)', function () {
     $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator untuk dihapus permanen',
     ]);
 
     $this->actingAs($this->userKoordinator);
 
     Livewire::test(Index::class, ['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011'])
-        ->call('confirmDelete', 'Sub-CPMK0111')
+        ->call('confirmDelete', $sub->id_sub_cpmk)
         ->call('delete')
         ->assertSet('confirmingDeletion', false);
 
-    expect(SubCpmk::withTrashed()->find('Sub-CPMK0111'))->toBeNull();
+    expect(SubCpmk::withTrashed()->find($sub->id_sub_cpmk))->toBeNull();
 });
 
 test('delete confirmation dialog shows soft-delete text variant when parent CPMK has nilai (KF-SUB-08, KF-SUB-15)', function () {
     $asesmen = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
-        'teknik_penilaian' => 'tugas',
-        'bobot_persentase' => 20,
-    ]);
-
-    $kuliah = Kuliah::factory()->create();
-    NilaiAsesmen::create([
-        'id_asesmen' => $asesmen->id_asesmen,
-        'id_kuliah' => $kuliah->id_kuliah,
-        'nilai_angka' => 90.0,
-    ]);
-
-    SubCpmk::create([
-        'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
-        'indikator' => 'Indikator dengan CPMK bernilai',
-    ]);
-
-    $this->actingAs($this->userKoordinator);
-
-    Livewire::test(Index::class, ['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011'])
-        ->call('confirmDelete', 'Sub-CPMK0111')
-        ->assertSet('confirmingDeletion', true)
-        ->assertSet('deleteHasNilai', true)
-        ->assertSee('Sub-CPMK tidak akan ditampilkan lagi, dan disimpan sebagai riwayat karena CPMK induknya sudah memiliki nilai.');
-});
-
-test('delete soft-deletes sub-cpmk when parent CPMK has nilai (KF-SUB-08)', function () {
-    $asesmen = Asesmen::create([
-        'kode_cpmk' => 'CPMK011',
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'teknik_penilaian' => 'tugas',
         'bobot_persentase' => 20,
     ]);
@@ -434,32 +413,61 @@ test('delete soft-deletes sub-cpmk when parent CPMK has nilai (KF-SUB-08)', func
     ]);
 
     $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Indikator dengan CPMK bernilai',
     ]);
 
     $this->actingAs($this->userKoordinator);
 
     Livewire::test(Index::class, ['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011'])
-        ->call('confirmDelete', 'Sub-CPMK0111')
+        ->call('confirmDelete', $sub->id_sub_cpmk)
+        ->assertSet('confirmingDeletion', true)
+        ->assertSet('deleteHasNilai', true)
+        ->assertSee('Sub-CPMK tidak akan ditampilkan lagi, dan disimpan sebagai riwayat karena CPMK induknya sudah memiliki nilai.');
+});
+
+test('delete soft-deletes sub-cpmk when parent CPMK has nilai (KF-SUB-08)', function () {
+    $asesmen = Asesmen::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
+        'teknik_penilaian' => 'tugas',
+        'bobot_persentase' => 20,
+    ]);
+
+    $kuliah = Kuliah::factory()->create();
+    NilaiAsesmen::create([
+        'id_asesmen' => $asesmen->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 90.0,
+    ]);
+
+    $sub = SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
+        'kode_sub_cpmk' => 'Sub-CPMK0111',
+        'indikator' => 'Indikator dengan CPMK bernilai',
+    ]);
+
+    $this->actingAs($this->userKoordinator);
+
+    Livewire::test(Index::class, ['kode_mk' => 'MK01', 'kode_cpmk' => 'CPMK011'])
+        ->call('confirmDelete', $sub->id_sub_cpmk)
         ->call('delete');
 
     // Data masih ada di database tetapi deleted_at terisi
-    expect(SubCpmk::find('Sub-CPMK0111'))->toBeNull();
-    expect(SubCpmk::withTrashed()->find('Sub-CPMK0111'))->not->toBeNull();
-    expect(SubCpmk::withTrashed()->find('Sub-CPMK0111')->deleted_at)->not->toBeNull();
+    expect(SubCpmk::find($sub->id_sub_cpmk))->toBeNull();
+    expect(SubCpmk::withTrashed()->find($sub->id_sub_cpmk))->not->toBeNull();
+    expect(SubCpmk::withTrashed()->find($sub->id_sub_cpmk)->deleted_at)->not->toBeNull();
 });
 
 test('parent CPMK deletion cascades to sub-cpmk (KF-SUB-10)', function () {
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0111',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Sub-CPMK 1',
     ]);
     SubCpmk::create([
+        'id_mk_cpmk' => $this->mkCpmk->id_mk_cpmk,
         'kode_sub_cpmk' => 'Sub-CPMK0112',
-        'kode_cpmk' => 'CPMK011',
         'indikator' => 'Sub-CPMK 2',
     ]);
 
@@ -468,11 +476,11 @@ test('parent CPMK deletion cascades to sub-cpmk (KF-SUB-10)', function () {
 
     // Hapus CPMK tanpa nilai via Livewire Cpmk\Index -> forceDelete
     Livewire::test(App\Livewire\Cpmk\Index::class)
-        ->call('confirmDelete', 'CPMK011')
+        ->call('confirmDelete', $this->mkCpmk->id_mk_cpmk)
         ->call('delete');
 
-    expect(Cpmk::withTrashed()->find('CPMK011'))->toBeNull();
-    expect(SubCpmk::withTrashed()->where('kode_cpmk', 'CPMK011')->count())->toBe(0);
+    expect(MkCpmk::withTrashed()->find($this->mkCpmk->id_mk_cpmk))->toBeNull();
+    expect(SubCpmk::withTrashed()->where('id_mk_cpmk', $this->mkCpmk->id_mk_cpmk)->count())->toBe(0);
 });
 
 test('selected MK and CPMK are preserved from query string on mount and refresh', function () {
@@ -485,10 +493,10 @@ test('selected MK and CPMK are preserved from query string on mount and refresh'
 
     $cpmk2 = Cpmk::create([
         'kode_cpmk' => 'CPMK021',
-        'kode_mk' => 'MK02',
         'deskripsi_cpmk' => 'Deskripsi CPMK 2',
         'kode_cpl' => 'CPL01',
     ]);
+    MkCpmk::create(['kode_mk' => 'MK02', 'kode_cpmk' => 'CPMK021']);
 
     $this->actingAs($this->userKoordinator);
 
@@ -502,4 +510,37 @@ test('selected MK and CPMK are preserved from query string on mount and refresh'
         ->test(Index::class)
         ->assertSet('selectedMk', 'MK02')
         ->assertSet('selectedCpmk', 'CPMK021');
+});
+
+test('two MKs sharing one CPMK maintain independent Sub-CPMK indicators and authorization', function () {
+    $dosenLainUser = Pengguna::factory()->dosen()->create();
+    $dosenLain = Dosen::factory()->create(['id_pengguna' => $dosenLainUser->id_pengguna]);
+
+    $mk2 = Matakuliah::create([
+        'kode_mk' => 'MK02',
+        'nama_mk' => 'Basis Data',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosenLain->id_dosen,
+    ]);
+    MkCpl::create(['kode_mk' => 'MK02', 'kode_cpl' => 'CPL01']);
+    $mkCpmk2 = MkCpmk::create(['kode_mk' => 'MK02', 'kode_cpmk' => 'CPMK011']);
+
+    // Koordinator MK01 menambah Sub-CPMK0111 untuk MK01
+    $this->actingAs($this->userKoordinator);
+    Livewire::test(Create::class, ['mk_cpmk' => $this->mkCpmk->id_mk_cpmk])
+        ->set('indikator', 'Indikator khusus MK01')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    // Koordinator MK02 menambah Sub-CPMK0111 untuk MK02 (independen, tidak bentrok)
+    $this->actingAs($dosenLainUser);
+    Livewire::test(Create::class, ['mk_cpmk' => $mkCpmk2->id_mk_cpmk])
+        ->set('indikator', 'Indikator khusus MK02')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(SubCpmk::where('id_mk_cpmk', $this->mkCpmk->id_mk_cpmk)->value('indikator'))
+        ->toBe('Indikator khusus MK01');
+    expect(SubCpmk::where('id_mk_cpmk', $mkCpmk2->id_mk_cpmk)->value('indikator'))
+        ->toBe('Indikator khusus MK02');
 });

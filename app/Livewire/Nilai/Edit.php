@@ -3,18 +3,21 @@
 namespace App\Livewire\Nilai;
 
 use App\Models\Asesmen;
-use App\Models\Cpmk;
 use App\Models\Dosen;
 use App\Models\Kuliah;
+use App\Models\MkCpmk;
 use App\Models\NilaiAsesmen;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Edit extends Component
 {
+    #[Locked]
     public int $kuliahId;
 
+    #[Locked]
     public string $cpmkId;
 
     /**
@@ -34,23 +37,13 @@ class Edit extends Component
 
         $dosen = $this->ensureAuthorizedDosen();
         $kuliahModel = Kuliah::with(['kelas.matakuliah', 'mahasiswa', 'nilaiAsesmens'])->findOrFail($kuliah);
+        $this->ensureKuliahEligible($kuliahModel, $dosen);
 
-        if ($kuliahModel->kelas->id_dosen !== $dosen->id_dosen) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
-
-        // MA-01: Cek total bobot MK = 100
-        $cpmkCodes = Cpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)->pluck('kode_cpmk');
-        $totalBobot = (float) Asesmen::whereIn('kode_cpmk', $cpmkCodes)->sum('bobot_persentase');
-        if (round($totalBobot, 2) !== 100.0) {
-            abort(403, 'Total bobot asesmen mata kuliah belum mencapai 100.');
-        }
-
-        $cpmkModel = Cpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)
+        $mkCpmkModel = MkCpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)
             ->where('kode_cpmk', $cpmk)
             ->firstOrFail();
 
-        $asesmens = Asesmen::where('kode_cpmk', $cpmkModel->kode_cpmk)
+        $asesmens = Asesmen::where('id_mk_cpmk', $mkCpmkModel->id_mk_cpmk)
             ->orderBy('id_asesmen')
             ->get();
 
@@ -77,6 +70,24 @@ class Edit extends Component
         return $user->dosen;
     }
 
+    protected function ensureKuliahEligible(Kuliah $kuliahModel, Dosen $dosen): void
+    {
+        if ($kuliahModel->kelas->id_dosen !== $dosen->id_dosen) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        if ($kuliahModel->status_krs !== 'submitted') {
+            abort(403, 'Peserta kelas tidak berstatus submitted.');
+        }
+
+        // MA-01: Cek total bobot MK = 100
+        $mkCpmkIds = MkCpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)->pluck('id_mk_cpmk');
+        $totalBobot = (float) Asesmen::whereIn('id_mk_cpmk', $mkCpmkIds)->sum('bobot_persentase');
+        if (round($totalBobot, 2) !== 100.0) {
+            abort(403, 'Total bobot asesmen mata kuliah belum mencapai 100.');
+        }
+    }
+
     public function cancel(): mixed
     {
         $kuliahModel = Kuliah::findOrFail($this->kuliahId);
@@ -89,14 +100,15 @@ class Edit extends Component
 
     public function save(): mixed
     {
-        $this->ensureAuthorizedDosen();
+        $dosen = $this->ensureAuthorizedDosen();
 
         $kuliahModel = Kuliah::with('kelas.matakuliah')->findOrFail($this->kuliahId);
-        $cpmkModel = Cpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)
+        $this->ensureKuliahEligible($kuliahModel, $dosen);
+        $mkCpmkModel = MkCpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)
             ->where('kode_cpmk', $this->cpmkId)
             ->firstOrFail();
 
-        $asesmens = Asesmen::where('kode_cpmk', $cpmkModel->kode_cpmk)
+        $asesmens = Asesmen::where('id_mk_cpmk', $mkCpmkModel->id_mk_cpmk)
             ->orderBy('id_asesmen')
             ->get();
 
@@ -158,17 +170,18 @@ class Edit extends Component
     public function render(): View
     {
         $kuliahModel = Kuliah::with(['kelas.matakuliah', 'mahasiswa'])->findOrFail($this->kuliahId);
-        $cpmkModel = Cpmk::where('kode_mk', $kuliahModel->kelas->kode_mk)
+        $mkCpmkModel = MkCpmk::with('cpmk')
+            ->where('kode_mk', $kuliahModel->kelas->kode_mk)
             ->where('kode_cpmk', $this->cpmkId)
             ->firstOrFail();
 
-        $asesmens = Asesmen::where('kode_cpmk', $cpmkModel->kode_cpmk)
+        $asesmens = Asesmen::where('id_mk_cpmk', $mkCpmkModel->id_mk_cpmk)
             ->orderBy('id_asesmen')
             ->get();
 
         return view('livewire.nilai.edit', [
             'kuliah' => $kuliahModel,
-            'cpmk' => $cpmkModel,
+            'cpmk' => $mkCpmkModel->cpmk,
             'asesmens' => $asesmens,
         ])->layout('layouts.app', ['title' => 'Edit Nilai Mahasiswa']);
     }

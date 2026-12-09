@@ -96,7 +96,7 @@ class Edit extends Component
 
         foreach ($removedCpls as $removedKodeCpl) {
             if ($mk->isCplDipakaiCpmk($removedKodeCpl)) {
-                $this->addError('selected_cpl', 'CPL tidak dapat dicabut karena masih dipakai CPMK pada MK ini.');
+                $this->addError('selected_cpl', 'CPL tidak dapat dicabut karena masih digunakan oleh CPMK aktif pada MK ini.');
 
                 return null;
             }

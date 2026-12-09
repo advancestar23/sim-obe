@@ -1,7 +1,7 @@
 <div>
     {{-- Tautan Kembali (KF-SUB-13) --}}
     <div class="mb-3">
-        <a href="{{ route('subcpmk.index', ['kode_mk' => $cpmk->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]) }}" class="text-secondary text-decoration-none small">
+        <a href="{{ route('subcpmk.index', ['kode_mk' => $mkCpmk->kode_mk, 'kode_cpmk' => $mkCpmk->kode_cpmk]) }}" class="text-secondary text-decoration-none small">
             &larr; Kembali ke Daftar Sub-CPMK
         </a>
     </div>
@@ -21,10 +21,10 @@
             <h6 class="fw-bold text-dark mb-0">Formulir Spesifikasi Indikator</h6>
             <div class="ms-auto text-end d-flex flex-wrap justify-content-end align-items-center gap-2">
                 <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
-                    Mata Kuliah: {{ $cpmk->matakuliah?->kode_mk }} - {{ $cpmk->matakuliah?->nama_mk }}
+                    Mata Kuliah: {{ $mkCpmk->matakuliah?->kode_mk }} - {{ $mkCpmk->matakuliah?->nama_mk }}
                 </span>
                 <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
-                    CPMK: {{ $cpmk->kode_cpmk }}
+                    CPMK: {{ $mkCpmk->kode_cpmk }}
                 </span>
             </div>
         </div>
@@ -44,12 +44,12 @@
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                     <div class="form-text text-muted">
-                        Kode Sub-CPMK akan digenerate otomatis oleh sistem saat disimpan (format: Sub-CPMK{{ preg_replace('/^CPMK/i', '', $cpmk->kode_cpmk) }}N).
+                        Kode Sub-CPMK akan digenerate otomatis oleh sistem saat disimpan (format: Sub-CPMK{{ preg_replace('/^CPMK/i', '', $mkCpmk->kode_cpmk) }}N).
                     </div>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                    <a href="{{ route('subcpmk.index', ['kode_mk' => $cpmk->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]) }}"
+                    <a href="{{ route('subcpmk.index', ['kode_mk' => $mkCpmk->kode_mk, 'kode_cpmk' => $mkCpmk->kode_cpmk]) }}"
                        class="btn btn-light border px-4">
                         Batal
                     </a>
