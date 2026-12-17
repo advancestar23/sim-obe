@@ -135,6 +135,12 @@
                                         <p>Kelola Kelas</p>
                                     </a>
                                 </li>
+                                <li class="nav-item">
+                                    <a href="{{ route('capaian-angkatan.index') }}" class="nav-link {{ request()->routeIs('capaian-angkatan.*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-bar-chart-line"></i>
+                                        <p>Lihat Capaian Angkatan</p>
+                                    </a>
+                                </li>
                             @endif
 
                             {{-- Menu Dosen Koordinator & Pengampu --}}

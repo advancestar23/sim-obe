@@ -292,7 +292,7 @@
 
                         @if ($deleteHasNilai)
                             <p class="text-muted small mb-3">
-                                CPMK ini memiliki asesmen yang sudah bernilai. Menghapusnya akan menghilangkan CPMK dari capaian mahasiswa, sedangkan nilainya tetap tersimpan. Lanjutkan?
+                                CPMK ini memiliki asesmen yang sudah bernilai. CPMK akan dipindahkan ke tab Terhapus dan bobotnya tidak dihitung dalam total bobot MK, tetapi nilainya tetap dihitung di rapor mahasiswa. Lanjutkan?
                             </p>
                         @else
                             <p class="text-muted small mb-3">
@@ -345,7 +345,7 @@
                         <h5 class="modal-title fw-bold text-dark mb-2">Konfirmasi Pulihkan CPMK</h5>
 
                         <p class="text-muted small mb-4">
-                            Pulihkan CPMK {{ $restoreKodeCpmk }}? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK.
+                            Pulihkan CPMK {{ $restoreKodeCpmk }}? CPMK dan asesmennya akan kembali aktif dan dihitung dalam total bobot MK.
                         </p>
 
                         <div class="d-flex justify-content-center gap-2">

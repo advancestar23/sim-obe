@@ -298,7 +298,7 @@ test('pemulihan CPMK sukses memulihkan asesmen dan sub_cpmk dengan deleted_at sa
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
         ->call('confirmRestore', $mkCpmk->id_mk_cpmk)
-        ->assertSee('Pulihkan CPMK CPMK011? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK.')
+        ->assertSee('Pulihkan CPMK CPMK011? CPMK dan asesmennya akan kembali aktif dan dihitung dalam total bobot MK.')
         ->call('restore')
         ->assertSee('CPMK011 berhasil dipulihkan beserta 1 asesmen dan 1 Sub-CPMK.');
 

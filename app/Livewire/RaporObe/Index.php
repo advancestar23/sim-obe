@@ -12,6 +12,8 @@ use Livewire\Component;
 
 class Index extends Component
 {
+    public string $selectedCpl = '';
+
     public function mount(): void
     {
         $this->ensureAuthorizedMahasiswa();
@@ -30,6 +32,10 @@ class Index extends Component
             'gabunganRows' => $rapor['gabungan_rows'],
             'hasProvisional' => $rapor['has_provisional'],
             'radarData' => $rapor['radar_data'],
+            'cpmkCplOptions' => $rapor['cpmk_cpl_options'],
+            'cpmkRows' => $rapor['cpmk_rows'],
+            'hasCpmkProvisional' => $rapor['has_cpmk_provisional'],
+            'cpmkRadarData' => $rapor['cpmk_radar_data'],
         ])->layout('layouts.app', ['title' => 'Rapor OBE']);
     }
 
@@ -58,7 +64,11 @@ class Index extends Component
      *     matrix_rows: array,
      *     gabungan_rows: array,
      *     has_provisional: bool,
-     *     radar_data: ?array
+     *     radar_data: ?array,
+     *     cpmk_cpl_options: Collection,
+     *     cpmk_rows: array,
+     *     has_cpmk_provisional: bool,
+     *     cpmk_radar_data: ?array
      * }
      */
     protected function hitungRapor(Mahasiswa $mahasiswa): array
@@ -76,6 +86,10 @@ class Index extends Component
                 'gabungan_rows' => [],
                 'has_provisional' => false,
                 'radar_data' => null,
+                'cpmk_cpl_options' => collect(),
+                'cpmk_rows' => [],
+                'has_cpmk_provisional' => false,
+                'cpmk_radar_data' => null,
             ];
         }
 
@@ -96,6 +110,10 @@ class Index extends Component
                 'gabungan_rows' => [],
                 'has_provisional' => false,
                 'radar_data' => null,
+                'cpmk_cpl_options' => collect(),
+                'cpmk_rows' => [],
+                'has_cpmk_provisional' => false,
+                'cpmk_radar_data' => null,
             ];
         }
 
@@ -126,9 +144,10 @@ class Index extends Component
             ->whereIn('kode_mk', $kodeMks)
             ->get();
 
-        // 5. Hitung capaian per MK x CPL dan kumpulkan CPL yang memiliki capaian
+        // 5. Hitung capaian per MK x CPL dan kumpulkan CPL serta CPMK yang memiliki capaian
         // Struktur data akumulator CPL Gabungan: [kode_cpl => ['total_skor' => float, 'total_bobot' => float, 'is_provisional' => bool, 'cpl' => Cpl]]
         $cplAccumulator = [];
+        $cpmkAccumulator = [];
         $rawMatrix = [];
         $hasGlobalProvisional = false;
 
@@ -160,6 +179,18 @@ class Index extends Component
                 $unassessedCount = 0;
 
                 foreach ($mkCpmkList as $mkCpmk) {
+                    $kodeCpmk = $mkCpmk->kode_cpmk;
+                    if (! isset($cpmkAccumulator[$kodeCpmk])) {
+                        $cpmkAccumulator[$kodeCpmk] = [
+                            'kode_cpmk' => $kodeCpmk,
+                            'deskripsi_cpmk' => $mkCpmk->cpmk->deskripsi_cpmk,
+                            'kode_cpl' => $kodeCpl,
+                            'total_skor' => 0.0,
+                            'total_bobot' => 0.0,
+                            'unassessed_count' => 0,
+                        ];
+                    }
+
                     foreach ($mkCpmk->asesmens as $asesmen) {
                         $idAsesmen = $asesmen->id_asesmen;
                         $nilai = $nilaiByAsesmen->get($idAsesmen);
@@ -169,10 +200,14 @@ class Index extends Component
                             $skor = ((float) $nilai->nilai_angka) * $bobot / 100.0;
                             $skorObtained += $skor;
                             $bobotDinilai += $bobot;
-                        } else {
-                            // Asesmen belum dinilai: jangan dihitung ke skor dan skor maksimal (KF-RPR-06)
-                            // Hitung jumlahnya per sel (MK x CPL) (Arahan 3)
+
+                            $cpmkAccumulator[$kodeCpmk]['total_skor'] += $skor;
+                            $cpmkAccumulator[$kodeCpmk]['total_bobot'] += $bobot;
+                        } elseif (! $asesmen->trashed()) {
+                            // Asesmen aktif belum dinilai: jangan dihitung ke skor dan skor maksimal (KF-RPR-06)
+                            // Hitung jumlahnya per sel (MK x CPL) (Arahan 3); asesmen soft delete tanpa nilai diabaikan (KF-PRB-01)
                             $unassessedCount++;
+                            $cpmkAccumulator[$kodeCpmk]['unassessed_count']++;
                         }
                     }
                 }
@@ -188,10 +223,11 @@ class Index extends Component
                 if ($bobotDinilai > 0) {
                     $capaian = ($skorObtained / $bobotDinilai) * 100.0;
                     $isProvisional = ($unassessedCount > 0);
+                    $formattedCell = $this->formatCapaianSkorBobot($skorObtained, $bobotDinilai, $capaian);
 
                     $rowCells[$kodeCpl] = [
                         'has_cpmk' => true,
-                        'value' => number_format($capaian, 1, ',', '').'%',
+                        'value' => $formattedCell['text'],
                         'numeric_value' => $capaian,
                         'is_provisional' => $isProvisional,
                     ];
@@ -267,7 +303,8 @@ class Index extends Component
 
             if ($data['total_bobot'] > 0) {
                 $capaianGabungan = ($data['total_skor'] / $data['total_bobot']) * 100.0;
-                $formatted = number_format($capaianGabungan, 1, ',', '').'%';
+                $formattedGabungan = $this->formatCapaianSkorBobot($data['total_skor'], $data['total_bobot'], $capaianGabungan);
+                $formattedRadar = number_format($capaianGabungan, 1, ',', '').'%';
 
                 // Arahan 5: Sel Capaian CPL Gabungan diberi penanda bila jumlah asesmen belum dinilai pada kolom CPL itu > 0 DAN skor maksimal kolom > 0.
                 $isProvisional = ($data['unassessed_count'] > 0);
@@ -277,7 +314,7 @@ class Index extends Component
                 }
 
                 $gabunganRows[$kodeCpl] = [
-                    'value' => $formatted,
+                    'value' => $formattedGabungan['text'],
                     'numeric_value' => $capaianGabungan,
                     'is_provisional' => $isProvisional,
                 ];
@@ -285,7 +322,7 @@ class Index extends Component
                 $radarCplValues[] = [
                     'kode_cpl' => $kodeCpl,
                     'capaian' => $capaianGabungan,
-                    'formatted' => $formatted,
+                    'formatted' => $formattedRadar,
                 ];
             } else {
                 $gabunganRows[$kodeCpl] = [
@@ -296,8 +333,60 @@ class Index extends Component
             }
         }
 
-        // 9. Siapkan data grafik radar Native SVG (KF-RPR-10)
+        // 9. Siapkan data grafik radar Native SVG CPL (KF-RPR-10)
         $radarData = $this->generateRadarChartData($radarCplValues);
+
+        // 10. Susun capaian CPMK gabungan lintas MK, filter CPL, dan data radar CPMK
+        $allActiveCpmks = collect($cpmkAccumulator)
+            ->filter(fn (array $item): bool => $item['total_bobot'] > 0)
+            ->sortBy(fn (array $item): string => $this->naturalCodeSortKey($item['kode_cpmk']))
+            ->values();
+
+        $cpmkCplOptions = $allActiveCpmks
+            ->pluck('kode_cpl')
+            ->unique()
+            ->sortBy(fn (string $kode): string => $this->naturalCodeSortKey($kode))
+            ->values();
+
+        if ($this->selectedCpl !== '' && ! $cpmkCplOptions->contains($this->selectedCpl)) {
+            $this->selectedCpl = '';
+        }
+
+        $filteredCpmks = $this->selectedCpl !== ''
+            ? $allActiveCpmks->where('kode_cpl', $this->selectedCpl)->values()
+            : $allActiveCpmks;
+
+        $cpmkRows = [];
+        $radarCpmkValues = [];
+        $hasCpmkProvisional = false;
+
+        foreach ($filteredCpmks as $item) {
+            $capaian = ($item['total_skor'] / $item['total_bobot']) * 100.0;
+            $isProvisional = ($item['unassessed_count'] > 0);
+            if ($isProvisional) {
+                $hasCpmkProvisional = true;
+            }
+
+            $formattedCpmk = $this->formatCapaianSkorBobot($item['total_skor'], $item['total_bobot'], $capaian);
+
+            $cpmkRows[] = [
+                'kode_cpmk' => $item['kode_cpmk'],
+                'deskripsi_cpmk' => $item['deskripsi_cpmk'],
+                'kode_cpl' => $item['kode_cpl'],
+                'capaian_text' => $formattedCpmk['text'],
+                'persen_text' => $formattedCpmk['persen'],
+                'numeric_value' => $capaian,
+                'is_provisional' => $isProvisional,
+            ];
+
+            $radarCpmkValues[] = [
+                'kode_cpl' => $item['kode_cpmk'],
+                'capaian' => $capaian,
+                'formatted' => $formattedCpmk['persen'],
+            ];
+        }
+
+        $cpmkRadarData = $this->generateRadarChartData($radarCpmkValues);
 
         return [
             'has_nilai' => true,
@@ -306,7 +395,49 @@ class Index extends Component
             'gabungan_rows' => $gabunganRows,
             'has_provisional' => $hasGlobalProvisional,
             'radar_data' => $radarData,
+            'cpmk_cpl_options' => $cpmkCplOptions,
+            'cpmk_rows' => $cpmkRows,
+            'has_cpmk_provisional' => $hasCpmkProvisional,
+            'cpmk_radar_data' => $cpmkRadarData,
         ];
+    }
+
+    protected function naturalCodeSortKey(string $kode): string
+    {
+        if (preg_match('/^([A-Za-z]+)(\d+)$/', $kode, $matches)) {
+            return sprintf('%s%05d', $matches[1], (int) $matches[2]);
+        }
+
+        return $kode;
+    }
+
+    /**
+     * Memformat nilai capaian menjadi "skor / bobot (persen%)" tanpa nol di belakang koma yang tidak perlu.
+     *
+     * @return array{text: string, persen: string}
+     */
+    protected function formatCapaianSkorBobot(float $skor, float $bobot, float $capaian): array
+    {
+        $skorStr = $this->formatAngkaRingkas($skor, 2);
+        $bobotStr = $this->formatAngkaRingkas($bobot, 2);
+        $persenStr = $this->formatAngkaRingkas($capaian, 1).'%';
+
+        return [
+            'text' => "{$skorStr} / {$bobotStr} ({$persenStr})",
+            'persen' => $persenStr,
+        ];
+    }
+
+    protected function formatAngkaRingkas(float $angka, int $maxDecimals): string
+    {
+        $formatted = number_format($angka, $maxDecimals, ',', '');
+
+        if (str_contains($formatted, ',')) {
+            $formatted = rtrim($formatted, '0');
+            $formatted = rtrim($formatted, ',');
+        }
+
+        return $formatted;
     }
 
     /**

@@ -55,7 +55,7 @@ Invarian yang sudah berlaku dan dipakai di sini:
   2. Jika lolos, dalam satu transaksi: set `deleted_at = null` pada CPMK, dan pada asesmen serta Sub-CPMK anaknya yang `deleted_at`-nya **sama persis** dengan `deleted_at` CPMK. Anak dengan `deleted_at` berbeda tetap terhapus. [Revisi - 9 butir 6]
   3. Total bobot MK boleh melebihi 100 setelah pemulihan. Penanda "belum lengkap" di Kelola CPMK berlaku seperti biasa (total bobot MK < 100) [Revisi - 9 butir 7, Revisi - 2 butir 5, 16].
 - Dampak otomatis (turunan dari [Revisi - 2 butir 8]): `nilai_asesmen` tidak pernah dihapus saat soft delete, sehingga nilai kembali masuk rapor dan total bobot MK setelah pemulihan. Tidak ada langkah tambahan.
-- Dialog Ya/Tidak sebelum memulihkan CPMK [final]: "Pulihkan CPMK [kode]? Asesmen dan nilainya akan kembali masuk ke rapor dan total bobot MK."
+- Dialog Ya/Tidak sebelum memulihkan CPMK [KF-PRB-04]: "Pulihkan CPMK [kode]? CPMK dan asesmennya akan kembali aktif dan dihitung dalam total bobot MK."
 - Pesan sukses [P4 a, opsi 2, final]: "CPMK [kode] berhasil dipulihkan beserta [x] asesmen dan [y] Sub-CPMK." x = jumlah asesmen yang ikut dipulihkan, y = jumlah Sub-CPMK yang ikut dipulihkan.
 - **Kriteria penerimaan:**
   - Given CPMK terhapus dengan `kode_cpl` tidak ada di `mk_cpl`, When Pulihkan, Then ditolak dengan pesan di atas dan `deleted_at` tidak berubah.

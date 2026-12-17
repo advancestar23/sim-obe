@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Auth\Login;
+use App\Livewire\CapaianAngkatan\Index as CapaianAngkatanIndex;
 use App\Livewire\Cpl\Create as CplCreate;
 use App\Livewire\Cpl\Edit as CplEdit;
 use App\Livewire\Cpl\Index as CplIndex;
@@ -84,6 +85,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/', KelasIndex::class)->name('index');
         Route::get('/tambah', KelasCreate::class)->name('create');
         Route::get('/{id}/edit', KelasEdit::class)->name('edit');
+    });
+
+    Route::middleware('role:admin')->prefix('capaian-angkatan')->name('capaian-angkatan.')->group(function () {
+        Route::get('/', CapaianAngkatanIndex::class)->name('index');
     });
 
     Route::middleware('role:dosen')->prefix('dosen')->group(function () {

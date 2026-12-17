@@ -717,7 +717,7 @@ test('deleting assessed CPMK soft deletes CPMK and assessments (KF-CPMK-12)', fu
 
     Livewire::test(Index::class, ['selectedMk' => 'MK01'])
         ->call('confirmDelete', $mkCpmk->id_mk_cpmk)
-        ->assertSee('CPMK ini memiliki asesmen yang sudah bernilai. Menghapusnya akan menghilangkan CPMK dari capaian mahasiswa, sedangkan nilainya tetap tersimpan. Lanjutkan?')
+        ->assertSee('CPMK ini memiliki asesmen yang sudah bernilai. CPMK akan dipindahkan ke tab Terhapus dan bobotnya tidak dihitung dalam total bobot MK, tetapi nilainya tetap dihitung di rapor mahasiswa. Lanjutkan?')
         ->call('delete');
 
     // Aktif tidak ada, tapi trashed ada (soft delete)

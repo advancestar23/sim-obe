@@ -327,3 +327,288 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Tanda Capaian Sementara dan Teks Dialog CPMK (KF-PRB-01 s.d. 04)
+
+Tanggal: 14 Desember 2026  
+Topik: Pengabaian Asesmen Soft-Delete Tanpa Nilai pada Tanda Capaian Sementara Rapor OBE, Pembaruan Teks Dialog Hapus/Pulihkan CPMK, serta Penyesuaian Tes dan Dokumen PRD (Branch `revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Pengecualian Asesmen Soft-Delete Tanpa Nilai pada Perhitungan Penanda Sementara (`App\Livewire\RaporObe\Index`):**
+   - Pada `app/Livewire/RaporObe/Index.php` method `hitungRapor()`, cabang `else` pada loop `$mkCpmk->asesmens` diubah menjadi `} elseif (! $asesmen->trashed()) {` sehingga asesmen yang sudah di-soft delete **dan** tidak memiliki `nilai_asesmen` pada kuliah yang dihitung tidak lagi menaikkan `$unassessedCount` dan tidak memicu tanda capaian sementara (`*`) maupun keterangan `"Capaian sementara: masih ada asesmen yang belum dinilai"` (KF-PRB-01).
+   - Query `withTrashed()` serta rumus capaian (termasuk perhitungan asesmen soft delete yang memiliki nilai dan asesmen aktif yang belum dinilai) tidak diubah (KF-PRB-02).
+
+2. **Pembaruan Teks Dialog Hapus & Pulihkan CPMK (`resources/views/livewire/cpmk/index.blade.php`):**
+   - Dialog hapus CPMK yang sudah bernilai (KF-PRB-03) diperbarui menjadi:  
+     `"CPMK ini memiliki asesmen yang sudah bernilai. CPMK akan dipindahkan ke tab Terhapus dan bobotnya tidak dihitung dalam total bobot MK, tetapi nilainya tetap dihitung di rapor mahasiswa. Lanjutkan?"`
+   - Dialog pulihkan CPMK (KF-PRB-04) diperbarui menjadi:  
+     `"Pulihkan CPMK {{ $restoreKodeCpmk }}? CPMK dan asesmennya akan kembali aktif dan dihitung dalam total bobot MK."`
+
+3. **Pembaruan & Penambahan Feature Tests:**
+   - `tests/Feature/RaporObeTest.php`: Menambahkan skenario tes `"asesmen soft delete tanpa nilai tidak membuat capaian sementara"` dengan struktur `MkCpmk` pada branch `revisi-dosen2` (satu MK, satu CPL, CPMK lama + asesmen lalu di-soft delete, CPMK baru + asesmen bernilai 80, mengharapkan tampil `"80,0%"` dan tidak tampil `"Capaian sementara"`). Tes dipastikan gagal terlebih dahulu sebelum perubahan `Index.php`, lalu lulus setelah perbaikan diterapkan.
+   - `tests/Feature/CpmkTest.php`: Memperbarui assertion teks dialog hapus CPMK bernilai sesuai KF-PRB-03.
+   - `tests/Feature/PemulihanDataTerhapusTest.php`: Memperbarui assertion teks dialog pulihkan CPMK sesuai KF-PRB-04.
+
+4. **Penyesuaian Tiga Dokumen PRD:**
+   - `docs/fitur/11-rapor-obe.md`: Menambahkan pengecualian KF-PRB-01 pada `KF-RPR-15`.
+   - `docs/fitur/06-kelola-cpmk.md`: Menghapus pernyataan bahwa CPMK keluar dari rapor pada `KF-CPMK-12` dan mengganti teks dialog hapus CPMK bernilai di bagian 6.
+   - `docs/fitur/PRD-parsial-pemulihan-data-terhapus.md`: Mengganti teks dialog pulihkan CPMK pada `KF-TRH-03`.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Penyesuaian Spesifikasi PRD (`master` commit `9c61913`) terhadap Struktur `mk_cpmk` di Branch `revisi-dosen2`
+- **Masalah & Gejala:**
+  Petunjuk pada PRD disusun berdasarkan `master` (`9c61913`) sebelum implementasi tabel pivot `mk_cpmk`, sedangkan branch aktif `revisi-dosen2` (commit `cb9ebf8`, posisi sama dengan `feat/cpmk-multi-mk`) sudah memakai relasi many-to-many melalui `App\Models\MkCpmk`.
+- **Penyebab (Root Cause):**
+  Pada `revisi-dosen2`, `App\Livewire\RaporObe\Index::hitungRapor()` mengambil `MkCpmk::withTrashed()` dan relasi `asesmens` melalui `id_mk_cpmk`, serta `Asesmen` pada tes memakai `id_mk_cpmk` alih-alih `kode_cpmk`.
+- **Solusi & Implementasi:**
+  Mencocokkan struktur terlebih dahulu bersama pengguna: cabang `} else {` pada loop `$mkCpmk->asesmens` di `app/Livewire/RaporObe/Index.php` tetap ekuivalen sehingga langsung diubah ke `} elseif (! $asesmen->trashed()) {`, sementara tes baru di `tests/Feature/RaporObeTest.php` disusun mengikuti struktur `Cpmk` + `MkCpmk` + `Asesmen` (`id_mk_cpmk`) milik `revisi-dosen2`.
+
+### Kendala 2: Verifikasi Kegagalan Awal Sebelum Perbaikan Logika Rapor OBE
+- **Masalah & Gejala:**
+  Sebelum `app/Livewire/RaporObe/Index.php` diubah, tes baru `"asesmen soft delete tanpa nilai tidak membuat capaian sementara"` gagal dengan error assertion bahwa output HTML masih memuat teks `"Capaian sementara"`.
+- **Penyebab (Root Cause):**
+  Cabang `else` sebelumnya menaikkan `$unassessedCount++` untuk semua asesmen tanpa nilai, termasuk asesmen yang berstatus soft delete (`deleted_at` tidak null).
+- **Solusi & Implementasi:**
+  Mengganti `else` menjadi `elseif (! $asesmen->trashed())`, lalu menjalankan ulang tes pada database testing `sim_obe_testing` hingga lulus.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Verifikasi Pra-Perubahan A (`RaporObeTest` filter tes baru):** `1 failed, 2 assertions` (gagal pada `assertDontSee('Capaian sementara')` sesuai harapan).
+- **Pengujian Terkait Setelah Perubahan (`php artisan test tests/Feature/RaporObeTest.php tests/Feature/CpmkTest.php tests/Feature/PemulihanDataTerhapusTest.php` pada `sim_obe_testing`):** **59 passed, 266 assertions** (0 failed).
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/RaporObe/Index.php`
+- `resources/views/livewire/cpmk/index.blade.php`
+- `tests/Feature/RaporObeTest.php`
+- `tests/Feature/CpmkTest.php`
+- `tests/Feature/PemulihanDataTerhapusTest.php`
+- `docs/fitur/11-rapor-obe.md`
+- `docs/fitur/06-kelola-cpmk.md`
+- `docs/fitur/PRD-parsial-pemulihan-data-terhapus.md`
+- `docs/note 3.md`
+
+### File Baru (*New Files*):
+- Tidak ada (tidak ada migration baru).
+
+### File yang Tidak Diubah:
+- Seluruh file migration (`database/migrations/`), model (`app/Models/`), komponen Livewire dan view selain yang tercantum di atas, file tes lainnya, `.env`, serta dokumen lainnya di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Fitur Lihat Capaian Angkatan (`docs/fitur/prd-lihat-capaian-angkatan.md`)
+
+Tanggal: 14 Desember 2026  
+Topik: Implementasi Halaman Admin Lihat Capaian Angkatan (Tab CPL & CPMK, Konfigurasi Batas Lulus `config/obe.php`, Grafik Radar SVG, dan Feature Tests)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Verifikasi Prasyarat & Skema Database:**
+   - Memastikan branch `feat/cpmk-multi-mk` sudah tergabung di branch `revisi-dosen2` (commit `cb9ebf8`) dan PRD Parsial *"Tanda Capaian Sementara dan Teks Dialog CPMK"* sudah selesai dikerjakan.
+   - Mencocokkan seluruh tabel dan kolom di bagian 6 PRD (`mahasiswa`, `kuliah`, `kelas`, `mk_cpmk`, `cpmk`, `cpl`, `asesmen`, `nilai_asesmen`) dengan file migration tanpa menambah migration baru.
+
+2. **Konfigurasi Batas Lulus (`config/obe.php`):**
+   - Membuat file `config/obe.php` dengan `'batas_lulus_cpl' => null` dan `'batas_lulus_cpmk' => null` sesuai aturan bagian 4.3 dan default bagian 10.
+
+3. **Rute & Menu Navigasi Admin:**
+   - Menambahkan rute `/capaian-angkatan` (`capaian-angkatan.index`) dengan middleware `role:admin` pada `routes/web.php`.
+   - Menambahkan item menu `"Lihat Capaian Angkatan"` pada bagian Menu Admin di `resources/views/layouts/app.blade.php`.
+
+4. **Komponen Livewire & View (`App\Livewire\CapaianAngkatan\Index` & `resources/views/livewire/capaian-angkatan/index.blade.php`):**
+   - Otorisasi Admin diperiksa di `mount()`, `setTab()`, dan `render()` (403 untuk Dosen/Mahasiswa).
+   - Pilihan angkatan diturunkan dari 2 digit awal `mahasiswa.nim` yang ada di database (default angkatan terbaru), dipertahankan saat berpindah antara tab `CPL` dan `CPMK` (`KF-CPA-02`, `KF-CPA-03`), termasuk mahasiswa dengan akun nonaktif.
+   - Pengambilan data dilakukan secara massal dalam 4 query tetap tanpa query berulang per mahasiswa, menerapkan aturan perhitungan Rapor OBE (MK mengulang ambil `id_kuliah` terbesar bernilai, CPMK/asesmen soft delete bernilai ikut dihitung, asesmen soft delete tanpa nilai diabaikan).
+   - Tab `CPMK` menggabungkan satu baris per `kode_cpmk` lintas MK dan menyediakan filter CPL (default `"Semua CPL"`) yang berlaku untuk grafik radar maupun tabel (`KF-CPA-05`, `KF-CPA-06`).
+   - Grafik radar SVG ditampilkan di atas tabel jika batas lulus tidak kosong dan minimal 3 baris memiliki persentase, lengkap dengan teks cara membaca CPL/CPMK; jika tidak memenuhi, tampil pesan `"Grafik tampil jika minimal 3 data memiliki persentase"` dan kolom `Lulus` serta `Persentase` menampilkan `"-"` saat batas lulus kosong (`KF-CPA-07` s.d. `KF-CPA-10`).
+
+5. **Feature Tests (`tests/Feature/CapaianAngkatanTest.php`):**
+   - Menguji otorisasi role dan visibilitas menu, pilihan angkatan & perpindahan tab, batas lulus kosong, contoh verifikasi bagian 4.4 (batas uji 60 → Bernilai `3`, Sementara `1`, Dihitung `2`, Lulus `1`, Persentase `50,0%`), batas lulus tepat sama (`>=`), aturan MK mengulang dan soft delete, tab CPMK lintas MK + filter CPL + radar >= 3 vs < 3, serta kestabilan jumlah query tanpa N+1.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Kegagalan 1 Tes Lama pada `NilaiTest` Saat Eksekusi Full Suite Berurutan
+- **Masalah & Gejala:**
+  Saat menjalankan `php artisan test` untuk seluruh suite (271 tes), 270 tes lulus namun 1 tes lama gagal: `NilaiTest` (`kelas dengan total bobot asesmen mk kurang dari 100 tersembunyi dan memicu peringatan kn-16`) pada baris 199 dengan pesan `does not contain "<option value="50">"`.
+- **Penyebab (Root Cause):**
+  Pada MySQL dengan `RefreshDatabase` berbasis transaksi, nilai `AUTO_INCREMENT` `kelas.id_kelas` terus bertambah sepanjang eksekusi suite dan kebetulan mencapai angka `50` pada tes tersebut. Assertion lama `assertDontSeeHtml('<option value="'.$this->kelasHidden->id_kelas.'">')` bentrok dengan `<option value="50">50</option>` milik dropdown `perPage` (`Show 10/25/50/100 entries`) di halaman yang sama. Saat dijalankan terpisah (`php artisan test tests/Feature/NilaiTest.php --filter=...`), tes tersebut lulus (`1 passed, 5 assertions`).
+- **Solusi & Implementasi:**
+  Tidak mengubah `tests/Feature/NilaiTest.php` karena berada di luar cakupan PRD ini; temuan dicatat apa adanya untuk pengguna.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Fitur Baru (`php artisan test tests/Feature/CapaianAngkatanTest.php` pada `sim_obe_testing`):** **8 passed, 71 assertions** (0 failed).
+- **Pengujian Full Suite (`php artisan test` pada `sim_obe_testing`):** **270 passed, 1 failed** (1273 assertions; kegagalan hanya pada `NilaiTest` baris 199 karena `id_kelas = 50` bentrok dengan opsi `perPage` `50`, yang lulus saat dijalankan terisolasi: `1 passed, 5 assertions`).
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `config/obe.php`
+- `app/Livewire/CapaianAngkatan/Index.php`
+- `resources/views/livewire/capaian-angkatan/index.blade.php`
+- `tests/Feature/CapaianAngkatanTest.php`
+
+### File yang Diubah (*Modified Files*):
+- `routes/web.php`
+- `resources/views/layouts/app.blade.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- Seluruh file migration (`database/migrations/`), model (`app/Models/`), fitur `RaporObe`, `Nilai`, `Cpmk`, serta file PRD/dokumen spesifikasi lainnya di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penambahan Bagian Capaian CPMK pada Rapor OBE Mahasiswa
+
+Tanggal: 14 Desember 2026  
+Topik: Penambahan Kartu "Capaian CPMK", Grafik Radar SVG CPMK, Filter per CPL, dan Feature Tests pada Halaman Rapor OBE Mahasiswa (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Perhitungan Capaian CPMK pada `App\Livewire\RaporObe\Index` (`app/Livewire/RaporObe/Index.php`):**
+   - Menambahkan properti `$selectedCpl` untuk filter CPL bagian CPMK (`"Semua CPL"` sebagai default).
+   - Menambahkan akumulasi skor diperoleh, bobot dinilai, dan jumlah asesmen aktif belum dinilai per `kode_cpmk` (gabungan lintas MK pada struktur `mk_cpmk`) di dalam `hitungRapor()` tanpa mengubah rumus capaian CPL yang sudah ada.
+   - Menerapkan aturan hitung yang sama: nilai dari CPMK/asesmen yang di-soft delete tetap dihitung, asesmen terhapus tanpa nilai diabaikan (`! $asesmen->trashed()`), dan asesmen aktif tanpa nilai memicu tanda sementara (`*`).
+   - Menambahkan helper `formatAngkaRingkas()` dan `naturalCodeSortKey()` untuk menampilkan format capaian `"30 / 40 (75%)"` serta menyiapkan `cpmkCplOptions`, `cpmkRows`, `hasCpmkProvisional`, dan `cpmkRadarData` (menggunakan `generateRadarChartData()`).
+
+2. **Tampilan Kartu Capaian CPMK (`resources/views/livewire/rapor-obe/index.blade.php`):**
+   - Menambahkan kartu baru `"Capaian CPMK"` di bawah kartu `"Grafik Capaian CPL"`.
+   - Menyertakan dropdown filter CPL (`wire:model.live="selectedCpl"`), grafik radar SVG CPMK (tampil bila minimal 3 CPMK memiliki capaian setelah filter; jika kurang, tampil `"Grafik tampil jika minimal 3 CPMK memiliki capaian"`), tabel CPMK dengan format `"skor / bobot (persen%)"` beserta tanda `*`, keterangan cara membaca `"Cara membaca capaian: skor diperoleh / bobot asesmen yang sudah dinilai."`, dan catatan sementara bila ada asesmen aktif belum dinilai.
+
+3. **Pembaruan Pengujian (`tests/Feature/RaporObeTest.php`):**
+   - Menambahkan 2 skenario tes untuk bagian Capaian CPMK: tampilan format `30 / 40 (75%)`, keterangan cara membaca, grafik radar CPMK, filter CPL yang memengaruhi radar dan tabel, soft delete bernilai tetap dihitung, soft delete tanpa nilai diabaikan, serta tanda `*` untuk asesmen aktif belum dinilai.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala: Kesesuaian Agregasi `kode_cpmk` Lintas MK dengan Grafik Radar CPMK
+- **Masalah & Gejala:**
+  Pada branch `revisi-dosen2` yang memiliki tabel pivot `mk_cpmk`, satu `kode_cpmk` dapat dipetakan ke lebih dari satu MK.
+- **Penyebab (Root Cause):**
+  Jika baris/sumbu radar dipecah per `mk_cpmk`, satu kode CPMK yang muncul di dua MK akan menghasilkan sumbu ganda pada grafik radar CPMK.
+- **Solusi & Implementasi:**
+  Mengakumulasikan capaian per `kode_cpmk` lintas MK (1 baris tabel dan 1 sumbu radar per `kode_cpmk`) dengan tetap menghitung MK terbaru yang bernilai per `kode_mk` seperti rumus CPL Rapor OBE.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian `RaporObeTest` (`php artisan test --filter=RaporObeTest` pada `sim_obe_testing`):** **20 passed, 95 assertions** (`0 failed`).
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/RaporObe/Index.php`
+- `resources/views/livewire/rapor-obe/index.blade.php`
+- `tests/Feature/RaporObeTest.php`
+- `docs/note 3.md`
+
+### File Baru (*New Files*):
+- Tidak ada (tidak ada migration baru).
+
+### File yang Tidak Diubah:
+- Rumus capaian CPL pada `RaporObe\Index`, seluruh migration, seluruh model, komponen fitur lain (`CapaianAngkatan`, `Cpmk`, `Nilai`), serta dokumen spesifikasi lainnya.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Penyesuaian Format Tampilan "Capaian CPL per Mata Kuliah" Rapor OBE
+
+Tanggal: 14 Desember 2026  
+Topik: Mengubah Format Sel Matriks (MK × CPL) dan Baris "Capaian CPL Gabungan" Menjadi `"skor / bobot (persen)"` (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Format Tampilan Sel & Baris Gabungan CPL (`app/Livewire/RaporObe/Index.php`):**
+   - Mengekstrak helper `formatCapaianSkorBobot(float $skor, float $bobot, float $capaian)` yang memformat nilai menjadi `"skor / bobot (persen%)"` memakai `formatAngkaRingkas()` (tanpa nol di belakang koma yang tidak perlu, pemisah desimal koma, persen maksimal 1 desimal).
+   - Menerapkan format tersebut pada sel matriks `MK × CPL` (`$rowCells`) dan baris `Capaian CPL Gabungan` (`$gabunganRows`) serta tabel `Capaian CPMK`.
+   - Tidak mengubah rumus capaian CPL, tanda `*` untuk capaian sementara, sel `-` tanpa CPMK, maupun format persentase Radar CPL (`number_format(..., 1, ',', '').'%'`).
+
+2. **Penyesuaian Tabel Matriks pada View (`resources/views/livewire/rapor-obe/index.blade.php`):**
+   - Menjaga tabel tetap berada di dalam `<div class="table-responsive">` dan menambahkan `text-nowrap` serta `min-width: 150px` pada kolom CPL agar format `"skor / bobot (persen%)"` beserta tanda `*` tidak terpotong baris dan dapat di-scroll horizontal bila tabel terlalu lebar.
+
+3. **Pembaruan & Penambahan Tes (`tests/Feature/RaporObeTest.php`):**
+   - Memperbarui assertion nilai matriks dan CPL gabungan di seluruh tes `RaporObeTest` ke format baru `"skor / bobot (persen%)"`.
+   - Menambahkan skenario tes untuk contoh angka desimal (`36 / 40 (90%)`, `74,7 / 90 (83%)`, `110,7 / 130 (85,2%)`) sekaligus memverifikasi label Radar CPL tetap tidak berubah.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+- Tidak ada kendala teknis; seluruh assertion tes lama yang memeriksa string persen tunggal (`80,0%`, `75,0%`, dll.) disesuaikan dengan format baru `"skor / bobot (persen%)"`, sementara data Radar CPL dipertahankan memakai `number_format(..., 1, ',', '').'%'` sesuai aturan agar tidak berubah.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian `RaporObeTest` (`php artisan test --filter=RaporObeTest` pada `sim_obe_testing`):** **21 passed, 102 assertions** (`0 failed`).
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/RaporObe/Index.php`
+- `resources/views/livewire/rapor-obe/index.blade.php`
+- `tests/Feature/RaporObeTest.php`
+- `docs/note 3.md`
+
+### File Baru (*New Files*):
+- Tidak ada.
+
+### File yang Tidak Diubah:
+- Rumus capaian CPL dan Radar CPL pada `RaporObe\Index`, seluruh migration, seluruh model, komponen fitur lain, serta dokumen spesifikasi lainnya.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
