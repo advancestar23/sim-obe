@@ -612,3 +612,459 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk dilakukan peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Tahap 1: Migration `mahasiswa.id_pengguna` Nullable & Null-Safety (`KF-MHS-20..24`)
+
+Tanggal: 17 Desember 2026  
+Topik: Membuat `mahasiswa.id_pengguna` Nullable, Penanganan Null-Safety Seluruh Query/View, Tampilan Badge "Belum ada akun", Edit & Hapus Mahasiswa Tanpa Akun, serta Pengujian Otomatis (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Migration `mahasiswa.id_pengguna` Nullable (`KF-MHS-20`):**
+   - Membuat migration baru `database/migrations/2026_12_17_023620_make_mahasiswa_id_pengguna_nullable.php` yang melepas sementara FK `id_pengguna`, mengubah kolom `mahasiswa.id_pengguna` menjadi `nullable()` (tetap mempertahankan indeks unik yang mengizinkan banyak nilai `NULL` di MySQL), lalu memasang kembali FK ke `pengguna(id_pengguna)` dengan `cascadeOnDelete()`.
+   - Menambahkan helper `hasAkun(): bool` pada `App\Models\Mahasiswa` dan state `tanpaAkun()` pada `Database\Factories\MahasiswaFactory`.
+
+2. **Audit & Perbaikan Null-Safety Query/Tampilan (`KF-MHS-20`, `KF-MHS-21`, `KF-MHS-24`):**
+   - `App\Livewire\Mahasiswa\Index`: mengubah `->join('pengguna', ...)` menjadi `->leftJoin('pengguna', ...)` agar mahasiswa tanpa akun (`id_pengguna` `NULL`) tetap tampil pada daftar, pencarian NIM/nama, maupun pengurutan kolom email.
+   - `resources/views/livewire/mahasiswa/index.blade.php`: menampilkan email `"-"` dan badge status `"Belum ada akun"` (`text-bg-warning`) untuk mahasiswa tanpa akun, bukan `"Nonaktif"`.
+   - `App\Livewire\PesertaKelas\Create`: memperbaiki pengecekan status nonaktif dari `if (! $mhs->pengguna || ! $mhs->pengguna->is_active)` menjadi `if ($mhs->pengguna && ! $mhs->pengguna->is_active)` agar mahasiswa tanpa akun tidak dianggap nonaktif dan tetap boleh didaftarkan ke kelas.
+   - Memverifikasi `App\Livewire\CapaianAngkatan\Index`, `App\Livewire\Nilai\*`, `App\Livewire\PesertaKelas\Index`, `App\Livewire\Pengguna\*`, dan `App\Livewire\RaporObe\Index`: tidak ada `inner join` ke `pengguna` yang menghilangkan mahasiswa tanpa akun, dan relasi opsional sudah aman terhadap `NULL`.
+
+3. **Edit Mahasiswa Tanpa Akun (`KF-MHS-22`):**
+   - `App\Livewire\Mahasiswa\Edit`: mengubah `public int $penggunaId` menjadi `#[Locked] public ?int $penggunaId = null` dan menambahkan `#[Locked]` pada `$mahasiswaId`.
+   - Untuk mahasiswa tanpa akun, email bersifat `nullable` (opsional). Jika email diisi valid dan unik (`max:50`, `unique:pengguna,username`), sistem dalam satu transaksi membuat baris `pengguna` (`username` = email, `password` = hash NIM, `role` = `mahasiswa`, `is_active` = `true`) lalu mengisi `mahasiswa.id_pengguna`. Jika email dikosongkan, `id_pengguna` tetap `NULL`. Mahasiswa yang sudah punya akun tetap wajib mengisi email sesuai aturan lama.
+   - `resources/views/livewire/mahasiswa/edit.blade.php`: menyesuaikan label dan atribut `required` pada input email untuk mahasiswa tanpa akun.
+
+4. **Hapus Mahasiswa Tanpa Akun (`KF-MHS-23`):**
+   - `App\Livewire\Mahasiswa\Index` & `resources/views/livewire/mahasiswa/index.blade.php`: menambahkan properti `$deleteHasAkun` dan alert error flash.
+   - Jika mahasiswa tanpa akun memiliki baris `kuliah` (status apa pun), dialog konfirmasi tidak menyebut akun, tombol `Hapus` disembunyikan, dan aksi `delete()` di server menolak dengan pesan `"Mahasiswa tidak dapat dihapus karena memiliki riwayat kelas."`.
+   - Jika tidak memiliki baris `kuliah`, mahasiswa dihapus permanen dan dialog tidak menyebut akun login. Mahasiswa dengan akun tetap mengikuti aturan lama.
+
+5. **Feature Tests (`KF-MHS-20..24`):**
+   - `tests/Feature/MahasiswaTest.php`: menambah 7 test case baru (multiple `NULL` di `id_pengguna`, badge `"Belum ada akun"` & null-safety search/sort, edit tanpa email, edit mengisi email membuat `Pengguna` atomik dengan password = hash NIM, tolak email duplikat/invalid, mahasiswa berakun tetap wajib email, hapus permanen & penolakan hapus jika punya `kuliah` untuk mahasiswa tanpa akun).
+   - `tests/Feature/PesertaKelasTest.php`: menambah 1 test case bahwa mahasiswa tanpa akun diperbolehkan ditambahkan ke kelas dan tampil di daftar peserta.
+   - `tests/Feature/CapaianAngkatanTest.php`: menambah 1 test case bahwa mahasiswa tanpa akun yang sudah dinilai tetap dihitung di rekap capaian angkatan (`KF-MHS-24`).
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Kegagalan 1 Tes Lama pada `CapaianAngkatanTest` (`config/obe.php`)
+- **Masalah & Gejala:**
+  Saat menjalankan `php artisan test`, terdapat 1 kegagalan di luar cakupan Tahap 1 pada `CapaianAngkatanTest` baris 119 (`batas_lulus_kosong_menampilkan_strip_pada_kolom_lulus_dan_persentase_serta_tidak_menggambar_radar`) dengan pesan `Failed asserting that 70 is null.`
+- **Penyebab (Root Cause):**
+  File `config/obe.php` pada branch `revisi-dosen2` saat ini berisi `'batas_lulus_cpl' => 70` dan `'batas_lulus_cpmk' => 60`, bukan `null` seperti yang diasumsikan oleh asersi tes lama tersebut.
+- **Solusi & Implementasi:**
+  Tidak mengubah `config/obe.php` maupun asersi tes lama tersebut karena berada di luar cakupan Tahap 1; temuan dilaporkan apa adanya kepada pengguna.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian Terfokus (`php artisan test tests/Feature/MahasiswaTest.php tests/Feature/PesertaKelasTest.php --compact`):** **47 passed, 243 assertions** (`0 failed`).
+- **Pengujian Terkait + Capaian Angkatan (`php artisan test tests/Feature/MahasiswaTest.php tests/Feature/PesertaKelasTest.php tests/Feature/CapaianAngkatanTest.php --compact`):** **55 passed, 1 failed** (307 assertions; 1 gagal hanya pada tes lama `CapaianAngkatanTest` baris 119 karena `config/obe.php` bernilai `70`, sedangkan tes baru `KF-MHS-24` pada file yang sama lulus).
+- **Pengujian Full Suite (`php artisan test --compact`):** **282 passed, 1 failed** (1356 assertions; 1 gagal yang sama pada `CapaianAngkatanTest` baris 119).
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `database/migrations/2026_12_17_023620_make_mahasiswa_id_pengguna_nullable.php`
+
+### File yang Diubah (*Modified Files*):
+- `app/Models/Mahasiswa.php`
+- `database/factories/MahasiswaFactory.php`
+- `app/Livewire/Mahasiswa/Index.php`
+- `app/Livewire/Mahasiswa/Edit.php`
+- `app/Livewire/PesertaKelas/Create.php`
+- `resources/views/livewire/mahasiswa/index.blade.php`
+- `resources/views/livewire/mahasiswa/edit.blade.php`
+- `tests/Feature/MahasiswaTest.php`
+- `tests/Feature/PesertaKelasTest.php`
+- `tests/Feature/CapaianAngkatanTest.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- Seluruh file migrasi lama di `database/migrations/`.
+- `config/obe.php`, `config/app.php`, `.env`, `composer.json`, dan dokumen PRD di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Tahap 2: Import Peserta Kelas dari Excel (`KF-PESERTA-20..28`)
+
+Tanggal: 17 Desember 2026  
+Topik: Instalasi `phpoffice/phpspreadsheet`, Layanan Parsing & Transaksi Import Excel (`PesertaImportService`), Penyimpanan Sementara Privat Anti-Manipulasi, Pratinjau Terkelompok, dan Feature Tests (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Instalasi Library Excel (`phpoffice/phpspreadsheet`):**
+   - Memverifikasi `ext-zip` (`zip`) dan `ext-gd` (`gd`) aktif di `php -m`, lalu memasang `phpoffice/phpspreadsheet` (`^5.13` / `5.13.0`) melalui Composer.
+
+2. **Layanan Import Excel (`App\Services\PesertaImportService`):**
+   - **Penyimpanan sementara privat:** menyimpan file `.xlsx` ke `storage/app/private/imports/peserta-kelas/{uuid}.xlsx` beserta file metadata `{uuid}.json` yang mengikat token ke `id_pengguna`, `id_kelas`, dan batas kedaluwarsa 1 jam (`3600` detik), serta membersihkan file lama atau yang sudah kedaluwarsa.
+   - **Pembacaan & validasi file (`A3`, `KF-PESERTA-21`, `KF-PESERTA-22`):** membaca sheet pertama, mencari header `NIM` dan `Nama` (case-insensitive, trim spasi tepi, posisi kolom bebas, kolom lain diabaikan), melewati baris kosong, membaca NIM sebagai teks atau bilangan bulat murni, menolak notasi ilmiah atau desimal, dan memvalidasi NIM (angka 12–50 digit) serta Nama (wajib, maks. 100 karakter) dengan menyebut nomor baris Excel.
+   - **Pratinjau terkelompok (`KF-PESERTA-23..26`):** mengelompokkan hasil menjadi *Sudah terdaftar*, *Akan dibuat baru*, *Akan diaktifkan kembali*, dan *Sudah menjadi peserta*; memberi penanda `⚠️ Nama berbeda` (tanpa menimpa nama sistem) dan peringatan `⚠️ Nama sama dengan NIM {nim}. Periksa kembali.` pada calon mahasiswa baru; mendeteksi penyebab batal semua (NIM ganda di file, akun nonaktif `pengguna.is_active = false`, peserta aktif di kelas lain MK sama) sambil tetap mengizinkan mahasiswa tanpa akun (`id_pengguna` `NULL`); serta menampilkan daftar peserta aktif yang tidak ada di file sebagai informasi saja.
+   - **Simpan atomik (`KF-PESERTA-27`):** saat Simpan, file dibaca ulang dari storage privat dan divalidasi ulang penuh terhadap kondisi database terkini di dalam `DB::transaction()` (semua berhasil atau rollback total), membuat mahasiswa baru dengan `id_pengguna = null` secara aman terhadap import bersamaan (`insertOrIgnore` + `lockForUpdate`), mendaftarkan `kuliah` `submitted`, dan mengaktifkan kembali baris `dibatalkan`.
+
+3. **Komponen Control & View Boundary (`App\Livewire\PesertaKelas\Create` & `resources/views/livewire/peserta-kelas/create.blade.php`):**
+   - Menambahkan tab mode `"Ketik NIM"` (perilaku lama tetap utuh) dan `"Unggah Excel"` (`KF-PESERTA-20`), petunjuk `"Gunakan file dari bagian akademik, jangan mengetik ulang NIM."`, batas unggahan 2 MB tanpa tombol template, `#[Locked] public ?string $importToken`, serta penegakan otorisasi dosen pengampu kelas pada `mount()`, setiap aksi, dan `render()`.
+   - Tombol `Simpan` pratinjau tidak ditampilkan apabila terdapat penyebab batal (`! $importPreview['can_save']`).
+   - Setelah simpan berhasil, file sementara dihapus dan pengguna diarahkan ke `peserta-kelas.index` dengan ringkasan jumlah (`KF-PESERTA-28`).
+
+4. **Feature Tests (`tests/Feature/PesertaKelasImportTest.php`):**
+   - Menulis 10 skenario feature test yang menguji otorisasi server, validasi file/header/ukuran/format, aturan baca sel teks/integer/notasi ilmiah/desimal, pratinjau 4 kelompok + peringatan + peserta tidak di file, penyebab batal semua, izin mahasiswa tanpa akun, keamanan manipulasi pratinjau & `#[Locked]` token, re-validasi atomik DB, import bersamaan NIM baru yang sama, upload ulang file, batal pratinjau, dan cleanup kedaluwarsa 1 jam.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: Referensi *Flyweight* `Cell` pada PhpSpreadsheet 5.x Tertimpa Saat Dua `getCell()` Dipanggil Berurutan
+- **Masalah & Gejala:**
+  Saat membaca baris Excel dengan memanggil `$nimCell = $sheet->getCell([$nimCol, $row]);` lalu `$namaCell = $sheet->getCell([$namaCol, $row]);` sebelum memanggil `parseNimCell($nimCell, $row)`, sel NIM dengan format ilmiah `0.00E+00` tidak terdeteksi karena `$nimCell` sudah menunjuk ke sel `Nama` (`B2`, format `General`).
+- **Penyebab (Root Cause):**
+  Di PhpSpreadsheet, `Worksheet::getCell()` dapat menggunakan ulang objek `Cell` internal, sehingga pemanggilan `getCell()` kedua menimpa koordinat dan style pada referensi `Cell` pertama.
+- **Solusi & Implementasi:**
+  Mengekstrak dan memvalidasi nilai sel `NIM` langsung pada hasil `$sheet->getCell([$nimCol, $row])` terlebih dahulu sebelum memanggil `$sheet->getCell([$namaCol, $row])` untuk `Nama`.
+
+### Kendala 2: `render()` Mengembalikan 404 Alih-alih 403 Saat Manipulasi `$selectedKelasId`
+- **Masalah & Gejala:**
+  Pada pengujian otorisasi ketika `$selectedKelasId` diubah ke kelas dosen lain, `render()` sebelumnya memakai `->firstOrFail()` sehingga memicu 404 `ModelNotFoundException` sebelum aksi berikutnya berjalan.
+- **Solusi & Implementasi:**
+  Mengganti query `render()` agar memanggil `$this->resolveAuthorizedKelas()` yang memverifikasi kepemilikan kelas dan mengembalikan `403 Forbidden`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"fixed"}` (lulus pemformatan pada `PesertaKelasImportTest.php`).
+- **Pengujian Terkait Setelah Edit Terakhir (`php artisan test tests/Feature/PesertaKelasImportTest.php tests/Feature/PesertaKelasTest.php --compact`):** **33 passed, 202 assertions** (`0 failed`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `app/Services/PesertaImportService.php`
+- `tests/Feature/PesertaKelasImportTest.php`
+
+### File yang Diubah (*Modified Files*):
+- `composer.json` (`phpoffice/phpspreadsheet`)
+- `composer.lock`
+- `app/Livewire/PesertaKelas/Create.php`
+- `resources/views/livewire/peserta-kelas/create.blade.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- `app/Livewire/PesertaKelas/Index.php` & `resources/views/livewire/peserta-kelas/index.blade.php`
+- Seluruh migrasi, model Eloquent, modul lain, `.env`, dan dokumen PRD di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Tahap 3: Rekap Capaian Kelas & Service Rumus Bersama (`KF-RKPK-01..06, 08`)
+
+Tanggal: 17 Desember 2026  
+Topik: Pembuatan Service Rumus Capaian Bersama (`CapaianService`), Halaman Rekap Capaian Kelas (`RekapCapaianKelas\Index`), Integrasi Menu Dosen, dan Feature Tests (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Service Rumus Bersama (`App\Services\CapaianService`):**
+   - Menyatukan rumus capaian addendum bagian 4: `hitungSkorAsesmen()`, `hitungCapaianPersen()`, `evaluasiMkCpmkMahasiswa()` (termasuk aturan asesmen soft delete bernilai ikut dihitung, soft delete tanpa nilai diabaikan, dan asesmen aktif tanpa nilai memicu tanda sementara `*`), `formatAngka()`, `formatSkorPersen()`, dan `formatSkorBobotPersen()`.
+   - Menyediakan `getDosenScopedClasses()` (gabungan kelas yang diampu dan kelas pada MK yang dikoordinir tanpa duplikat), `getClassSemesters()` (daftar `kuliah.semester` unik berstatus `submitted`, diurutkan terbaru lebih dulu), dan `hitungRekapCapaianKelas()` (perhitungan per peserta dan rata-rata kelas seluruh peserta non-sementara).
+
+2. **Komponen Control & View Boundary (`App\Livewire\RekapCapaianKelas\Index` & `resources/views/livewire/rekap-capaian-kelas/index.blade.php`):**
+   - **Otorisasi ketat (`KF-RKPK-01`):** hanya untuk Dosen; Admin, Mahasiswa, dan guest ditolak (403/login). Mengakses atau mengubah ID kelas ke kelas tidak ada atau di luar cakupan ditolak `403`.
+   - **Filter Kelas & Semester (`KF-RKPK-02`):** dropdown kelas berformat `kode_mk - nama_kls (nama_mk)`, dropdown semester otomatis terisi semester terbaru, perubahan kelas/semester memuat ulang tabel.
+   - **Tabel & Rata-rata Kelas (`KF-RKPK-03..06`):** kolom `No`, `NIM`, `Nama`, dan per CPMK terurut alami (CPMK soft delete hanya tampil jika bernilai pada kelas + semester tersebut dengan label `(tidak aktif)`). Sel berformat `skor (persen%)` dengan `*` sementara atau `-` tanpa nilai. Baris `Rata-rata Kelas` dihitung dari seluruh peserta non-sementara dan selalu berada di bawah tanpa ikut terurut atau terpaginasi.
+   - **Pencarian, Urutan, Paginasi & Kondisi Kosong (`KF-RKPK-06`, `KF-RKPK-08`):** pencarian NIM/Nama, sorting `NIM` (default asc) & `Nama`, pilihan `10/25/50/100` entri, `"Showing x to y of z entries"`, serta pesan kondisi kosong (`"Anda belum memiliki kelas."`, `"Pilih kelas terlebih dahulu."`, `"Tidak ada data"`). Mahasiswa tanpa akun (`id_pengguna` `NULL`) tampil normal dan ikut dihitung.
+
+3. **Rute & Menu Sidebar (`routes/web.php` & `resources/views/layouts/app.blade.php`):**
+   - Menambahkan rute `/rekap-capaian-kelas` (`rekap-capaian-kelas.index`) dengan middleware `role:dosen`.
+   - Menambahkan menu sidebar `"Rekap Capaian Kelas"` di bawah Menu Dosen bagi dosen yang menjadi Koordinator MK dan/atau Pengampu MK (dosen tanpa penugasan tidak melihat menu fitur).
+
+4. **Feature Tests (`tests/Feature/RekapCapaianKelasTest.php`):**
+   - Menguji otorisasi penuh (guest, Admin, Mahasiswa, dosen kosong, kelas dosen lain, ID kelas tidak ada), cakupan gabungan koordinator + pengampu tanpa duplikat, urutan & filter semester, rumus `30 (75%)` & `28 (70%)` & `42,5 (85%)`, penanda sementara `*` dikecualikan dari rata-rata, soft delete bernilai vs tanpa nilai, null-safety mahasiswa tanpa akun, serta pencarian/sorting/paginasi yang tidak memengaruhi rata-rata kelas.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+- Tidak ada kendala teknis berarti; seluruh kebutuhan `KF-RKPK-01..06, 08` berjalan dan lulus seluruh pengujian.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"fixed"}` (lulus pemformatan pada `app/Services/CapaianService.php`).
+- **Pengujian Terkait Setelah Edit Terakhir (`php artisan test tests/Feature/RekapCapaianKelasTest.php --compact`):** **4 passed, 53 assertions** (`0 failed`).
+- **Pengujian Menu & Auth (`php artisan test tests/Feature/AuthTest.php --compact`):** **15 passed, 70 assertions** (`0 failed`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `app/Services/CapaianService.php`
+- `app/Livewire/RekapCapaianKelas/Index.php`
+- `resources/views/livewire/rekap-capaian-kelas/index.blade.php`
+- `tests/Feature/RekapCapaianKelasTest.php`
+
+### File yang Diubah (*Modified Files*):
+- `routes/web.php`
+- `resources/views/layouts/app.blade.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- Seluruh migrasi, model Eloquent, modul lain (termasuk `RaporObe`), `.env`, `composer.json`, dan dokumen PRD di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Tahap 4: Export Rekap Capaian Kelas ke `.xlsx` (`KF-RKPK-07`)
+
+Tanggal: 17 Desember 2026  
+Topik: Implementasi Export `.xlsx` Rekap Capaian Kelas (`RekapKelasExportService`), Tombol & Aksi Unduh pada `RekapCapaianKelas\Index`, dan Feature Tests (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Layanan Export Excel (`App\Services\RekapKelasExportService`):**
+   - `buildFilename()`: membentuk nama berkas `rekap-capaian_{kode_mk}_{nama_kls}_{semester}_{tanggal}.xlsx` dengan mengganti karakter terlarang (seperti `/` pada semester) menjadi `-` agar sesuai Addendum bagian 5.
+   - `generateXlsxBinary()`: menyusun file `.xlsx` memakai `phpoffice/phpspreadsheet` dan data dari `CapaianService::hitungRekapCapaianKelas()` (seluruh peserta `submitted` pada kelas + semester terpilih, mengabaikan filter pencarian & paginasi):
+     - Blok judul di bagian atas: Mata Kuliah, Kode MK, Nama Kelas, Semester, Dosen Pengampu, dan Tanggal Export.
+     - Header kolom: `No`, `NIM`, `Nama`, dua kolom per CPMK (`{kode_cpmk} Skor` dan `{kode_cpmk} Capaian (%)`, termasuk `(tidak aktif)` untuk CPMK soft delete bernilai), dan kolom `Keterangan`.
+     - Sel `NIM` disimpan sebagai teks (`DataType::TYPE_STRING` dengan format `NumberFormat::FORMAT_TEXT` `'@'`) agar tidak berubah ke notasi ilmiah.
+     - Sel skor & capaian (%) diisi angka numerik murni (`DataType::TYPE_NUMERIC`, dibulatkan maks. 1 desimal agar identik dengan tampilan layar); sel tanpa nilai (`-`) dikosongkan (`null`).
+     - Kolom `Keterangan` memuat daftar CPMK sementara (contoh: `CPMK011 sementara`).
+     - Baris terakhir `Rata-rata Kelas` (tebal) berisi rata-rata angka numerik dari peserta non-sementara.
+
+2. **Integrasi Komponen & View (`App\Livewire\RekapCapaianKelas\Index` & `resources/views/livewire/rekap-capaian-kelas/index.blade.php`):**
+   - Menambahkan tombol `"Export Excel"` yang otomatis nonaktif (`disabled`) bila belum memilih kelas atau tidak ada peserta.
+   - Menambahkan method `exportExcel()` yang menegakkan otorisasi server (hanya Dosen dalam cakupan pengampu/koordinator kelas terkait; kelas di luar cakupan ditolak `403`), menangani kegagalan pembuatan file dengan pesan aman `"File tidak dapat dibuat, coba lagi."` tanpa detail teknis, dan mengirimkan file unduhan `.xlsx`.
+
+3. **Feature Tests (`tests/Feature/RekapCapaianKelasTest.php`):**
+   - Menambahkan 3 skenario uji baru untuk `KF-RKPK-07`: tombol nonaktif saat kosong & otorisasi unduhan, verifikasi isi biner `.xlsx` dengan `PhpSpreadsheet\Reader\Xlsx` (blok judul, seluruh peserta lintas halaman & mengabaikan search, NIM string format `'@'`, skor/capaian numerik, sel kosong, kolom `Keterangan`, baris `Rata-rata Kelas`, serta sanitasi nama file), dan penanganan error aman saat gagal membuat file.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+- Tidak ada kendala teknis; rumus di UI dan export `.xlsx` identik karena sama-sama bersumber dari `App\Services\CapaianService`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+- **Pengujian Terkait (`php artisan test tests/Feature/RekapCapaianKelasTest.php --compact`):** **7 passed, 90 assertions** (`0 failed`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `app/Services/RekapKelasExportService.php`
+
+### File yang Diubah (*Modified Files*):
+- `app/Livewire/RekapCapaianKelas/Index.php`
+- `resources/views/livewire/rekap-capaian-kelas/index.blade.php`
+- `tests/Feature/RekapCapaianKelasTest.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- `app/Services/CapaianService.php` (sudah siap dari Tahap 3), seluruh migrasi, model Eloquent, modul `RaporObe`, `.env`, `composer.json`, dan dokumen PRD di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Tahap 5: Unduh PDF Rapor OBE Mahasiswa (`KF-RPR-20..26`)
+
+Tanggal: 17 Desember 2026  
+Topik: Instalasi `barryvdh/laravel-dompdf`, Uji Coba & Integrasi Grafik Radar CPL Vector SVG pada PDF, Penyatuan Rumus Rapor di `CapaianService`, Controller & Template PDF A4 Tegak, serta Feature Tests (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Instalasi & Uji Coba Library PDF (`barryvdh/laravel-dompdf`):**
+   - Memasang `barryvdh/laravel-dompdf` (`v3.1.2`, dengan `dompdf/dompdf` `v3.1.6` & `dompdf/php-svg-lib` `1.0.2`).
+   - Melakukan uji coba 1 halaman grafik radar CPL terlebih dahulu menggunakan SVG ber-atribut presentasi langsung (`<img src="data:image/svg+xml;base64,...">`) dan memverifikasi hasil render PDF secara visual sebelum membangun sisa dokumen.
+
+2. **Penyatuan Rumus Rapor di Service Bersama (`App\Services\CapaianService` & `App\Livewire\RaporObe\Index`):**
+   - Memindahkan logika `hitungRapor()` dan `generateRadarChartData()` ke `CapaianService::hitungRaporMahasiswa()` dan `CapaianService::generateRadarChartData()` beserta penyusunan `cpl_details` (rincian per CPL → MK berkontribusi → daftar CPMK milik MK & CPL tersebut).
+   - Memperbarui `App\Livewire\RaporObe\Index` agar memanggil `CapaianService::hitungRaporMahasiswa()` sehingga tampilan layar Rapor OBE dan PDF memakai satu rumus yang identik tanpa duplikasi.
+
+3. **Pembuatan PDF, Rute, Controller, & Template (`RaporPdfService`, `RaporObePdfController`, `resources/views/pdf/rapor-obe.blade.php`):**
+   - **Tombol Unduh (`KF-RPR-20`):** menambahkan tombol `"Unduh PDF"` pada `resources/views/livewire/rapor-obe/index.blade.php` (hanya tampil bila `$hasNilai` bernilai `true`; bagian layar lainnya tidak diubah) serta alert flash error.
+   - **Otorisasi & Rute (`KF-RPR-21`, `KF-RPR-26`):** menambahkan rute `GET /rapor-obe/unduh-pdf` (`rapor-obe.pdf`) dengan middleware `role:mahasiswa` dan pemeriksaan server-side pada `RaporObePdfController` (hanya data mahasiswa login tanpa parameter ID mahasiswa; Admin/Dosen/guest ditolak; tanpa nilai diarahkan aman ke `rapor-obe.index` dengan pesan `"Data nilai belum tersedia"`; gagal buat PDF menampilkan `"PDF tidak dapat dibuat, coba lagi."` tanpa detail teknis).
+   - **Isi & Urutan PDF A4 Tegak (`KF-RPR-22..25`):**
+     1. Identitas (`"Laporan Capaian Pembelajaran (Rapor OBE)"`, Nama, NIM, Tanggal Cetak zona waktu `Asia/Jakarta` / WIB tanpa mengubah `config/app.php`).
+     2. Ringkasan CPL (Kode CPL, Rumusan CPL, Capaian Gabungan format `skor / bobot (persen%)`) + Grafik Radar CPL (`KF-RPR-24`, fallback teks bila < 3 CPL; tanpa Radar CPMK).
+     3. Matriks Capaian MK × CPL beserta baris `Capaian CPL Gabungan`.
+     4. Rincian per CPL → per MK berkontribusi → daftar CPMK (`kode_cpmk`, rumusan CPMK, capaian, termasuk label `(tidak aktif)` untuk CPMK soft delete bernilai; nilai per asesmen tidak dicetak).
+     5. Keterangan arti `*` dan cara membaca format capaian.
+   - **Berkas (`KF-RPR-25`):** nama file `rapor-obe_{nim}_{tanggal}.pdf`, header tabel berulang (`thead { display: table-header-group; }`), dan penomoran `"Halaman {PAGE_NUM} dari {PAGE_COUNT}"` di tiap halaman via Dompdf canvas `page_text()` (tanpa menyimpan file permanen).
+
+4. **Feature Tests (`tests/Feature/RaporObePdfTest.php` & `tests/Feature/RaporObeTest.php`):**
+   - Menambahkan 5 skenario uji PDF (otorisasi Admin/Dosen/guest, kondisi tanpa nilai & akses langsung URL unduhan, verifikasi isi HTML/PDF identik dengan `CapaianService` termasuk MK mengulang + soft delete `(tidak aktif)` + tanpa Radar CPMK + tanpa nilai per asesmen + header download `.pdf`, kondisi < 3 CPL tanpa grafik, dan pesan aman saat kegagalan pembuatan PDF).
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+- **Pertanyaan/Catatan Uji Coba Radar:** Uji coba 1 halaman grafik radar CPL pada `barryvdh/laravel-dompdf` berhasil merender poligon grid, angka skala, sumbu, poligon data transparan, titik, dan label CPL secara tajam sebagai SVG vektor base64, sehingga tidak diperlukan fallback PNG GD maupun `spatie/laravel-pdf`.
+- **Temuan Pra-Ada:** Pada full suite `php artisan test --compact`, 1 tes lama pada `CapaianAngkatanTest` baris 119 tetap gagal karena `config/obe.php` bernilai `70` alih-alih `null` (sudah tercatat sejak Tahap 1).
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+- **Pengujian Rapor OBE & PDF (`php artisan test tests/Feature/RaporObeTest.php tests/Feature/RaporObePdfTest.php --compact`):** **26 passed, 145 assertions** (`0 failed`).
+- **Pengujian Full Suite (`php artisan test --compact`):** **304 passed, 1 failed** (1599 assertions; 1 gagal hanya pada tes lama `CapaianAngkatanTest` baris 119 karena `config/obe.php`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `app/Services/RaporPdfService.php`
+- `app/Http/Controllers/RaporObePdfController.php`
+- `resources/views/pdf/rapor-obe.blade.php`
+- `tests/Feature/RaporObePdfTest.php`
+
+### File yang Diubah (*Modified Files*):
+- `composer.json` (`barryvdh/laravel-dompdf`)
+- `composer.lock`
+- `app/Services/CapaianService.php`
+- `app/Livewire/RaporObe/Index.php`
+- `resources/views/livewire/rapor-obe/index.blade.php`
+- `routes/web.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- `config/app.php`, `config/obe.php`, seluruh migrasi, model Eloquent, `.env`, dan dokumen PRD di `docs/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*
+
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Perbaikan UI Rekap, Rapor OBE, & Pemisahan Halaman Import Peserta Kelas
+
+Tanggal: 17 Desember 2026  
+Topik: Penghapusan Ikon Tombol Export/Unduh PDF, Perataan Kanan Tombol Unduh PDF Rapor OBE, Pemindahan Import Excel ke Halaman Tersendiri dari Daftar Peserta Kelas, dan Penyeragaman Tabel Pratinjau Import (`revisi-dosen2`)  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Penghapusan Ikon Tombol Export & Unduh PDF (`rekap-capaian-kelas` & `rapor-obe`):**
+   - `resources/views/livewire/rekap-capaian-kelas/index.blade.php`: menghapus elemen ikon `<i class="bi bi-file-earmark-excel me-1"></i>` dari tombol `"Export Excel"`.
+   - `resources/views/livewire/rapor-obe/index.blade.php`: menghapus elemen ikon `<i class="bi bi-file-earmark-pdf me-1"></i>` dari tombol `"Unduh PDF"`.
+
+2. **Perataan Kanan Penuh Tombol `"Unduh PDF"` pada Rapor OBE:**
+   - `resources/views/livewire/rapor-obe/index.blade.php`: memindahkan layout flex dari elemen `.card-body` (yang di AdminLTE/Bootstrap memiliki pseudo-element `::after` sehingga dapat menggeser posisi akhir item) ke pembungkus `<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 w-100">` di dalam `.card-body`, dengan pembungkus tombol `ms-sm-auto text-sm-end` agar tombol `"Unduh PDF"` rata kanan penuh pada layar desktop/tablet.
+
+3. **Pemindahan Fitur Import Excel ke Halaman Tersendiri di Sebelah `"Tambah Peserta"`:**
+   - `routes/web.php`: menambahkan rute `GET /peserta-kelas/import` (`peserta-kelas.import`) yang mengarah ke `App\Livewire\PesertaKelas\Import` di dalam grup middleware `role:dosen`.
+   - `app/Livewire/PesertaKelas/Import.php` & `resources/views/livewire/peserta-kelas/import.blade.php`: membuat komponen Livewire dan tampilan khusus untuk import peserta kelas dari Excel (`.xlsx`), termasuk dukungan query parameter `#[Url(as: 'kelas')]` (`?kelas={id_kelas}`), kunci token/path di server via `#[Locked]`, otorisasi kepemilikan kelas di `mount()`, `previewImport()`, `cancelImportPreview()`, dan `confirmImport()`, serta penyimpanan sementara privat yang dibersihkan saat Simpan/Batal.
+   - `resources/views/livewire/peserta-kelas/index.blade.php`: menambahkan tombol `"Import Excel"` (`btn btn-success`) mengarah ke `route('peserta-kelas.import', ['kelas' => $selectedKelas->id_kelas])` tepat di sebelah tombol `"Tambah Peserta"` (nonaktif bila belum ada kelas yang dipilih).
+   - `app/Livewire/PesertaKelas/Create.php` & `resources/views/livewire/peserta-kelas/create.blade.php`: mengembalikan halaman `"Tambah Peserta"` agar fokus pada input NIM manual (`Ketik NIM`) tanpa tab `Ketik NIM` / `Unggah Excel`.
+
+4. **Penyeragaman Tabel Pratinjau Import Excel:**
+   - `app/Services/PesertaImportService.php`: menambahkan kunci `'preview_rows'` pada keluaran `buildPreview()` (tetap mempertahankan `'groups'` dan `'not_in_file'`) yang berisi daftar baris pratinjau terurut dengan `'status_key'`, `'status_label'`, `'row_number'`, `'nim'`, `'nama_excel'`, `'nama_sistem'`, `'name_differs'`, dan `'same_name_warning'`.
+   - `resources/views/livewire/peserta-kelas/import.blade.php`: menampilkan hasil pratinjau dalam satu tabel terpadu bergaya daftar Kelola Peserta Kelas (`table table-hover table-striped align-middle mb-0`) dengan kolom `NIM`, `Nama di Excel`, `Nama di Sistem`, `Status` (badge status), dan `Keterangan` (catatan perbedaan nama/peringatan nama sama), diikuti tabel informasi untuk peserta terdaftar yang tidak tercantum di file.
+
+5. **Pembaruan Feature Tests:**
+   - `tests/Feature/PesertaKelasImportTest.php`: menyesuaikan seluruh skenario import ke komponen `App\Livewire\PesertaKelas\Import`, memverifikasi keberadaan tombol `"Import Excel"` di `PesertaKelas\Index`, ketiadaan tab `"Unggah Excel"` di `PesertaKelas\Create`, serta struktur satu tabel pratinjau (`table-hover table-striped`, kolom `Status` & `Keterangan`).
+   - `tests/Feature/RekapCapaianKelasTest.php` & `tests/Feature/RaporObePdfTest.php`: memverifikasi ketiadaan kelas ikon tombol (`bi-file-earmark-excel`, `bi-file-earmark-pdf`) dan posisi rata kanan tombol `"Unduh PDF"` (`ms-sm-auto text-sm-end`).
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+- **Pertanyaan Klarifikasi Letak & Format Pratinjau:**
+  - User sebelumnya mengklarifikasi bahwa `"Import Excel"` diletakkan di halaman Kelola Peserta Kelas tepat di sebelah tombol `"Tambah Peserta"` dan mengarah ke halaman tersendiri, serta tabel pratinjau diseragamkan menjadi satu tabel `table-hover table-striped` dengan kolom `Status` dan `Keterangan` per baris.
+- **Kegagalan Tes Lama pada Full Suite:**
+  - Satu kegagalan lama yang sama di luar cakupan sesi ini masih muncul pada `tests/Feature/CapaianAngkatanTest.php:119` (`Failed asserting that 70 is null.`) karena `config/obe.php` saat ini bernilai `70` untuk `batas_lulus_cpl`.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** `{"tool":"pint","result":"passed"}`.
+- **Pengujian Terfokus (`php artisan test tests/Feature/PesertaKelasImportTest.php tests/Feature/PesertaKelasTest.php tests/Feature/RekapCapaianKelasTest.php tests/Feature/RaporObeTest.php tests/Feature/RaporObePdfTest.php --compact`):** **66 passed, 450 assertions** (`0 failed`).
+- **Pengujian Full Suite (`php artisan test --compact`):** **304 passed, 1 failed** (305 total tests, 1612 assertions; 1 gagal hanya pada tes lama `CapaianAngkatanTest` baris 119).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+### File Baru (*New Files*):
+- `app/Livewire/PesertaKelas/Import.php`
+- `resources/views/livewire/peserta-kelas/import.blade.php`
+
+### File yang Diubah (*Modified Files*):
+- `app/Services/PesertaImportService.php`
+- `app/Livewire/PesertaKelas/Create.php`
+- `resources/views/livewire/peserta-kelas/create.blade.php`
+- `resources/views/livewire/peserta-kelas/index.blade.php`
+- `resources/views/livewire/rekap-capaian-kelas/index.blade.php`
+- `resources/views/livewire/rapor-obe/index.blade.php`
+- `routes/web.php`
+- `tests/Feature/PesertaKelasImportTest.php`
+- `tests/Feature/RekapCapaianKelasTest.php`
+- `tests/Feature/RaporObePdfTest.php`
+- `docs/note 3.md`
+
+### File yang Tidak Diubah:
+- `config/obe.php`, `config/app.php`, `.env`, `composer.json`, seluruh migration lama, dan dokumen PRD di `docs/fitur/`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*

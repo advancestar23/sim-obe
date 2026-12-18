@@ -491,3 +491,27 @@ test('integrasi K-9: kelas yang memiliki data kuliah ditolak hapus permanen', fu
 
     expect($this->kelasDosen1->isDipakai())->toBeTrue();
 });
+
+test('mahasiswa tanpa akun (id_pengguna null) diperbolehkan ditambahkan ke kelas dan tampil di daftar peserta (KF-MHS-20)', function () {
+    $mhsTanpaAkun = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100888',
+        'nama_mhs' => 'Mahasiswa Tanpa Akun',
+    ]);
+
+    $this->actingAs($this->userDosen1);
+
+    Livewire::test(Create::class, ['kelas' => $this->kelasDosen1->id_kelas])
+        ->set('nim_list', $mhsTanpaAkun->nim)
+        ->set('semester', '2026/2027 Ganjil')
+        ->call('save')
+        ->assertRedirect(route('peserta-kelas.index', ['kelas' => $this->kelasDosen1->id_kelas]));
+
+    expect(Kuliah::where('id_kelas', $this->kelasDosen1->id_kelas)
+        ->where('id_mhs', $mhsTanpaAkun->id_mhs)
+        ->where('status_krs', 'submitted')
+        ->exists())->toBeTrue();
+
+    Livewire::test(Index::class, ['kelas' => $this->kelasDosen1->id_kelas])
+        ->assertSee('240411100888')
+        ->assertSee('Mahasiswa Tanpa Akun');
+});

@@ -34,6 +34,8 @@ class Index extends Component
 
     public bool $deleteHasRiwayat = false;
 
+    public bool $deleteHasAkun = false;
+
     public function mount(): void
     {
         if (! auth()->user()?->isAdmin()) {
@@ -78,6 +80,7 @@ class Index extends Component
         $this->deleteNama = $mahasiswa->nama_mhs;
         $this->deleteHasRiwayat = $mahasiswa->hasRiwayatKuliah();
         $this->deleteJumlahKrs = $mahasiswa->getJumlahKrs();
+        $this->deleteHasAkun = $mahasiswa->hasAkun() && $mahasiswa->pengguna !== null;
         $this->confirmingDeletion = true;
     }
 
@@ -104,12 +107,21 @@ class Index extends Component
             return;
         }
 
+        $hasAkun = $mahasiswa->hasAkun() && $mahasiswa->pengguna !== null;
+
         if ($mahasiswa->hasRiwayatKuliah()) {
+            if (! $hasAkun) {
+                session()->flash('error', 'Mahasiswa tidak dapat dihapus karena memiliki riwayat kelas.');
+                $this->resetDeleteState();
+
+                return;
+            }
+
             // Soft delete / penonaktifan akun karena ada data terkait
-            $mahasiswa->pengguna?->update(['is_active' => false]);
+            $mahasiswa->pengguna->update(['is_active' => false]);
             session()->flash('status', 'Data tidak bisa dihapus karena memiliki riwayat data, akun telah dinonaktifkan');
         } else {
-            // Hapus permanen baris mahasiswa lalu baris pengguna-nya
+            // Hapus permanen baris mahasiswa lalu baris pengguna-nya (jika ada)
             DB::transaction(function () use ($mahasiswa) {
                 $pengguna = $mahasiswa->pengguna;
                 $mahasiswa->delete();
@@ -129,6 +141,7 @@ class Index extends Component
         $this->deleteNama = null;
         $this->deleteJumlahKrs = 0;
         $this->deleteHasRiwayat = false;
+        $this->deleteHasAkun = false;
     }
 
     public function render(): View
@@ -139,7 +152,7 @@ class Index extends Component
 
         $query = Mahasiswa::query()
             ->select('mahasiswa.*')
-            ->join('pengguna', 'mahasiswa.id_pengguna', '=', 'pengguna.id_pengguna')
+            ->leftJoin('pengguna', 'mahasiswa.id_pengguna', '=', 'pengguna.id_pengguna')
             ->with('pengguna');
 
         if (trim($this->search) !== '') {

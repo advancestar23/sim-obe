@@ -13,6 +13,14 @@
         </div>
     @endif
 
+    @if (session()->has('error'))
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>{{ session('error') }}</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     <div class="card shadow-sm border-0">
         <div class="card-body">
             {{-- Toolbar: Show entries & Search --}}
@@ -91,7 +99,9 @@
                                 <td>{{ $mhs->nama_mhs }}</td>
                                 <td>{{ $mhs->pengguna?->username ?? '-' }}</td>
                                 <td class="text-center">
-                                    @if ($mhs->pengguna && $mhs->pengguna->is_active)
+                                    @if (! $mhs->pengguna)
+                                        <span class="badge text-bg-warning">Belum ada akun</span>
+                                    @elseif ($mhs->pengguna->is_active)
                                         <span class="badge text-bg-success">Aktif</span>
                                     @else
                                         <span class="badge text-bg-secondary">Nonaktif</span>
@@ -179,20 +189,26 @@
                             </div>
                         </div>
 
-                        <div class="alert {{ $deleteHasRiwayat ? 'alert-warning' : 'alert-danger' }} mb-0 small">
+                        <div class="alert {{ $deleteHasRiwayat ? ($deleteHasAkun ? 'alert-warning' : 'alert-danger') : 'alert-danger' }} mb-0 small">
                             <i class="bi bi-info-circle-fill me-1"></i>
-                            @if ($deleteHasRiwayat)
+                            @if ($deleteHasRiwayat && $deleteHasAkun)
                                 Data tidak bisa dihapus karena memiliki riwayat data. Akun pengguna akan <strong>dinonaktifkan</strong> (soft delete).
-                            @else
+                            @elseif ($deleteHasRiwayat && ! $deleteHasAkun)
+                                Mahasiswa tidak dapat dihapus karena memiliki riwayat kelas.
+                            @elseif ($deleteHasAkun)
                                 Data mahasiswa beserta akun login akan <strong>dihapus permanen</strong> dari sistem karena tidak memiliki riwayat data terkait.
+                            @else
+                                Data mahasiswa akan <strong>dihapus permanen</strong> dari sistem karena tidak memiliki riwayat data terkait.
                             @endif
                         </div>
                     </div>
                     <div class="modal-footer border-top">
                         <button type="button" class="btn btn-secondary" wire:click="cancelDelete">Batal</button>
-                        <button type="button" class="btn btn-danger" wire:click="delete">
-                            Hapus
-                        </button>
+                        @if (! ($deleteHasRiwayat && ! $deleteHasAkun))
+                            <button type="button" class="btn btn-danger" wire:click="delete">
+                                Hapus
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>

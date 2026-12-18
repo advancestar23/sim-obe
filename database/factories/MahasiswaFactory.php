@@ -31,4 +31,14 @@ class MahasiswaFactory extends Factory
             'nim' => $nim,
         ];
     }
+
+    /**
+     * Mahasiswa tanpa akun pengguna (id_pengguna NULL).
+     */
+    public function tanpaAkun(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'id_pengguna' => null,
+        ]);
+    }
 }

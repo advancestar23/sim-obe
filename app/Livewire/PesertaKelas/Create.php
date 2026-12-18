@@ -29,16 +29,9 @@ class Create extends Component
             $this->selectedKelasId = (int) request()->query('kelas');
         }
 
+        $this->resolveAuthorizedKelas();
+
         $dosen = auth()->user()->dosen;
-        $kelasModel = Kelas::where('id_kelas', $this->selectedKelasId)
-            ->where('id_dosen', $dosen->id_dosen)
-            ->with('matakuliah')
-            ->first();
-
-        if (! $kelasModel) {
-            abort(403, 'Akses kelas tidak diizinkan atau kelas tidak ditemukan.');
-        }
-
         // Isi otomatis semester terakhir yang pernah diketik dosen jika ada (KF-PESERTA-03 (e))
         $latestKuliah = Kuliah::whereHas('kelas', function ($q) use ($dosen) {
             $q->where('id_dosen', $dosen->id_dosen);
@@ -57,18 +50,25 @@ class Create extends Component
         }
     }
 
-    public function save()
+    protected function resolveAuthorizedKelas(): Kelas
     {
-        $this->ensureAuthorizedDosen();
-
         $dosen = auth()->user()->dosen;
         $kelas = Kelas::where('id_kelas', $this->selectedKelasId)
             ->where('id_dosen', $dosen->id_dosen)
+            ->with('matakuliah')
             ->first();
 
         if (! $kelas) {
-            abort(403, 'Akses tidak diizinkan.');
+            abort(403, 'Akses kelas tidak diizinkan atau kelas tidak ditemukan.');
         }
+
+        return $kelas;
+    }
+
+    public function save()
+    {
+        $this->ensureAuthorizedDosen();
+        $kelas = $this->resolveAuthorizedKelas();
 
         $nimRaw = trim($this->nim_list);
         $semesterRaw = trim($this->semester);
@@ -156,11 +156,12 @@ class Create extends Component
             return null;
         }
 
-        // 6. Deteksi NIM akun mahasiswa nonaktif (KF-PESERTA-05 (c))
+        // 6. Deteksi NIM akun mahasiswa nonaktif (KF-PESERTA-05 (c), KF-PESERTA-25)
+        // Mahasiswa tanpa akun (id_pengguna NULL) bukan nonaktif dan diperbolehkan
         $inactiveNims = [];
         foreach ($nims as $nim) {
             $mhs = $mahasiswaRecords[$nim];
-            if (! $mhs->pengguna || ! $mhs->pengguna->is_active) {
+            if ($mhs->pengguna && ! $mhs->pengguna->is_active) {
                 $inactiveNims[] = $nim;
             }
         }
@@ -234,11 +235,9 @@ class Create extends Component
 
     public function render(): View
     {
-        $dosen = auth()->user()->dosen;
-        $kelas = Kelas::where('id_kelas', $this->selectedKelasId)
-            ->where('id_dosen', $dosen->id_dosen)
-            ->with(['matakuliah', 'dosenPengampu'])
-            ->firstOrFail();
+        $this->ensureAuthorizedDosen();
+        $kelas = $this->resolveAuthorizedKelas();
+        $kelas->loadMissing(['matakuliah', 'dosenPengampu']);
 
         return view('livewire.peserta-kelas.create', [
             'kelas' => $kelas,

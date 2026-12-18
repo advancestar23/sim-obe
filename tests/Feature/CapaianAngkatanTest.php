@@ -394,3 +394,39 @@ test('pengambilan data angkatan tidak melakukan query berulang per mahasiswa', f
 
     expect($queryCountFiveStudents)->toBe($queryCountOneStudent);
 });
+
+test('mahasiswa tanpa akun (id_pengguna null) tetap dihitung di rekap capaian angkatan (KF-MHS-24)', function () {
+    config(['obe.batas_lulus_cpl' => 60]);
+
+    $cpmk = Cpmk::create(['kode_cpmk' => 'CPMK011', 'kode_cpl' => 'CPL01', 'deskripsi_cpmk' => 'C1']);
+    $mc = MkCpmk::create(['kode_mk' => $this->mk1->kode_mk, 'kode_cpmk' => $cpmk->kode_cpmk]);
+    $as = Asesmen::create(['id_mk_cpmk' => $mc->id_mk_cpmk, 'teknik_penilaian' => 'tugas', 'bobot_persentase' => 100]);
+
+    $mhsTanpaAkun = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100999',
+        'nama_mhs' => 'Mhs Tanpa Akun',
+    ]);
+    $kuliah = Kuliah::create([
+        'id_kelas' => $this->kelas1->id_kelas,
+        'id_mhs' => $mhsTanpaAkun->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'submitted',
+    ]);
+    NilaiAsesmen::create([
+        'id_asesmen' => $as->id_asesmen,
+        'id_kuliah' => $kuliah->id_kuliah,
+        'nilai_angka' => 80,
+    ]);
+
+    $this->actingAs($this->adminUser);
+
+    $component = Livewire::test(Index::class);
+    $rows = $component->viewData('rows');
+
+    expect($component->get('selectedAngkatan'))->toBe('24')
+        ->and($rows)->toHaveCount(1)
+        ->and($rows[0]['kode'])->toBe('CPL01')
+        ->and($rows[0]['bernilai'])->toBe(1)
+        ->and($rows[0]['lulus'])->toBe(1)
+        ->and($rows[0]['persentase'])->toBe('100,0%');
+});

@@ -32,6 +32,14 @@ class Mahasiswa extends Model
         return $this->belongsTo(Pengguna::class, 'id_pengguna', 'id_pengguna');
     }
 
+    /**
+     * Memeriksa apakah mahasiswa sudah memiliki akun pengguna tertaut.
+     */
+    public function hasAkun(): bool
+    {
+        return $this->id_pengguna !== null;
+    }
+
     public function kuliah(): HasMany
     {
         return $this->hasMany(Kuliah::class, 'id_mhs', 'id_mhs');

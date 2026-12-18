@@ -182,6 +182,12 @@
                                             <p>Input Nilai Evaluasi Mahasiswa</p>
                                         </a>
                                     </li>
+                                    <li class="nav-item">
+                                        <a href="{{ route('rekap-capaian-kelas.index') }}" class="nav-link {{ request()->routeIs('rekap-capaian-kelas.*') ? 'active' : '' }}">
+                                            <i class="nav-icon bi bi-table"></i>
+                                            <p>Rekap Capaian Kelas</p>
+                                        </a>
+                                    </li>
                                 @endif
                                 {{-- Jika bukan koordinator dan bukan pengampu, tidak ada menu fitur (KF-AUTH-13) --}}
                             @endif

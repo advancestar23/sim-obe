@@ -1,10 +1,16 @@
 <div>
-    <div class="d-flex justify-content-end mb-3">
+    <div class="d-flex justify-content-end gap-2 mb-3">
         @if ($selectedKelas)
+            <a href="{{ route('peserta-kelas.import', ['kelas' => $selectedKelas->id_kelas]) }}" class="btn btn-success">
+                Import Excel
+            </a>
             <a href="{{ route('peserta-kelas.create', ['kelas' => $selectedKelas->id_kelas]) }}" class="btn btn-primary">
                 Tambah Peserta
             </a>
         @else
+            <button class="btn btn-success" disabled>
+                Import Excel
+            </button>
             <button class="btn btn-primary" disabled>
                 Tambah Peserta
             </button>

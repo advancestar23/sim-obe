@@ -59,7 +59,12 @@
 
                 <div class="mb-4">
                     <label for="email" class="form-label fw-semibold">
-                        Alamat Email Mahasiswa <span class="text-danger">*</span>
+                        Alamat Email Mahasiswa
+                        @if ($penggunaId !== null)
+                            <span class="text-danger">*</span>
+                        @else
+                            <span class="text-muted fw-normal small">(Opsional — isi untuk membuat akun login)</span>
+                        @endif
                     </label>
                     <input type="email"
                            id="email"
@@ -67,7 +72,7 @@
                            class="form-control @error('email') is-invalid @enderror"
                            placeholder="Contoh: mahasiswa@sim-obe.ac.id"
                            maxlength="50"
-                           required>
+                           @if ($penggunaId !== null) required @endif>
                     @error('email')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror

@@ -340,3 +340,184 @@ test('delete student with related history soft deletes by setting is_active to f
     expect(Mahasiswa::find($mhs->id_mhs))->not->toBeNull()
         ->and($mhs->pengguna->is_active)->toBeFalse();
 });
+
+test('multiple mahasiswa without account (id_pengguna null) can exist and appear on index with badge Belum ada akun (KF-MHS-20, KF-MHS-21)', function () {
+    $mhs1 = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100101',
+        'nama_mhs' => 'Tanpa Akun Satu',
+    ]);
+    $mhs2 = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100102',
+        'nama_mhs' => 'Tanpa Akun Dua',
+    ]);
+
+    expect($mhs1->id_pengguna)->toBeNull()
+        ->and($mhs2->id_pengguna)->toBeNull();
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Index::class)
+        ->assertSee('240411100101')
+        ->assertSee('Tanpa Akun Satu')
+        ->assertSee('240411100102')
+        ->assertSee('Tanpa Akun Dua')
+        ->assertSee('Belum ada akun')
+        ->assertDontSee('Nonaktif')
+        ->call('sortBy', 'username')
+        ->assertSee('Tanpa Akun Satu')
+        ->set('search', '240411100102')
+        ->assertSee('Tanpa Akun Dua')
+        ->assertDontSee('Tanpa Akun Satu');
+});
+
+test('edit mahasiswa without account allows empty email without creating user account (KF-MHS-22)', function () {
+    $mhs = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100201',
+        'nama_mhs' => 'Nama Awal',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->assertSet('penggunaId', null)
+        ->assertSet('email', '')
+        ->set('nama_mhs', 'Nama Diperbarui')
+        ->set('nim', '240411100202')
+        ->set('email', '')
+        ->call('update')
+        ->assertRedirect(route('mahasiswa.index'));
+
+    $mhs->refresh();
+    expect($mhs->nama_mhs)->toBe('Nama Diperbarui')
+        ->and($mhs->nim)->toBe('240411100202')
+        ->and($mhs->id_pengguna)->toBeNull()
+        ->and(Pengguna::where('role', 'mahasiswa')->count())->toBe(0);
+});
+
+test('edit mahasiswa without account and filling valid email creates active pengguna atomically with password hashed NIM (KF-MHS-22)', function () {
+    $mhs = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100301',
+        'nama_mhs' => 'Bima Sakti',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->set('nama_mhs', 'Bima Sakti S.Kom')
+        ->set('email', 'bima.sakti@sim-obe.ac.id')
+        ->call('update')
+        ->assertRedirect(route('mahasiswa.index'));
+
+    $mhs->refresh();
+    $pengguna = Pengguna::where('username', 'bima.sakti@sim-obe.ac.id')->first();
+
+    expect($pengguna)->not->toBeNull()
+        ->and($pengguna->role)->toBe('mahasiswa')
+        ->and($pengguna->is_active)->toBeTrue()
+        ->and(Hash::check('240411100301', $pengguna->password))->toBeTrue()
+        ->and($mhs->id_pengguna)->toBe($pengguna->id_pengguna)
+        ->and($mhs->nama_mhs)->toBe('Bima Sakti S.Kom');
+});
+
+test('edit mahasiswa without account rejects duplicate or invalid email without creating pengguna (KF-MHS-22)', function () {
+    Pengguna::factory()->mahasiswa()->create([
+        'username' => 'sudah.dipakai@sim-obe.ac.id',
+    ]);
+    $mhs = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100401',
+        'nama_mhs' => 'Calon Mahasiswa',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->set('email', 'sudah.dipakai@sim-obe.ac.id')
+        ->call('update')
+        ->assertHasErrors(['email' => 'unique']);
+
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->set('email', 'bukan-email')
+        ->call('update')
+        ->assertHasErrors(['email' => 'email']);
+
+    $mhs->refresh();
+    expect($mhs->id_pengguna)->toBeNull();
+});
+
+test('edit mahasiswa with account still requires email (KF-MHS-22)', function () {
+    $mhs = Mahasiswa::factory()->create([
+        'nim' => '240411100501',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Edit::class, ['id' => $mhs->id_mhs])
+        ->set('email', '')
+        ->call('update')
+        ->assertHasErrors(['email' => 'required']);
+});
+
+test('delete mahasiswa without account and without kuliah deletes permanently and dialog does not mention account (KF-MHS-23)', function () {
+    $mhs = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100601',
+        'nama_mhs' => 'Hapus Permanen',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Index::class)
+        ->call('confirmDelete', $mhs->id_mhs)
+        ->assertSet('deleteHasAkun', false)
+        ->assertSet('deleteHasRiwayat', false)
+        ->assertDontSee('akun login')
+        ->assertDontSee('Akun pengguna')
+        ->call('delete')
+        ->assertSet('confirmingDeletion', false);
+
+    expect(Mahasiswa::find($mhs->id_mhs))->toBeNull();
+});
+
+test('delete mahasiswa without account who has kuliah history is rejected on server and dialog (KF-MHS-23)', function () {
+    $mhs = Mahasiswa::factory()->tanpaAkun()->create([
+        'nim' => '240411100701',
+        'nama_mhs' => 'Punya Riwayat',
+    ]);
+    $dosenUser = Pengguna::factory()->dosen()->create();
+    $dosen = Dosen::factory()->create(['id_pengguna' => $dosenUser->id_pengguna]);
+    $mk = Matakuliah::create([
+        'kode_mk' => 'MK89',
+        'nama_mk' => 'Test MK Tanpa Akun',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosen->id_dosen,
+    ]);
+    $kelas = Kelas::create([
+        'kode_mk' => $mk->kode_mk,
+        'id_dosen' => $dosen->id_dosen,
+        'nama_kls' => 'A',
+        'ruangan' => 'R1',
+        'hari' => 'Selasa',
+        'jam_mulai' => '2026-01-01 08:00:00',
+        'jam_selesai' => '2026-01-01 10:00:00',
+    ]);
+
+    Kuliah::create([
+        'id_kelas' => $kelas->id_kelas,
+        'id_mhs' => $mhs->id_mhs,
+        'semester' => '2026/2027 Ganjil',
+        'status_krs' => 'dibatalkan',
+    ]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(Index::class)
+        ->call('confirmDelete', $mhs->id_mhs)
+        ->assertSet('deleteHasAkun', false)
+        ->assertSet('deleteHasRiwayat', true)
+        ->assertSee('Mahasiswa tidak dapat dihapus karena memiliki riwayat kelas.')
+        ->assertDontSee('Akun pengguna')
+        ->call('delete')
+        ->assertSee('Mahasiswa tidak dapat dihapus karena memiliki riwayat kelas.');
+
+    expect(Mahasiswa::find($mhs->id_mhs))->not->toBeNull()
+        ->and(Kuliah::where('id_mhs', $mhs->id_mhs)->count())->toBe(1);
+});

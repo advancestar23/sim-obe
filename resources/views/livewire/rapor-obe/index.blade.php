@@ -1,10 +1,29 @@
 <div class="py-2">
-    {{-- Header Identitas Mahasiswa (KF-RPR-14) --}}
+    @if (session()->has('error'))
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>{{ session('error') }}</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    {{-- Header Identitas Mahasiswa (KF-RPR-14, KF-RPR-20) --}}
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body py-3">
-            <h4 class="fw-bold mb-1 text-dark">{{ $mahasiswa->nama_mhs }}</h4>
-            <div class="text-muted small">
-                NIM: <span class="fw-semibold text-dark">{{ $mahasiswa->nim }}</span>
+            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 w-100">
+                <div>
+                    <h4 class="fw-bold mb-1 text-dark">{{ $mahasiswa->nama_mhs }}</h4>
+                    <div class="text-muted small">
+                        NIM: <span class="fw-semibold text-dark">{{ $mahasiswa->nim }}</span>
+                    </div>
+                </div>
+                @if ($hasNilai)
+                    <div class="flex-shrink-0 ms-sm-auto text-sm-end">
+                        <a href="{{ route('rapor-obe.pdf') }}" class="btn btn-primary">
+                            Unduh PDF
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
