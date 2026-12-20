@@ -3,13 +3,14 @@
 namespace App\Livewire\Cpmk;
 
 use App\Models\Asesmen;
-use App\Models\Cpmk;
+use App\Models\Dosen;
 use App\Models\Matakuliah;
 use App\Models\MkCpmk;
 use App\Models\SubCpmk;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -35,42 +36,90 @@ class Index extends Component
 
     public bool $confirmingDeletion = false;
 
+    #[Locked]
     public ?int $deleteMkCpmkId = null;
 
+    #[Locked]
     public ?string $deleteKodeCpmk = null;
 
+    #[Locked]
     public ?string $deleteKodeMk = null;
 
+    #[Locked]
     public ?string $deleteNamaMk = null;
 
+    #[Locked]
     public ?string $deleteKodeCpl = null;
 
+    #[Locked]
     public bool $deleteHasNilai = false;
 
     public bool $confirmingRestore = false;
 
+    #[Locked]
     public ?int $restoreMkCpmkId = null;
 
+    #[Locked]
     public ?string $restoreKodeCpmk = null;
 
     public bool $confirmingForceDeletion = false;
 
+    #[Locked]
     public ?int $forceDeleteMkCpmkId = null;
 
+    #[Locked]
     public ?string $forceDeleteKodeCpmk = null;
 
+    #[Locked]
     public int $forceDeleteNilaiCount = 0;
 
     public string $forceDeleteConfirmationCode = '';
 
-    public function mount(): void
+    protected function ensureAuthorizedKoordinator(?string $kodeMk = null): Dosen
     {
-        if (! auth()->user()?->isAdmin()) {
+        $user = auth()->user();
+        if (! $user || ! $user->isDosen() || ! $user->dosen) {
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        if ($this->selectedMk === '') {
-            $firstMk = Matakuliah::orderBy('kode_mk')->first();
+        $dosen = $user->dosen;
+
+        $isKoordinator = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)->exists();
+        if (! $isKoordinator) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        if ($kodeMk !== null && $kodeMk !== '') {
+            $ownsMk = Matakuliah::where('kode_mk', $kodeMk)
+                ->where('id_dosen_kordinator', $dosen->id_dosen)
+                ->exists();
+
+            if (! $ownsMk) {
+                abort(403, 'Akses tidak diizinkan.');
+            }
+        }
+
+        return $dosen;
+    }
+
+    protected function ensureOwnsMkCpmk(MkCpmk $mkCpmk, Dosen $dosen): void
+    {
+        $mkCpmk->loadMissing('matakuliah');
+        if (! $mkCpmk->matakuliah || $mkCpmk->matakuliah->id_dosen_kordinator !== $dosen->id_dosen) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+    }
+
+    public function mount(): void
+    {
+        $dosen = $this->ensureAuthorizedKoordinator();
+
+        if ($this->selectedMk !== '') {
+            $this->ensureAuthorizedKoordinator($this->selectedMk);
+        } else {
+            $firstMk = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)
+                ->orderBy('kode_mk')
+                ->first();
             if ($firstMk) {
                 $this->selectedMk = $firstMk->kode_mk;
             }
@@ -79,6 +128,12 @@ class Index extends Component
 
     public function updatedSelectedMk(): void
     {
+        if ($this->selectedMk !== '') {
+            $this->ensureAuthorizedKoordinator($this->selectedMk);
+        } else {
+            $this->ensureAuthorizedKoordinator();
+        }
+
         $this->resetPage();
     }
 
@@ -114,11 +169,10 @@ class Index extends Component
 
     public function confirmDelete(int|string $identifier): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator();
 
         $mkCpmk = $this->findMkCpmk($identifier);
+        $this->ensureOwnsMkCpmk($mkCpmk, $dosen);
 
         $this->deleteMkCpmkId = $mkCpmk->id_mk_cpmk;
         $this->deleteKodeCpmk = $mkCpmk->kode_cpmk;
@@ -136,21 +190,21 @@ class Index extends Component
 
     public function delete(): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator();
 
         if (! $this->deleteMkCpmkId) {
             return;
         }
 
-        $mkCpmk = MkCpmk::with(['asesmens', 'cpmk'])->find($this->deleteMkCpmkId);
+        $mkCpmk = MkCpmk::with(['matakuliah', 'asesmens', 'cpmk'])->find($this->deleteMkCpmkId);
 
         if (! $mkCpmk) {
             $this->resetDeleteState();
 
             return;
         }
+
+        $this->ensureOwnsMkCpmk($mkCpmk, $dosen);
 
         $hasNilai = $mkCpmk->hasNilai();
 
@@ -215,11 +269,11 @@ class Index extends Component
 
     public function confirmRestore(int|string $identifier): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator();
 
         $mkCpmk = $this->findMkCpmk($identifier, onlyTrashed: true);
+        $this->ensureOwnsMkCpmk($mkCpmk, $dosen);
+
         $this->restoreMkCpmkId = $mkCpmk->id_mk_cpmk;
         $this->restoreKodeCpmk = $mkCpmk->kode_cpmk;
         $this->confirmingRestore = true;
@@ -234,20 +288,20 @@ class Index extends Component
 
     public function restore(): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator();
 
         if (! $this->restoreMkCpmkId) {
             return;
         }
 
-        $mkCpmk = MkCpmk::onlyTrashed()->with('cpmk')->find($this->restoreMkCpmkId);
+        $mkCpmk = MkCpmk::onlyTrashed()->with(['matakuliah', 'cpmk'])->find($this->restoreMkCpmkId);
         if (! $mkCpmk || ! $mkCpmk->cpmk) {
             $this->cancelRestore();
 
             return;
         }
+
+        $this->ensureOwnsMkCpmk($mkCpmk, $dosen);
 
         // 1. Cek kode_cpl CPMK ada di mk_cpl untuk kode_mk yang sama (KF-TRH-03)
         $cplRegistered = DB::table('mk_cpl')
@@ -256,7 +310,7 @@ class Index extends Component
             ->exists();
 
         if (! $cplRegistered) {
-            session()->flash('error', 'CPL belum terdaftar pada MK ini. Tambahkan CPL pada Kelola Mata Kuliah.');
+            session()->flash('error', 'MK ini belum memiliki CPL. Hubungi Admin.');
             $this->cancelRestore();
 
             return;
@@ -300,11 +354,11 @@ class Index extends Component
 
     public function confirmForceDelete(int|string $identifier): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator();
 
         $mkCpmk = $this->findMkCpmk($identifier, onlyTrashed: true);
+        $this->ensureOwnsMkCpmk($mkCpmk, $dosen);
+
         $this->forceDeleteMkCpmkId = $mkCpmk->id_mk_cpmk;
         $this->forceDeleteKodeCpmk = $mkCpmk->kode_cpmk;
         $this->forceDeleteConfirmationCode = '';
@@ -331,23 +385,23 @@ class Index extends Component
 
     public function forceDelete(): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator();
 
         if (! $this->forceDeleteMkCpmkId) {
             return;
         }
 
-        if ($this->forceDeleteConfirmationCode !== $this->forceDeleteKodeCpmk) {
-            $this->addError('forceDeleteCode', 'Kode CPMK tidak cocok');
+        $mkCpmk = MkCpmk::onlyTrashed()->with(['matakuliah', 'cpmk'])->find($this->forceDeleteMkCpmkId);
+        if (! $mkCpmk) {
+            $this->cancelForceDelete();
 
             return;
         }
 
-        $mkCpmk = MkCpmk::onlyTrashed()->with('cpmk')->find($this->forceDeleteMkCpmkId);
-        if (! $mkCpmk) {
-            $this->cancelForceDelete();
+        $this->ensureOwnsMkCpmk($mkCpmk, $dosen);
+
+        if ($this->forceDeleteConfirmationCode !== $mkCpmk->kode_cpmk) {
+            $this->addError('forceDeleteCode', 'Kode CPMK tidak cocok');
 
             return;
         }
@@ -400,11 +454,12 @@ class Index extends Component
 
     public function render(): View
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator($this->selectedMk !== '' ? $this->selectedMk : null);
 
-        $matakuliahList = Matakuliah::with('dosenKoordinator')->orderBy('kode_mk')->get();
+        $matakuliahList = Matakuliah::with('dosenKoordinator')
+            ->where('id_dosen_kordinator', $dosen->id_dosen)
+            ->orderBy('kode_mk')
+            ->get();
 
         $selectedMkModel = null;
         $totalBobotMk = 0.0;
@@ -412,7 +467,9 @@ class Index extends Component
         $cpmks = collect();
 
         if ($this->selectedMk !== '') {
-            $selectedMkModel = Matakuliah::with('dosenKoordinator')->find($this->selectedMk);
+            $selectedMkModel = Matakuliah::with('dosenKoordinator')
+                ->where('id_dosen_kordinator', $dosen->id_dosen)
+                ->find($this->selectedMk);
 
             if ($selectedMkModel) {
                 // Hitung total bobot asesmen seluruh CPMK aktif pada MK ini

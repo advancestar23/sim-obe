@@ -471,8 +471,7 @@ test('parent CPMK deletion cascades to sub-cpmk (KF-SUB-10)', function () {
         'indikator' => 'Sub-CPMK 2',
     ]);
 
-    $admin = Pengguna::factory()->admin()->create();
-    $this->actingAs($admin);
+    $this->actingAs($this->userKoordinator);
 
     // Hapus CPMK tanpa nilai via Livewire Cpmk\Index -> forceDelete
     Livewire::test(App\Livewire\Cpmk\Index::class)

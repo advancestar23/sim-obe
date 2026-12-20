@@ -99,7 +99,7 @@ test('soft delete CPMK menggunakan satu nilai waktu identik untuk cpmk, asesmen 
         'nilai_angka' => 85.0,
     ]);
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
@@ -174,7 +174,7 @@ test('soft delete CPMK tidak mengubah deleted_at sub_cpmk yang sudah terhapus le
         'nilai_angka' => 90.0,
     ]);
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
@@ -205,7 +205,7 @@ test('tab Aktif dan Terhapus memisahkan data CPMK dan menampilkan pesan kosong y
     $mkCpmkTerhapus = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK012']);
     $mkCpmkTerhapus->delete();
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     // Di tab Aktif: hanya melihat CPMK011
     Livewire::test(CpmkIndex::class)
@@ -246,14 +246,14 @@ test('pemulihan CPMK ditolak jika kode_cpl tidak terdaftar pada mk_cpl (KF-TRH-0
     $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK991']);
     $mkCpmk->delete();
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
         ->set('tab', 'terhapus')
         ->call('confirmRestore', $mkCpmk->id_mk_cpmk)
         ->call('restore')
-        ->assertSee('CPL belum terdaftar pada MK ini. Tambahkan CPL pada Kelola Mata Kuliah.');
+        ->assertSee('MK ini belum memiliki CPL. Hubungi Admin.');
 
     $mkCpmkFresh = MkCpmk::withTrashed()->find($mkCpmk->id_mk_cpmk);
     expect($mkCpmkFresh->trashed())->toBeTrue();
@@ -292,7 +292,7 @@ test('pemulihan CPMK sukses memulihkan asesmen dan sub_cpmk dengan deleted_at sa
     ]);
     DB::table('sub_cpmk')->where('id_sub_cpmk', $subCpmk2->id_sub_cpmk)->update(['deleted_at' => $waktuLain]);
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
@@ -349,7 +349,7 @@ test('hapus permanen CPMK memvalidasi kode CPMK persis dan menghapus nilai_asesm
         'nilai_angka' => 77.0,
     ]);
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     $component = Livewire::test(CpmkIndex::class)
         ->set('selectedMk', 'SI101')
@@ -477,7 +477,7 @@ test('tambah CPMK ditolak jika kodenya bentrok dengan baris soft delete (KF-TRH-
     $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
     $mkCpmk->delete();
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     Livewire::test(CpmkCreate::class, ['mk' => 'SI101'])
         ->set('kode_cpl', 'CPL01')
@@ -564,17 +564,35 @@ test('otorisasi server side menolak aktor yang tidak berhak pada aksi pulihkan d
     ]);
     $subCpmk->delete();
 
-    // Dosen mencoba akses halaman CPMK Admin -> Forbidden
-    $this->actingAs($this->dosenUser);
-    $this->get(route('cpmk.index'))->assertForbidden();
-
-    // Admin mencoba akses Sub-CPMK Dosen -> Forbidden
+    // Admin mencoba akses halaman Kelola CPMK dan Sub-CPMK -> Forbidden (403)
     $this->actingAs($this->admin);
+    $this->get(route('cpmk.index'))->assertForbidden();
+    $this->get(route('cpmk.create'))->assertForbidden();
+    $this->get(route('cpmk.edit', $mkCpmk->id_mk_cpmk))->assertForbidden();
     $this->get(route('subcpmk.index'))->assertForbidden();
 
-    // Dosen lain (bukan koordinator MK SI101) membuka Sub-CPMK -> tidak melihat MK SI101
+    // Dosen tanpa MK koordinasi mencoba akses CPMK & Sub-CPMK -> Forbidden
     $this->actingAs($dosenLainUser);
+    $this->get(route('cpmk.index'))->assertForbidden();
     $this->get(route('subcpmk.index'))->assertForbidden();
+
+    // Dosen koordinator MK lain (SI102) ditolak saat memanggil aksi pulihkan/hapus permanen pada CPMK SI101
+    Matakuliah::create([
+        'kode_mk' => 'SI102',
+        'nama_mk' => 'MK Lain',
+        'sks' => 3,
+        'id_dosen_kordinator' => $dosenLain->id_dosen,
+    ]);
+
+    Livewire::actingAs($dosenLainUser)
+        ->test(CpmkIndex::class)
+        ->call('confirmRestore', $mkCpmk->id_mk_cpmk)
+        ->assertForbidden();
+
+    Livewire::actingAs($dosenLainUser)
+        ->test(CpmkIndex::class)
+        ->call('confirmForceDelete', $mkCpmk->id_mk_cpmk)
+        ->assertForbidden();
 });
 
 test('kegagalan sistem di tengah transaksi memicu rollback penuh dan menampilkan pesan error (KF-TRH-10)', function () {
@@ -586,7 +604,7 @@ test('kegagalan sistem di tengah transaksi memicu rollback penuh dan menampilkan
     $mkCpmk = MkCpmk::create(['kode_mk' => 'SI101', 'kode_cpmk' => 'CPMK011']);
     $mkCpmk->delete();
 
-    $this->actingAs($this->admin);
+    $this->actingAs($this->dosenUser);
 
     // Simulasikan kegagalan sistem saat restore berlangsung
     MkCpmk::restoring(function () {

@@ -4,17 +4,20 @@ namespace App\Livewire\Cpmk;
 
 use App\Models\Asesmen;
 use App\Models\Cpmk;
+use App\Models\Dosen;
 use App\Models\Matakuliah;
 use App\Models\MkCpmk;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Create extends Component
 {
     #[Url(as: 'mk')]
+    #[Locked]
     public ?string $kode_mk = null;
 
     public string $mode = 'new';
@@ -32,16 +35,46 @@ class Create extends Component
      */
     public array $asesmens = [];
 
-    public function mount(?string $mk = null, ?string $kode_mk = null): void
+    protected function ensureAuthorizedKoordinator(?string $kodeMk = null): Dosen
     {
-        if (! auth()->user()?->isAdmin()) {
+        $user = auth()->user();
+        if (! $user || ! $user->isDosen() || ! $user->dosen) {
             abort(403, 'Akses tidak diizinkan.');
         }
 
-        $this->kode_mk = $mk ?? $kode_mk ?? (string) request()->query('mk', request()->query('kode_mk', ''));
+        $dosen = $user->dosen;
 
-        if (! $this->kode_mk) {
-            $firstMk = Matakuliah::orderBy('kode_mk')->first();
+        $isKoordinator = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)->exists();
+        if (! $isKoordinator) {
+            abort(403, 'Akses tidak diizinkan.');
+        }
+
+        if ($kodeMk !== null && $kodeMk !== '') {
+            $ownsMk = Matakuliah::where('kode_mk', $kodeMk)
+                ->where('id_dosen_kordinator', $dosen->id_dosen)
+                ->exists();
+
+            if (! $ownsMk) {
+                abort(403, 'Akses tidak diizinkan.');
+            }
+        }
+
+        return $dosen;
+    }
+
+    public function mount(?string $mk = null, ?string $kode_mk = null): void
+    {
+        $dosen = $this->ensureAuthorizedKoordinator();
+
+        $requestedMk = $mk ?? $kode_mk ?? (string) request()->query('mk', request()->query('kode_mk', ''));
+
+        if ($requestedMk !== '') {
+            $this->ensureAuthorizedKoordinator($requestedMk);
+            $this->kode_mk = $requestedMk;
+        } else {
+            $firstMk = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)
+                ->orderBy('kode_mk')
+                ->first();
             $this->kode_mk = $firstMk?->kode_mk;
         }
 
@@ -53,14 +86,9 @@ class Create extends Component
         ];
     }
 
-    public function updatedKodeMk(): void
-    {
-        $this->kode_cpl = '';
-        $this->selectedExistingCpmk = '';
-    }
-
     public function updatedMode(): void
     {
+        $this->ensureAuthorizedKoordinator($this->kode_mk);
         $this->resetErrorBag();
         $this->selectedExistingCpmk = '';
         $this->kode_cpl = '';
@@ -69,6 +97,7 @@ class Create extends Component
 
     public function updatedSelectedExistingCpmk(): void
     {
+        $this->ensureAuthorizedKoordinator($this->kode_mk);
         $this->resetErrorBag();
         if ($this->selectedExistingCpmk === '') {
             $this->kode_cpl = '';
@@ -77,15 +106,31 @@ class Create extends Component
             return;
         }
 
+        $mk = $this->kode_mk ? Matakuliah::with('cpls')->find($this->kode_mk) : null;
         $existing = Cpmk::find($this->selectedExistingCpmk);
-        if ($existing) {
-            $this->kode_cpl = $existing->kode_cpl;
-            $this->deskripsi_cpmk = $existing->deskripsi_cpmk;
+
+        if ($existing && $mk && $mk->cpls->contains('kode_cpl', $existing->kode_cpl)) {
+            $alreadyMapped = MkCpmk::withTrashed()
+                ->where('kode_mk', $this->kode_mk)
+                ->where('kode_cpmk', $existing->kode_cpmk)
+                ->exists();
+
+            if (! $alreadyMapped) {
+                $this->kode_cpl = $existing->kode_cpl;
+                $this->deskripsi_cpmk = $existing->deskripsi_cpmk;
+
+                return;
+            }
         }
+
+        $this->kode_cpl = '';
+        $this->deskripsi_cpmk = '';
     }
 
     public function addAsesmenRow(): void
     {
+        $this->ensureAuthorizedKoordinator($this->kode_mk);
+
         if (count($this->asesmens) < 4) {
             $this->asesmens[] = [
                 'teknik_penilaian' => '',
@@ -96,6 +141,8 @@ class Create extends Component
 
     public function removeAsesmenRow(int $index): void
     {
+        $this->ensureAuthorizedKoordinator($this->kode_mk);
+
         if (count($this->asesmens) > 1) {
             unset($this->asesmens[$index]);
             $this->asesmens = array_values($this->asesmens);
@@ -127,9 +174,7 @@ class Create extends Component
 
     public function save(): void
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $this->ensureAuthorizedKoordinator($this->kode_mk);
 
         $this->resetErrorBag();
 
@@ -146,9 +191,9 @@ class Create extends Component
             return;
         }
 
-        // KF-CPMK-05: MK belum memiliki CPL
+        // KM-06: MK belum memiliki CPL
         if ($mk->cpls->isEmpty()) {
-            $this->addError('general', 'MK ini belum memiliki CPL. Tambahkan CPL pada Kelola Mata Kuliah.');
+            $this->addError('general', 'MK ini belum memiliki CPL. Hubungi Admin.');
 
             return;
         }
@@ -163,6 +208,12 @@ class Create extends Component
             // KF-CPMK-06: Data tidak boleh kosong
             if (trim($this->kode_cpl) === '' || trim($this->deskripsi_cpmk) === '' || empty($this->asesmens)) {
                 $this->addError('general', 'Data tidak boleh kosong');
+
+                return;
+            }
+
+            if (! $mk->cpls->contains('kode_cpl', $this->kode_cpl)) {
+                $this->addError('general', 'CPL tidak terdaftar pada mata kuliah ini');
 
                 return;
             }
@@ -241,29 +292,60 @@ class Create extends Component
                 return;
             }
 
-            $existingTrashedMapping = MkCpmk::onlyTrashed()
-                ->where('kode_mk', $this->kode_mk)
-                ->where('kode_cpmk', $existingCpmk->kode_cpmk)
-                ->exists();
-
-            if ($existingTrashedMapping) {
-                $this->addError('general', "Kode {$existingCpmk->kode_cpmk} sudah dipakai oleh data yang terhapus pada MK ini. Pulihkan data tersebut atau hapus permanen terlebih dahulu.");
-
-                return;
-            }
-
-            $alreadyMapped = MkCpmk::where('kode_mk', $this->kode_mk)
-                ->where('kode_cpmk', $existingCpmk->kode_cpmk)
-                ->exists();
-
-            if ($alreadyMapped) {
-                $this->addError('general', 'CPMK ini sudah terdaftar pada mata kuliah ini');
-
-                return;
-            }
+            $validationError = null;
 
             try {
-                DB::transaction(function () use ($existingCpmk) {
+                DB::transaction(function () use ($existingCpmk, $formTotalBobot, &$validationError) {
+                    DB::table('matakuliah')
+                        ->where('kode_mk', $this->kode_mk)
+                        ->lockForUpdate()
+                        ->first();
+
+                    $lockedTotalBobot = (float) DB::table('asesmen')
+                        ->join('mk_cpmk', 'asesmen.id_mk_cpmk', '=', 'mk_cpmk.id_mk_cpmk')
+                        ->where('mk_cpmk.kode_mk', $this->kode_mk)
+                        ->whereNull('mk_cpmk.deleted_at')
+                        ->whereNull('asesmen.deleted_at')
+                        ->sum('asesmen.bobot_persentase');
+
+                    if (($lockedTotalBobot + $formTotalBobot) > 100.0) {
+                        $validationError = 'Total bobot asesmen pada MK ini melebihi 100';
+
+                        return;
+                    }
+
+                    $cplRegistered = DB::table('mk_cpl')
+                        ->where('kode_mk', $this->kode_mk)
+                        ->where('kode_cpl', $existingCpmk->kode_cpl)
+                        ->exists();
+
+                    if (! $cplRegistered) {
+                        $validationError = 'CPL milik CPMK ini belum terdaftar pada mata kuliah ini';
+
+                        return;
+                    }
+
+                    $existingTrashedMapping = MkCpmk::onlyTrashed()
+                        ->where('kode_mk', $this->kode_mk)
+                        ->where('kode_cpmk', $existingCpmk->kode_cpmk)
+                        ->exists();
+
+                    if ($existingTrashedMapping) {
+                        $validationError = "Kode {$existingCpmk->kode_cpmk} sudah dipakai oleh data yang terhapus pada MK ini. Pulihkan data tersebut atau hapus permanen terlebih dahulu.";
+
+                        return;
+                    }
+
+                    $alreadyMapped = MkCpmk::where('kode_mk', $this->kode_mk)
+                        ->where('kode_cpmk', $existingCpmk->kode_cpmk)
+                        ->exists();
+
+                    if ($alreadyMapped) {
+                        $validationError = 'CPMK ini sudah terdaftar pada mata kuliah ini';
+
+                        return;
+                    }
+
                     $mkCpmk = MkCpmk::create([
                         'kode_mk' => $this->kode_mk,
                         'kode_cpmk' => $existingCpmk->kode_cpmk,
@@ -285,24 +367,50 @@ class Create extends Component
                 }
                 throw $e;
             }
+
+            if ($validationError !== null) {
+                $this->addError('general', $validationError);
+
+                return;
+            }
         } else {
-            // KF-CPMK-15: Kode CPMK otomatis (atau kode yang ditentukan)
-            $newKode = $this->kode_cpmk ?: Cpmk::generateNextKode($this->kode_cpl);
-            if ($newKode === null) {
-                $this->addError('general', 'Jumlah CPMK untuk CPL ini sudah mencapai batas kode (9)');
-
-                return;
-            }
-
-            // KF-TRH-08: Validasi kode bentrok dengan baris soft delete
-            if (MkCpmk::onlyTrashed()->where('kode_cpmk', $newKode)->exists()) {
-                $this->addError('general', "Kode {$newKode} sudah dipakai oleh data yang terhapus. Pulihkan data tersebut atau hapus permanen terlebih dahulu.");
-
-                return;
-            }
+            $validationError = null;
 
             try {
-                DB::transaction(function () use ($newKode) {
+                DB::transaction(function () use ($formTotalBobot, &$validationError) {
+                    DB::table('matakuliah')
+                        ->where('kode_mk', $this->kode_mk)
+                        ->lockForUpdate()
+                        ->first();
+
+                    $lockedTotalBobot = (float) DB::table('asesmen')
+                        ->join('mk_cpmk', 'asesmen.id_mk_cpmk', '=', 'mk_cpmk.id_mk_cpmk')
+                        ->where('mk_cpmk.kode_mk', $this->kode_mk)
+                        ->whereNull('mk_cpmk.deleted_at')
+                        ->whereNull('asesmen.deleted_at')
+                        ->sum('asesmen.bobot_persentase');
+
+                    if (($lockedTotalBobot + $formTotalBobot) > 100.0) {
+                        $validationError = 'Total bobot asesmen pada MK ini melebihi 100';
+
+                        return;
+                    }
+
+                    // Hitung nomor urut per CPL lintas MK di dalam transaksi dengan penguncian
+                    $newKode = $this->kode_cpmk ?: Cpmk::generateNextKode($this->kode_cpl);
+                    if ($newKode === null) {
+                        $validationError = 'Jumlah CPMK untuk CPL ini sudah mencapai batas kode (9)';
+
+                        return;
+                    }
+
+                    // KF-TRH-08: Validasi kode bentrok dengan baris soft delete
+                    if (MkCpmk::onlyTrashed()->where('kode_cpmk', $newKode)->exists()) {
+                        $validationError = "Kode {$newKode} sudah dipakai oleh data yang terhapus. Pulihkan data tersebut atau hapus permanen terlebih dahulu.";
+
+                        return;
+                    }
+
                     Cpmk::create([
                         'kode_cpmk' => $newKode,
                         'kode_cpl' => $this->kode_cpl,
@@ -330,6 +438,12 @@ class Create extends Component
                 }
                 throw $e;
             }
+
+            if ($validationError !== null) {
+                $this->addError('general', $validationError);
+
+                return;
+            }
         }
 
         session()->flash('status', 'Data berhasil disimpan');
@@ -339,11 +453,11 @@ class Create extends Component
 
     public function render(): View
     {
-        if (! auth()->user()?->isAdmin()) {
-            abort(403, 'Akses tidak diizinkan.');
-        }
+        $dosen = $this->ensureAuthorizedKoordinator($this->kode_mk);
 
-        $allMk = Matakuliah::orderBy('kode_mk')->get();
+        $allMk = Matakuliah::where('id_dosen_kordinator', $dosen->id_dosen)
+            ->orderBy('kode_mk')
+            ->get();
         $selectedMkModel = null;
         $cplOptions = collect();
         $existingCpmkOptions = collect();
@@ -352,7 +466,9 @@ class Create extends Component
         $hasCpl = true;
 
         if ($this->kode_mk) {
-            $selectedMkModel = Matakuliah::with(['dosenKoordinator', 'cpls'])->find($this->kode_mk);
+            $selectedMkModel = Matakuliah::with(['dosenKoordinator', 'cpls'])
+                ->where('id_dosen_kordinator', $dosen->id_dosen)
+                ->find($this->kode_mk);
 
             if ($selectedMkModel) {
                 $cplOptions = $selectedMkModel->cpls;

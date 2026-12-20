@@ -18,16 +18,6 @@
             </div>
         </div>
         <div class="card-body p-4">
-            {{-- Alert Peringatan jika CPMK dipakai lintas MK --}}
-            @if (! empty($sharedMkList))
-                <div class="alert alert-info d-flex align-items-start gap-2 mb-4" role="alert">
-                    <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
-                    <div>
-                        <strong>CPMK Lintas Mata Kuliah:</strong> CPMK ini juga digunakan pada {{ implode(', ', $sharedMkList) }}. Perubahan <strong>Rumusan CPMK</strong> akan berlaku di seluruh mata kuliah tersebut, sedangkan <strong>Asesmen &amp; Bobot</strong> hanya berlaku untuk mata kuliah ini.
-                    </div>
-                </div>
-            @endif
-
             {{-- Alert Pesan Validasi Error --}}
             @if ($errors->any())
                 <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
@@ -201,6 +191,43 @@
                             </button>
                             <button type="button" class="btn btn-primary px-4" wire:click="confirmSaveAfterPrompt">
                                 Ya, Lanjutkan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Modal Konfirmasi Perubahan Rumusan CPMK Lintas MK --}}
+    @if ($confirmingRumusanChange)
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);" role="dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow border-0">
+                    <div class="modal-body p-4 text-center">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning p-3 mb-3" style="width: 64px; height: 64px;">
+                            <i class="bi bi-exclamation-triangle fs-2"></i>
+                        </div>
+
+                        <h5 class="modal-title fw-bold text-dark mb-2">Konfirmasi Perubahan Rumusan CPMK</h5>
+                        <p class="text-muted small mb-3">
+                            CPMK ini juga digunakan pada mata kuliah lain. Perubahan rumusan CPMK akan ikut mengubah rumusan pada mata kuliah berikut:
+                        </p>
+
+                        <div class="p-3 bg-light rounded border text-start mb-4 small">
+                            <ul class="mb-0 ps-3">
+                                @foreach ($sharedMkList as $mkItem)
+                                    <li class="fw-semibold text-dark">{{ $mkItem }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light border px-4" wire:click="cancelRumusanPrompt">
+                                Batal
+                            </button>
+                            <button type="button" class="btn btn-primary px-4" wire:click="confirmRumusanChange">
+                                Ya
                             </button>
                         </div>
                     </div>

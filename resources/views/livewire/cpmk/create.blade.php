@@ -29,12 +29,12 @@
         </div>
     @endif
 
-    {{-- Alert jika MK belum memiliki CPL (KF-CPMK-05) --}}
+    {{-- Alert jika MK belum memiliki CPL (KM-06) --}}
     @if (! $hasCpl)
         <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
             <i class="bi bi-exclamation-circle-fill flex-shrink-0 fs-5"></i>
             <div>
-                <strong>Pemberitahuan:</strong> MK ini belum memiliki CPL. Tambahkan CPL pada Kelola Mata Kuliah.
+                <strong>Pemberitahuan:</strong> MK ini belum memiliki CPL. Hubungi Admin.
             </div>
         </div>
     @endif

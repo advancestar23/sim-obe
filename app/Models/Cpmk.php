@@ -62,7 +62,14 @@ class Cpmk extends Model
         $cplDigits = $matches[1];
         $prefix = 'CPMK'.$cplDigits;
 
+        // Kunci baris CPL induk agar perhitungan nomor urut per CPL lintas MK aman dari duplikat saat bersamaan
+        DB::table('cpl')
+            ->where('kode_cpl', strtoupper($kodeCpl))
+            ->lockForUpdate()
+            ->first();
+
         $existingKodes = static::where('kode_cpmk', 'like', $prefix.'%')
+            ->lockForUpdate()
             ->pluck('kode_cpmk');
 
         $maxSeq = 0;

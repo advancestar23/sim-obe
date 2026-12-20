@@ -7,7 +7,6 @@ use App\Livewire\Cpl\Create as CplCreate;
 use App\Livewire\Cpl\Edit as CplEdit;
 use App\Livewire\Cpl\Index as CplIndex;
 use App\Livewire\Cpmk\Create as CpmkCreate;
-use App\Livewire\Cpmk\DosenIndex as CpmkDosenIndex;
 use App\Livewire\Cpmk\Edit as CpmkEdit;
 use App\Livewire\Cpmk\Index as CpmkIndex;
 use App\Livewire\Dashboard;
@@ -78,12 +77,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/{kode}/edit', MataKuliahEdit::class)->name('edit');
     });
 
-    Route::middleware('role:admin')->prefix('cpmk')->name('cpmk.')->group(function () {
-        Route::get('/', CpmkIndex::class)->name('index');
-        Route::get('/tambah', CpmkCreate::class)->name('create');
-        Route::get('/{cpmk}/edit', CpmkEdit::class)->name('edit');
-    });
-
     Route::middleware('role:admin')->prefix('kelas')->name('kelas.')->group(function () {
         Route::get('/', KelasIndex::class)->name('index');
         Route::get('/tambah', KelasCreate::class)->name('create');
@@ -94,8 +87,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/', CapaianAngkatanIndex::class)->name('index');
     });
 
-    Route::middleware('role:dosen')->prefix('dosen')->group(function () {
-        Route::get('/cpmk', CpmkDosenIndex::class)->name('cpmk.dosen');
+    Route::middleware('role:dosen')->prefix('cpmk')->name('cpmk.')->group(function () {
+        Route::get('/', CpmkIndex::class)->name('index');
+        Route::get('/tambah', CpmkCreate::class)->name('create');
+        Route::get('/{cpmk}/edit', CpmkEdit::class)->name('edit');
     });
 
     Route::middleware('role:dosen')->prefix('sub-cpmk')->name('subcpmk.')->group(function () {

@@ -199,7 +199,8 @@ test('kelas dengan total bobot asesmen mk kurang dari 100 tersembunyi dan memicu
         ->assertDontSeeHtml('<option value="'.$this->kelasHidden->id_kelas.'">') // Kelas hidden tidak ada di dropdown
         ->assertSee('Nilai belum dapat diinput untuk kelas berikut karena total bobot asesmen MK belum 100')
         ->assertSee('Kelas B')
-        ->assertSee('Basis Data Lanjut');
+        ->assertSee('Basis Data Lanjut')
+        ->assertSee('Hubungi Dosen Koordinator MK.');
 });
 
 test('kelas tersembunyi sepenuhnya tidak dapat diakses langsung via route input atau edit', function () {

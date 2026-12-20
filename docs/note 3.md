@@ -1068,3 +1068,115 @@ Status: Selesai (✅)
 ---
 
 *Catatan: Sesuai aturan di `AGENTS.md`, seluruh perubahan git belum di-commit/push dan diserahkan kepada pengguna untuk peninjauan serta commit.*
+
+
+
+---
+---
+
+# Catatan Serah Terima Sesi Pengerjaan — Pemindahan Kelola CPMK dari Admin ke Dosen Koordinator MK
+
+Tanggal: 18 Desember 2026  
+Topik: Pemindahan CRUD Penuh Kelola CPMK dari Admin ke Dosen Koordinator MK, Penghapusan Tampilan Baca-Saja Koordinator, Penguncian Nomor Kode CPMK, Dialog Konfirmasi Rumusan Lintas MK, dan Penyesuaian Pesan KM-06/KN-16  
+Status: Selesai (✅)
+
+---
+
+## 1. Ringkasan yang Telah Dikerjakan
+
+1. **Pemindahan Hak Akses & Rute Kelola CPMK (`routes/web.php`, `resources/views/layouts/app.blade.php`):**
+   - Memindahkan grup rute `cpmk.*` (`/cpmk`, `/cpmk/tambah`, `/cpmk/{cpmk}/edit`) dari middleware `role:admin` ke `role:dosen`, sehingga akses langsung oleh Admin, Mahasiswa, maupun tamu ditolak (`403` / redirect login).
+   - Menghapus rute baca-saja `/dosen/cpmk` (`cpmk.dosen`) beserta komponen `App\Livewire\Cpmk\DosenIndex` dan view `resources/views/livewire/cpmk/dosen-index.blade.php`.
+   - Menghapus menu `Kelola CPMK` dari blok sidebar Admin di `resources/views/layouts/app.blade.php`, serta mengganti menu `CPMK` pada blok Dosen Koordinator menjadi `Kelola CPMK` yang mengarah ke `route('cpmk.index')`.
+
+2. **Penegakan Otorisasi Sisi Server & Properti `#[Locked]` (`app/Livewire/Cpmk/Index.php`, `Create.php`, `Edit.php`):**
+   - Menegakkan otorisasi Dosen Koordinator MK (`pengguna.role === 'dosen'` dan `matakuliah.id_dosen_kordinator === id_dosen` login) pada `mount()`, `render()`, dan setiap aksi Livewire (`confirmDelete`, `delete`, `confirmRestore`, `restore`, `confirmForceDelete`, `forceDelete`, `save`, `addAsesmenRow`, `removeAsesmenRow`, `confirmSaveAfterPrompt`, `confirmRumusanChange`).
+   - Mengunci properti identitas dan konteks dengan atribut `#[Locked]`:
+     - `Cpmk\Index`: `$deleteMkCpmkId`, `$deleteKodeCpmk`, `$deleteKodeMk`, `$deleteNamaMk`, `$deleteKodeCpl`, `$deleteHasNilai`, `$restoreMkCpmkId`, `$restoreKodeCpmk`, `$forceDeleteMkCpmkId`, `$forceDeleteKodeCpmk`, `$forceDeleteNilaiCount`.
+     - `Cpmk\Create`: `$kode_mk`.
+     - `Cpmk\Edit`: `$id_mk_cpmk`, `$kode_cpmk`, `$kode_mk`, `$kode_cpl`, `$deskripsi_cpl`, `$nama_mk`, `$sharedMkList`, `$bobotChangeConfirmed`, `$rumusanChangeConfirmed`.
+   - Pada `Cpmk\Edit::save()` dan `removeAsesmenRow()`, validasi status bernilai (`hasNilai()`), `teknik_penilaian` asli, dan `bobot_persentase` asli diverifikasi langsung terhadap record `Asesmen` di database agar tidak bergantung pada array input dari sisi client.
+   - Dropdown pilihan MK pada `Cpmk\Index` dibatasi hanya untuk MK yang dikoordinir oleh dosen yang login, dengan penanda **"belum lengkap"** dan lencana **Total Bobot MK: X% / 100%** tetap tampil.
+
+3. **Pembuatan Kode CPMK Aman Konkurensi & Mode "Pakai CPMK yang Sudah Ada" (`app/Models/Cpmk.php`, `app/Livewire/Cpmk/Create.php`):**
+   - Memindahkan pemanggilan `Cpmk::generateNextKode()` dan seluruh pengecekan kode ke dalam `DB::transaction(...)` dengan penguncian baris (`lockForUpdate()` pada baris induk `cpl` dan baris `cpmk` ber-prefix sama, serta `lockForUpdate()` pada baris `matakuliah` untuk pengecekan batas total bobot 100%).
+   - Mode **"Pakai CPMK yang Sudah Ada"** hanya menampilkan CPMK (kode, rumusan, CPL) yang `kode_cpl`-nya ada di `mk_cpl` MK tujuan dan belum dipetakan ke MK itu, serta melakukan pengecekan ulang terhadap `mk_cpl` dan `mk_cpmk` di dalam transaksi saat simpan.
+
+4. **Dialog Konfirmasi Perubahan Rumusan CPMK Lintas MK (`app/Livewire/Cpmk/Edit.php`, `resources/views/livewire/cpmk/edit.blade.php`):**
+   - Menghapus kotak info statis R10 (`CPMK Lintas Mata Kuliah`) dari form Edit.
+   - Menambahkan modal dialog konfirmasi **Ya** / **Batal** yang menampilkan daftar MK lain yang terpengaruh (`kode_mk - nama_mk`) apabila Koordinator mengubah rumusan CPMK yang dipakai oleh lebih dari satu relasi `mk_cpmk` aktif. Jika hanya dipakai satu MK aktif, penyimpanan berlangsung tanpa dialog.
+
+5. **Pembaruan Teks Pesan (`create.blade.php`, `Create.php`, `Index.php`, `nilai/index.blade.php`):**
+   - KM-06 dan pesan gagal pulihkan CPMK saat CPL belum terdaftar pada `mk_cpl`: `"MK ini belum memiliki CPL. Hubungi Admin."`
+   - Peringatan KN-16 pada Input Nilai (`resources/views/livewire/nilai/index.blade.php`): diakhiri dengan `"Hubungi Dosen Koordinator MK."`
+
+6. **Pembaruan Pengujian Fitur (`tests/Feature/CpmkTest.php`, `PemulihanDataTerhapusTest.php`, `NilaiTest.php`, `SubCpmkTest.php`):**
+   - Memperbarui skenario uji untuk Admin ditolak 403, Dosen tanpa koordinasi ditolak 403, Koordinator MK lain ditolak 403 pada rute maupun aksi Livewire, Koordinator berhak penuh CRUD/Pulihkan/Hapus Permanen di MK-nya sendiri, validasi `#[Locked]`, mode existing, dialog konfirmasi rumusan lintas MK, serta teks pesan baru.
+
+---
+
+## 2. Kendala / Masalah yang Muncul & Solusinya
+
+### Kendala 1: `SubCpmkTest` Masih Menguji Hapus CPMK Induk Menggunakan Aktor Admin
+- **Masalah & Gejala:**
+  Saat menjalankan `php artisan test --filter=Cpmk`, test `parent CPMK deletion cascades to sub-cpmk (KF-SUB-10)` di `tests/Feature/SubCpmkTest.php` gagal dengan error `Invalid Livewire snapshot structure` karena komponen `App\Livewire\Cpmk\Index` langsung mengembalikan `403 Forbidden` ketika diuji dengan aktor Admin.
+- **Penyebab (Root Cause):**
+  Test tersebut ditulis sebelum pemindahan otorisasi Kelola CPMK, sehingga menggunakan `$admin` untuk memanggil `Livewire::test(App\Livewire\Cpmk\Index::class)` guna menghapus CPMK induk.
+- **Solusi & Implementasi:**
+  Memperbarui test di `tests/Feature/SubCpmkTest.php:474` agar bertindak sebagai `$this->userKoordinator` (Dosen Koordinator MK terkait).
+
+### Kendala 2: `updatedSelectedExistingCpmk()` Mengosongkan Pilihan Sebelum Pengecekan Ulang di `save()`
+- **Masalah & Gejala:**
+  Saat menguji skenario penolakan server apabila client mengirim `selectedExistingCpmk` yang CPL-nya tidak terdaftar pada `mk_cpl`, pesan error yang muncul adalah `"Data tidak boleh kosong"` alih-alih `"CPL milik CPMK ini belum terdaftar pada mata kuliah ini"`.
+- **Penyebab (Root Cause):**
+  Hook `updatedSelectedExistingCpmk()` di `Cpmk\Create` sempat mereset `$this->selectedExistingCpmk = ''` ketika CPMK tidak valid untuk MK tujuan, sehingga saat `save()` dipanggil properti sudah kosong.
+- **Solusi & Implementasi:**
+  Pada `updatedSelectedExistingCpmk()`, hanya mengosongkan pratinjau `$this->kode_cpl` dan `$this->deskripsi_cpmk` jika tidak cocok, tanpa menghapus `$this->selectedExistingCpmk`, sehingga pengecekan ulang di `save()` tetap menangkap pelanggaran `mk_cpl` secara akurat.
+
+### Kendala 3: Kegagalan Tes Lama pada Full Suite di `CapaianAngkatanTest`
+- **Masalah & Gejala:**
+  Pada eksekusi penuh `php artisan test`, 302 test lulus dan 1 test di luar cakupan (`CapaianAngkatanTest::batas lulus kosong menampilkan strip...` baris 119) gagal karena `config('obe.batas_lulus_cpl')` bernilai `70` padahal test mengharapkan `null`.
+- **Penyebab (Root Cause):**
+  Konfigurasi lokal (`config/obe.php` / `obe.batas_lulus_cpl`) di luar modul CPMK/Pemulihan Data/Nilai.
+- **Solusi & Implementasi:**
+  Tidak mengubah konfigurasi maupun test di luar scope sesuai aturan `AGENTS.md`, serta mencatat hasil pengujian secara terpisah.
+
+---
+
+## 3. Hasil Pengujian & Verifikasi
+
+- **Pengujian `Cpmk` (`php artisan test --filter=Cpmk`):** **76 passed, 392 assertions** (100% passed; mencakup `CpmkTest` dan `SubCpmkTest`).
+- **Pengujian `PemulihanData` (`php artisan test --filter=PemulihanData`):** **14 passed, 62 assertions** (100% passed).
+- **Pengujian `Nilai` (`php artisan test --filter=Nilai`):** **43 passed, 247 assertions** (100% passed, dijalankan sebelum pembersihan import oleh Pint di `CpmkTest.php`).
+- **Pengujian Seluruh Suite (`php artisan test`):** **302 passed, 1 failed (`CapaianAngkatanTest` baris 119 karena `config('obe.batas_lulus_cpl')` bernilai `70`), 1632 assertions**.
+- **Format Gaya Kode (`php vendor/bin/pint --dirty --format agent`):** Lolos (`{"tool":"pint","result":"passed"}`).
+
+---
+
+## 4. Daftar File yang Terlibat
+
+- **File Diubah:**
+  - `routes/web.php`
+  - `resources/views/layouts/app.blade.php`
+  - `app/Models/Cpmk.php`
+  - `app/Livewire/Cpmk/Index.php`
+  - `app/Livewire/Cpmk/Create.php`
+  - `app/Livewire/Cpmk/Edit.php`
+  - `resources/views/livewire/cpmk/index.blade.php`
+  - `resources/views/livewire/cpmk/create.blade.php`
+  - `resources/views/livewire/cpmk/edit.blade.php`
+  - `resources/views/livewire/nilai/index.blade.php`
+  - `tests/Feature/CpmkTest.php`
+  - `tests/Feature/PemulihanDataTerhapusTest.php`
+  - `tests/Feature/NilaiTest.php`
+  - `tests/Feature/SubCpmkTest.php`
+  - `docs/note 3.md`
+- **File Dihapus:**
+  - `app/Livewire/Cpmk/DosenIndex.php`
+  - `resources/views/livewire/cpmk/dosen-index.blade.php`
+- **File yang Tidak Diubah:**
+  - Modul Sub-CPMK (`app/Livewire/SubCpmk/*`, `resources/views/livewire/sub-cpmk/*`), komponen backend `app/Livewire/Nilai/*.php`, model selain `Cpmk.php`, seluruh file di `database/migrations/`, `docs/PRD.md`, `docs/database.md`, `docs/fitur/*`, `docs/usecase/*`, dan `docs/note 2.md`.
+
+---
+
+*Catatan: Sesuai aturan di `AGENTS.md`, seluruh perintah commit dan push diserahkan kepada pengguna.*

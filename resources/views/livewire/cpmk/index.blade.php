@@ -39,7 +39,10 @@
                     </select>
                 </div>
                 @if ($selectedMkModel)
-                    <div class="flex-shrink-0 text-md-end">
+                    <div class="flex-shrink-0 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+                        <span class="badge {{ $isBelumLengkap ? 'bg-warning-subtle text-dark' : 'bg-success-subtle text-success' }} border px-3 py-2 fw-semibold">
+                            Total Bobot MK: {{ $totalBobotMk }}% / 100%
+                        </span>
                         <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
                             Dosen Koordinator MK: {{ $selectedMkModel->dosenKoordinator?->nama_dosen ?? '-' }}
                         </span>

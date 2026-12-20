@@ -18,7 +18,7 @@
                 <strong>
                     {{ $hiddenClasses->map(fn($item) => $item['kelas']->nama_kls . ' (' . ($item['kelas']->matakuliah?->nama_mk ?? $item['kelas']->kode_mk) . ')')->join(', ') }}
                 </strong>.
-                Hubungi Admin.
+                Hubungi Dosen Koordinator MK.
             </div>
             <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
